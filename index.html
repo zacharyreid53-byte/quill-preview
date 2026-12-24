@@ -360,6 +360,56 @@
     padding: 0.75rem 0.75rem 0.7rem;
     line-height: 1.5;
   }
+  /* Who said it: a box to search, with the names used before under it. */
+  .who { position: relative; }
+  .who input:not([type="radio"]):not([type="checkbox"]) { padding-right: 2.2rem; }
+  .who::after {
+    content: "";
+    position: absolute;
+    right: 0.95rem;
+    bottom: 1.15rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border: solid var(--ink-soft);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+  .who-menu {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    max-height: 15rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  }
+  .who-menu.above { top: auto; bottom: calc(100% - 1.2rem); }
+  .who-menu[hidden] { display: none; }
+  .who-option {
+    padding: 0.6rem 0.75rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .who-option:hover, .who-option.active { background: var(--paper); }
+  .who-option[aria-selected="true"] { font-weight: 600; }
+  /* Stays in sight under a long list. */
+  .who-option.new {
+    position: sticky;
+    bottom: 0;
+    background: var(--card);
+    border-top: 1px solid var(--line);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .who-option.new:first-child { border-top: none; }
+  .who-option.new:hover, .who-option.new.active { background: var(--paper); }
   /* One thing said, inside a quote with more than one speaker. */
   .replies { display: flex; flex-direction: column; gap: 0.75rem; }
   .replies:empty { display: none; }
@@ -1015,9 +1065,11 @@
         <label>The quote
           <span class="grow"><textarea id="f-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
         </label>
-        <label>Who said it
-          <input id="f-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
-        </label>
+        <div class="who">
+          <label>Who said it
+            <input id="f-by" required placeholder="Search or add a name&hellip;">
+          </label>
+        </div>
         <div class="replies" id="f-replies"></div>
         <button type="button" class="quiet add-reply" id="f-add-reply">+ Add a reply</button>
         <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
@@ -1061,9 +1113,11 @@
       <label>The quote
         <span class="grow"><textarea id="e-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
       </label>
-      <label>Who said it
-        <input id="e-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
-      </label>
+      <div class="who">
+        <label>Who said it
+          <input id="e-by" required placeholder="Search or add a name&hellip;">
+        </label>
+      </div>
       <div class="replies" id="e-replies"></div>
       <button type="button" class="quiet add-reply" id="e-add-reply">+ Add a reply</button>
       <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
@@ -1268,9 +1322,11 @@
         <label>The quote
           <span class="grow"><textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
         </label>
-        <label>Who said it
-          <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
-        </label>
+        <div class="who">
+          <label>Who said it
+            <input id="cd-by" required placeholder="Search or add a name&hellip;">
+          </label>
+        </div>
         <div class="replies" id="cd-replies"></div>
         <button type="button" class="quiet add-reply" id="cd-add-reply">+ Add a reply</button>
         <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
@@ -4565,6 +4621,7 @@
   function fitQuoteBox(box) {
     box.parentElement.dataset.text = box.value;
   }
+  let whoMenus = 0;   /* numbers the name lists, for their ids */
   ['f', 'e', 'cd'].forEach((form) => {
     const box = $(form + '-text');
     box.addEventListener('input', () => fitQuoteBox(box));
@@ -4574,7 +4631,167 @@
       queueMicrotask(() => fitQuoteBox(box));
     });
     $(form + '-add-reply').addEventListener('click', () => addReply(form).focus());
+    setUpWhoPicker($(form + '-by'));
   });
+
+  /* ---- Who said it ---- */
+
+  /* For matching names: "José" and "jose" are the same person. */
+  function nameKey(name) {
+    return name.trim().toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  /* The names I've used, each once, A to Z: from my own quotes, quotes I put
+     in collections, and the form being filled in. Never from quotes that
+     friends shared with me or that others added to a collection. */
+  function namesUsed(input) {
+    const shared = new Set(allQuotes.filter((q) => q.sharedBy).map((q) => q.text));
+    const mine = allQuotes.filter((q) => !q.sharedBy);
+    collections.forEach((c) => {
+      Object.values(c.quotes || {}).forEach((q) => {
+        if (q && q.addedByUid === me.uid && !shared.has(q.text)) mine.push(q);
+      });
+    });
+    const names = new Map();
+    const add = (name) => {
+      const trimmed = (name || '').trim();
+      if (trimmed && !names.has(nameKey(trimmed))) names.set(nameKey(trimmed), trimmed);
+    };
+    mine.forEach((q) => (partsOf(q) || [q]).forEach((p) => add(p.by)));
+    input.form.querySelectorAll('.who input').forEach((el) => { if (el !== input) add(el.value); });
+    return Array.from(names.values()).sort((a, b) => a.localeCompare(b));
+  }
+
+  /* Turns a name box into a dropdown. Whatever is typed counts as the answer,
+     so a new name works even if the list is ignored. */
+  function setUpWhoPicker(input) {
+    const menu = document.createElement('div');
+    menu.className = 'who-menu';
+    menu.id = 'who-menu-' + (++whoMenus);
+    menu.setAttribute('role', 'listbox');
+    menu.setAttribute('aria-label', 'Names you’ve used');
+    menu.hidden = true;
+    /* Beside the label, not in it: a tap inside a label lands on its box. */
+    input.closest('.who').appendChild(menu);
+
+    input.autocomplete = 'off';
+    input.autocapitalize = 'words';
+    input.spellcheck = false;
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-autocomplete', 'list');
+    input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', menu.id);
+
+    let active = -1;
+
+    function close() {
+      menu.hidden = true;
+      active = -1;
+      input.setAttribute('aria-expanded', 'false');
+      input.removeAttribute('aria-activedescendant');
+    }
+
+    function pick(name, e) {
+      input.value = name;
+      close();
+      /* A tap puts the phone's keyboard away. The Enter key (detail 0) keeps
+         the box in focus. */
+      if (e.detail > 0 && matchMedia('(pointer: coarse)').matches) input.blur();
+    }
+
+    function addOption(label, onPick) {
+      const option = document.createElement('div');
+      option.className = 'who-option';
+      option.id = menu.id + '-' + menu.children.length;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.textContent = label;
+      option.addEventListener('click', onPick);
+      menu.appendChild(option);
+      return option;
+    }
+
+    /* Opens with every name; typing narrows it down. */
+    function open(query) {
+      const typed = query.trim();
+      const key = nameKey(typed);
+      const names = namesUsed(input);
+      const shown = names.filter((name) => nameKey(name).includes(key));
+      menu.textContent = '';
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+      shown.forEach((name) => {
+        const option = addOption(name, (e) => pick(name, e));
+        if (nameKey(name) === nameKey(input.value)) option.setAttribute('aria-selected', 'true');
+      });
+      if (typed && !names.some((name) => nameKey(name) === key)) {
+        addOption('+ Add “' + typed + '”', (e) => pick(typed, e)).classList.add('new');
+      } else if (!typed && shown.length > 0) {
+        addOption('+ Add someone new', () => { input.value = ''; close(); input.focus(); }).classList.add('new');
+      }
+      menu.hidden = menu.children.length === 0;
+      input.setAttribute('aria-expanded', String(!menu.hidden));
+      place();
+    }
+
+    /* Fits the list inside the pop-up window and the space the phone's
+       keyboard leaves, above the box if there's more room there. */
+    function place() {
+      if (menu.hidden) return;
+      const view = window.visualViewport;
+      const dialog = input.closest('dialog');
+      const frame = dialog ? dialog.getBoundingClientRect() : { top: 0, bottom: Infinity };
+      const viewTop = view ? view.offsetTop : 0;
+      const top = Math.max(frame.top, viewTop);
+      const bottom = Math.min(frame.bottom, viewTop + (view ? view.height : innerHeight));
+      const box = input.getBoundingClientRect();
+      const below = bottom - box.bottom - 12;
+      const above = box.top - top - 12;
+      const up = below < 150 && above > below;
+      menu.classList.toggle('above', up);
+      menu.style.maxHeight = Math.max(100, Math.min(240, up ? above : below)) + 'px';
+    }
+
+    function setActive(index) {
+      const options = menu.children;
+      if (active >= 0) options[active].classList.remove('active');
+      active = (index + options.length) % options.length;
+      options[active].classList.add('active');
+      options[active].scrollIntoView({ block: 'nearest' });
+      input.setAttribute('aria-activedescendant', options[active].id);
+    }
+
+    input.addEventListener('focus', () => { input.select(); open(''); });
+    input.addEventListener('click', () => { if (menu.hidden) open(''); });
+    input.addEventListener('input', () => open(input.value));
+    input.addEventListener('blur', close);
+    input.form?.addEventListener('reset', close);
+    /* Keeps the box focused, so the list is still there when the tap lands. */
+    menu.addEventListener('mousedown', (e) => e.preventDefault());
+    if (window.visualViewport) visualViewport.addEventListener('resize', place);
+
+    input.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (menu.hidden) open('');
+        if (menu.hidden) return;
+        setActive(e.key === 'ArrowDown' ? active + 1 : active < 0 ? -1 : active - 1);
+      } else if (menu.hidden) {
+        return;
+      } else if (e.key === 'Enter') {
+        /* Takes the name; a second Enter saves the quote. */
+        e.preventDefault();
+        if (active >= 0) menu.children[active].click();
+        else close();
+      } else if (e.key === 'Escape') {
+        /* Closes the list, not the window it's in. */
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }
+    });
+  }
 
   /* Adds boxes for one more thing said, and returns the quote box. */
   function addReply(form, part) {
@@ -4600,7 +4817,12 @@
     const by = document.createElement('input');
     by.required = true;
     by.value = part ? part.by : '';
+    by.placeholder = 'Search or add a name…';
     byLabel.appendChild(by);
+    const who = document.createElement('div');
+    who.className = 'who';
+    who.appendChild(byLabel);
+    setUpWhoPicker(by);
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
@@ -4611,7 +4833,7 @@
       $(form + '-add-reply').focus();
     });
 
-    reply.append(textLabel, byLabel, removeBtn);
+    reply.append(textLabel, who, removeBtn);
     $(form + '-replies').appendChild(reply);
     fitQuoteBox(box);
     return box;
