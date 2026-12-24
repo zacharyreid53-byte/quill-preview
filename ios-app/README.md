@@ -6,7 +6,7 @@ Edits to `index.html` reach the website as soon as they're on `main`. They reach
 
 ## Building on a Mac
 
-Needs Node 24 and Xcode 27.
+Needs Node 24 and Xcode 26, which runs on macOS 15.6 or later. Capacitor stays on version 8 for that reason: version 9 needs Xcode 27. Move up when Apple stops accepting apps built with Xcode 26.
 
 ```
 cd ios-app
