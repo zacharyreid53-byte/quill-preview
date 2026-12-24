@@ -27,7 +27,7 @@ One-time setup in the [Firebase console](https://console.firebase.google.com), a
 1. **Add project** (Analytics not needed).
 2. **Build → Authentication → Get started** → Sign-in method → enable **Email/Password**.
 3. **Build → Realtime Database → Create database** → locked mode.
-4. In the database's **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and **Publish**. The rules keep each person's quotes private to them and let only their friends send them a quote. They also enforce blocking and suspensions. Publish them again whenever that file changes. The account named `zreid` sees reports; to use another, change it in both the rules and `ADMIN_USERNAME` in `index.html`.
+4. In the database's **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and **Publish**. The rules keep each person's quotes private to them and let only their friends send them a quote. They also enforce blocking and suspensions. Publish them again whenever that file changes. The account that owns the username `zreid` sees reports; to use another, change it in both the rules and `ADMIN_USERNAME` in `index.html`.
 5. **Project settings (gear) → Your apps → Web app (`</>`)** → register the app → copy the `firebaseConfig` values into `QUILL_FIREBASE_CONFIG` near the top of `index.html` (including `databaseURL`). These values aren't secrets — your security rules are what protect the data.
 6. Host the file somewhere with a real URL (Firebase auth won't run from a double-clicked file). Easiest: GitHub Pages — repo **Settings → Pages → Deploy from a branch**. Then add that domain (e.g. `yourname.github.io`) in Firebase **Authentication → Settings → Authorized domains**.
 
