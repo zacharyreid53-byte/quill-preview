@@ -993,10 +993,9 @@
         <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
       </label>
       <div class="form-actions">
-        <button class="primary" type="submit" id="join-submit">Request to join</button>
+        <button class="primary" type="submit" id="join-submit">Join</button>
         <p class="form-error" id="join-error"></p>
       </div>
-      <p class="form-hint">The owner has to accept before you're in.</p>
     </form>
   </section>
 
@@ -1631,9 +1630,30 @@
     }
   });
 
-  /* Join by code: look up the code, then send a join request — the owner
-     has to accept it, same as a friend request. The code proves you were
-     actually given it; it doesn't add you on its own. */
+  /* Returns false if the rules refuse it. Membership goes first and on its own:
+     the index entry makes the app open the collection, which only members can. */
+  async function joinWithCode(cid, code) {
+    try {
+      await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
+        name: me.name, joined: new Date().toISOString(), code
+      });
+    } catch (e) {
+      if (/permission.denied/i.test((e.code || '') + ' ' + (e.message || ''))) return false;
+      throw e;
+    }
+    /* Also settles any request or invite left from before. */
+    await update(ref(db), {
+      ['users/' + me.uid + '/collections/' + cid]: true,
+      ['collections/' + cid + '/joinRequests/' + me.uid]: null,
+      ['users/' + me.uid + '/sentJoinRequests/' + cid]: null,
+      ['collections/' + cid + '/invites/' + me.uid]: null,
+      ['users/' + me.uid + '/collectionInvites/' + cid]: null
+    });
+    return true;
+  }
+
+  /* Join by code: look up the code, then add ourselves. The database rules
+     check that the code we send really is this collection's. */
   $('join-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('join-error');
@@ -1653,6 +1673,12 @@
         err.textContent = 'You’re already in that collection.';
         return;
       }
+      if (await joinWithCode(cid, code)) {
+        $('join-form').reset();
+        openCollection(cid);
+        return;
+      }
+      /* The published rules don't allow joining by code yet: ask the owner. */
       if (sentJoinRequests.some((r) => r.cid === cid)) {
         err.textContent = 'You already asked to join “' + name + '” — waiting on the owner.';
         return;
@@ -1664,7 +1690,7 @@
       err.textContent = '';
       alert('Request sent — you’ll see “' + name + '” once the owner accepts.');
     } catch (e2) {
-      err.textContent = 'Couldn’t send the request (' + (e2.code || e2.message || 'error') + ').';
+      err.textContent = 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('join-submit').disabled = false;
     }
@@ -1955,7 +1981,7 @@
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c || !c.code) return;
     copyToClipboard(c.code, () => {
-      $('cd-invite-status').textContent = 'Code copied — anyone with it can ask to join.';
+      $('cd-invite-status').textContent = 'Code copied — anyone with it can join.';
     }, () => {
       $('cd-invite-status').textContent = 'Join code: ' + c.code;
     });
@@ -2028,13 +2054,14 @@
   async function deleteCollection(c) {
     if (!confirm('Delete “' + c.name + '” for everyone? Its quotes are deleted too. This can’t be undone.')) return;
     try {
-      const members = Object.keys(c.members || {});
+      /* Me last: clearing other people's index entries needs my membership. */
+      const members = Object.keys(c.members || {}).filter((uid) => uid !== me.uid).concat(me.uid);
       const pendingRequesters = Object.keys(c.joinRequests || {});
       const pendingInvitees = Object.keys(c.invites || {});
       await remove(ref(db, 'collections/' + c.id + '/quotes'));
       for (const uid of members) {
-        await remove(ref(db, 'collections/' + c.id + '/members/' + uid));
         await remove(ref(db, 'users/' + uid + '/collections/' + c.id));
+        await remove(ref(db, 'collections/' + c.id + '/members/' + uid));
       }
       for (const uid of pendingRequesters) {
         await remove(ref(db, 'users/' + uid + '/sentJoinRequests/' + c.id));
