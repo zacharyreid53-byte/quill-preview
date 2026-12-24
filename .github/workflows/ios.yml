@@ -43,16 +43,24 @@ jobs:
           xcrun simctl bootstatus "$id" -b
           xcrun simctl install "$id" DerivedData/Build/Products/Release-iphonesimulator/App.app
           xcrun simctl launch "$id" com.quillquotebook.app
-          sleep 20
-          xcrun simctl io "$id" screenshot light.png
-          xcrun simctl ui "$id" appearance dark
-          sleep 3
-          xcrun simctl io "$id" screenshot dark.png
-          xcrun simctl spawn "$id" launchctl list | grep com.quillquotebook.app
+          echo "PHONE=$id" >> "$GITHUB_ENV"
       - name: Check the sign-in page is showing
         run: |
-          swift scripts/read-screen.swift light.png "Create an account"
-          swift scripts/read-screen.swift dark.png "Create an account"
+          swiftc scripts/read-screen.swift -o "$RUNNER_TEMP/read-screen"
+          # The simulator can take a while to draw the first page, so look again before failing.
+          shows_sign_in() {
+            for try in $(seq 12); do
+              xcrun simctl io "$PHONE" screenshot "$1"
+              if "$RUNNER_TEMP/read-screen" "$1" "Create an account"; then return 0; fi
+              sleep 10
+            done
+            return 1
+          }
+          shows_sign_in light.png
+          xcrun simctl ui "$PHONE" appearance dark
+          sleep 3
+          shows_sign_in dark.png
+          xcrun simctl spawn "$PHONE" launchctl list | grep com.quillquotebook.app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
