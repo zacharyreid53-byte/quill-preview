@@ -645,6 +645,8 @@
     color: var(--accent);
   }
   .back-btn:hover { border-color: var(--accent); }
+  /* The page is a column with its own gap, so don't stretch or add to it. */
+  #import-back { align-self: flex-start; margin-bottom: -1.1rem; }
   .manage-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 0.9rem; font-weight: 600; }
   .people-block {
     background: var(--paper);
@@ -960,7 +962,7 @@
         <label>Who said it
           <input id="f-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
         </label>
-        <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
+        <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
           <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
         </label>
         <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
@@ -995,9 +997,8 @@
     </div>
   </header>
 
-  <section>
-    <button type="button" class="quiet" id="edit-back">&larr; Back</button>
-    <h2>Edit quote</h2>
+  <section aria-label="Edit quote">
+    <button type="button" class="back-btn" id="edit-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
     <form class="add" id="edit-form">
       <label>The quote
         <span class="grow"><textarea id="e-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
@@ -1005,7 +1006,7 @@
       <label>Who said it
         <input id="e-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
       </label>
-      <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
+      <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
         <input id="e-note" placeholder="Thanksgiving 2019, after the turkey incident">
       </label>
       <div class="form-actions">
@@ -1031,8 +1032,9 @@
         </svg>
       </div>
     </div>
-    <button class="quiet" id="import-back" type="button">&larr; Back</button>
   </header>
+
+  <button type="button" class="back-btn" id="import-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
 
   <section>
     <h2>Backup &amp; import</h2>
@@ -1199,7 +1201,7 @@
         <label>Who said it
           <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
         </label>
-        <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
+        <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
           <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
         </label>
         <div class="form-actions">
@@ -1333,10 +1335,10 @@
         <h1 class="wordmark">Quill</h1>
       </div>
     </div>
-    <button class="quiet" id="account-back" type="button">&larr; Back</button>
   </header>
 
   <section>
+    <button type="button" class="back-btn" id="account-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
     <h2>Account</h2>
     <div class="panel"><p>Signed in as <strong id="ac-name"></strong></p></div>
   </section>
@@ -1383,7 +1385,7 @@
       <label>Message the person who runs Quill
         <textarea id="contact-text" required maxlength="1900" placeholder="A problem, a question, or something that worries you&hellip;"></textarea>
       </label>
-      <label>Email for a reply <span style="text-transform:none;">(optional)</span>
+      <label><span>Email for a reply <span style="text-transform:none;">(optional)</span></span>
         <input id="contact-email" type="email" maxlength="200" autocomplete="email">
       </label>
       <div class="form-actions">
@@ -1450,7 +1452,7 @@
         <option>Something else</option>
       </select>
     </label>
-    <label>Anything to add? <span style="text-transform:none; letter-spacing:0;">(optional)</span>
+    <label><span>Anything to add? <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
       <textarea id="report-details" maxlength="1900"></textarea>
     </label>
     <label class="check-row" id="report-block-row"><input type="checkbox" id="report-block"> <span id="report-block-label"></span></label>
