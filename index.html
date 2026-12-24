@@ -865,10 +865,10 @@
         <div class="filter-menu" id="filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
           <button type="button" class="filter-option" id="filter-fav" aria-pressed="false">&#9733; Favorites only</button>
-          <p class="filter-menu-label">Saved by</p>
-          <button type="button" class="filter-option" data-owner="all" aria-pressed="true">Anyone</button>
-          <button type="button" class="filter-option" data-owner="mine" aria-pressed="false">Me</button>
-          <button type="button" class="filter-option" data-owner="others" aria-pressed="false">Others</button>
+          <p class="filter-menu-label">Whose quotes</p>
+          <button type="button" class="filter-option" data-owner="mine" aria-pressed="true">My quotes</button>
+          <button type="button" class="filter-option" data-owner="others" aria-pressed="false">Shared with me</button>
+          <button type="button" class="filter-option" data-owner="all" aria-pressed="false">All quotes</button>
         </div>
       </div>
       <button class="chip" id="select-toggle" type="button" aria-pressed="false">Select</button>
@@ -1433,7 +1433,7 @@
   let editPlace = null; /* where the list was when an edit began */
   let openId = null;
   let favOnly = false;
-  let ownerFilter = 'all'; /* 'all' | 'mine' | 'others' */
+  let ownerFilter = 'mine'; /* 'mine' | 'others' (shared with me) | 'all' */
   let selectMode = false;
   let selectedIds = new Set();
   let authReady = false;
@@ -2817,7 +2817,7 @@
 
     openId = null;
     favOnly = false;
-    ownerFilter = 'all';
+    ownerFilter = 'mine';
     updateFilterUI();
     closeFilterMenu();
     setActiveCollection(null);
@@ -3327,7 +3327,7 @@
     statusEl.textContent = 'Sending to ' + person.name + '…';
     try {
       await sendOneTo(person, q);
-      statusEl.textContent = '✓ Sent to ' + person.name + ' — it’s in their collection now.';
+      statusEl.textContent = '✓ Sent to ' + person.name + ' — they’ll find it under “Shared with me”.';
       renderList();
     } catch (e) {
       if (e.unconfirmed) { statusEl.textContent = e.message + '.'; return; }
@@ -3364,6 +3364,12 @@
   }
 
   /* ---- List ---- */
+  function matchesOwner(q) {
+    if (ownerFilter === 'mine') return !q.sharedBy;
+    if (ownerFilter === 'others') return !!q.sharedBy;
+    return true;
+  }
+
   function renderList() {
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
@@ -3372,9 +3378,7 @@
 
     const shown = quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
-      if (ownerFilter === 'mine' && q.sharedBy) return false;
-      if (ownerFilter === 'others' && !q.sharedBy) return false;
-      return matchesSearch(q, query);
+      return matchesOwner(q) && matchesSearch(q, query);
     });
     shown.sort((a, b) => {
       const aImp = a.imported ? 1 : 0, bImp = b.imported ? 1 : 0;
@@ -3388,16 +3392,26 @@
         empty.textContent = 'Loading your quotes…';
       } else if (quotes.length === 0) {
         empty.textContent = 'No quotes yet. The best ones are the throwaway lines — write them down before they fade.';
-      } else if (favOnly && !query && ownerFilter === 'all') {
-        empty.textContent = 'No favorites yet — open a quote and press the star.';
-      } else if (ownerFilter !== 'all' && !query && !favOnly) {
-        empty.textContent = ownerFilter === 'mine' ? 'No quotes saved by you yet.' : 'No quotes saved by others yet.';
-      } else {
+      } else if (query) {
         let suffix = '';
         if (favOnly) suffix += ' in your favorites';
-        if (ownerFilter === 'mine') suffix += (suffix ? ' and' : '') + ' saved by you';
-        else if (ownerFilter === 'others') suffix += (suffix ? ' and' : '') + ' saved by others';
+        if (ownerFilter === 'mine') suffix += (suffix ? ' and' : '') + ' in your own quotes';
+        else if (ownerFilter === 'others') suffix += (suffix ? ' and' : '') + ' in quotes shared with you';
         empty.textContent = 'Nothing matches “' + $('search').value.trim() + '”' + suffix + '.';
+      } else if (favOnly) {
+        empty.textContent = ownerFilter === 'others'
+          ? 'No favorites among quotes shared with you.'
+          : 'No favorites among your own quotes yet — press the star on one.';
+      } else {
+        empty.textContent = ownerFilter === 'mine' ? 'No quotes of your own yet.' : 'No quotes shared with you yet.';
+      }
+      /* Friends' quotes are left out by default, so say when they're what
+         the person is looking for. */
+      const elsewhere = ownerFilter !== 'mine' ? 0
+        : quotes.filter((q) => q.sharedBy && (!favOnly || q.fav) && matchesSearch(q, query)).length;
+      if (elsewhere) {
+        empty.textContent += ' There ' + (elsewhere === 1 ? 'is 1' : 'are ' + elsewhere) +
+          ' from friends — press the filter button and choose “Shared with me”.';
       }
     }
 
@@ -3688,7 +3702,8 @@
       list.appendChild(li);
     });
 
-    $('count').textContent = quotes.length === 1 ? '1 quote' : quotes.length + ' quotes';
+    const total = quotes.filter(matchesOwner).length;
+    $('count').textContent = total === 1 ? '1 quote' : total + ' quotes';
     if (selectMode) {
       $('select-count').textContent = selectedIds.size + ' selected';
     }
@@ -3699,7 +3714,7 @@
     document.querySelectorAll('.filter-option[data-owner]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.owner === ownerFilter));
     });
-    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || ownerFilter !== 'all'));
+    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || ownerFilter !== 'mine'));
   }
 
   function closeFilterMenu() {
@@ -3737,9 +3752,7 @@
     const query = $('search').value.trim().toLowerCase();
     return quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
-      if (ownerFilter === 'mine' && q.sharedBy) return false;
-      if (ownerFilter === 'others' && !q.sharedBy) return false;
-      return matchesSearch(q, query);
+      return matchesOwner(q) && matchesSearch(q, query);
     });
   }
 
