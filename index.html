@@ -352,7 +352,32 @@
   #select-count { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
   .select-bar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
   button.chip.danger { color: var(--danger); border-color: var(--danger); }
-  .quote-check { width: 1.1rem; height: 1.1rem; flex-shrink: 0; margin-top: 0.15rem; cursor: pointer; }
+  /* Still a checkbox, drawn as a circle that fills in with a check. */
+  input.quote-check[type="checkbox"] {
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    width: 1.4rem;
+    height: 1.4rem;
+    margin: 0;
+    flex-shrink: 0;
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  input.quote-check[type="checkbox"]:checked { background: var(--accent); border-color: var(--accent); }
+  .quote-check:checked::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 45%;
+    width: 0.32rem;
+    height: 0.62rem;
+    border: solid var(--accent-ink);
+    border-width: 0 2px 2px 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
   ul.quotes li.selecting { display: flex; gap: 0.7rem; align-items: flex-start; }
   ul.quotes li.selecting .qbody { flex: 1; min-width: 0; }
   button.icon-btn {
