@@ -1430,6 +1430,7 @@
   let unsubscribeCollectionInvites = null;
   let collectionInvites = []; /* invites sent to me, awaiting my answer */
   let editingId = null;
+  let editPlace = null; /* where the list was when an edit began */
   let openId = null;
   let favOnly = false;
   let ownerFilter = 'all'; /* 'all' | 'mine' | 'others' */
@@ -1458,6 +1459,29 @@
     $('drawer-quotes').setAttribute('aria-current', name === 'app' ? 'page' : 'false');
     $('drawer-collections').setAttribute('aria-current', name === 'collections' ? 'page' : 'false');
     $('drawer-friends').setAttribute('aria-current', name === 'friends' ? 'page' : 'false');
+    if (name === 'edit') {
+      window.scrollTo(0, 0);
+    } else {
+      if (name === 'app') returnToEditPlace();
+      editPlace = null;
+    }
+  }
+
+  /* The list is hidden while the edit page shows, which loses its scroll
+     position. Line the edited quote up where it was, so quotes arriving
+     above it meanwhile don't shift it; if it's gone (deleted, or no longer
+     matching the search), go back to the same distance down the page. */
+  function rememberEditPlace() {
+    const card = $('list').querySelector('li.open');
+    editPlace = { y: window.scrollY, top: card ? card.getBoundingClientRect().top : null };
+  }
+  function returnToEditPlace() {
+    if (!editPlace) return;
+    const card = $('list').querySelector('li.open');
+    const y = card && editPlace.top !== null
+      ? window.scrollY + card.getBoundingClientRect().top - editPlace.top
+      : editPlace.y;
+    window.scrollTo(0, y);
   }
 
   function route() {
@@ -4003,6 +4027,7 @@
     const q = quotes.find((x) => x.id === id);
     if (!q) return;
     editingId = id;
+    rememberEditPlace();
     $('e-text').value = q.text;
     $('e-by').value = q.by || '';
     $('e-note').value = q.note || '';
