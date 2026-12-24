@@ -429,8 +429,8 @@
     text-align: left;
   }
   .filter-menu[hidden] { display: none; }
-  /* This + sits at the right edge, so its menu opens leftwards. */
-  #collections-add-menu { left: auto; right: 0; }
+  /* These buttons sit at the right edge, so their menus open leftwards. */
+  #collections-add-menu, #collections-sort-menu { left: auto; right: 0; }
   .filter-menu-label {
     font-size: 0.75rem;
     font-weight: 600;
@@ -599,6 +599,7 @@
   .people-block:last-child { margin-bottom: 0; }
   .section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
   .section-head h2 { margin: 0; }
+  .head-actions { display: flex; gap: 0.6rem; }
 
   .actions {
     margin-top: 0.75rem;
@@ -1049,11 +1050,24 @@
   <section>
     <div class="section-head">
       <h2>Your collections</h2>
-      <div class="filter-wrap" id="collections-add-wrap">
-        <button class="primary icon-btn" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false">+</button>
-        <div class="filter-menu" id="collections-add-menu" hidden>
-          <button type="button" class="filter-option" id="collections-add-create">Create new</button>
-          <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
+      <div class="head-actions">
+        <div class="filter-wrap" id="collections-sort-wrap">
+          <button class="icon-btn" id="collections-sort-toggle" type="button" aria-label="Sort collections" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V4M3 7l3-3 3 3M14 4v12M11 13l3 3 3-3" /></svg>
+          </button>
+          <div class="filter-menu" id="collections-sort-menu" hidden>
+            <p class="filter-menu-label">Sort by</p>
+            <button type="button" class="filter-option" data-sort="name" aria-pressed="true">Alphabetical</button>
+            <button type="button" class="filter-option" data-sort="added" aria-pressed="false">Last quote added</button>
+            <button type="button" class="filter-option" data-sort="created" aria-pressed="false">Date created</button>
+          </div>
+        </div>
+        <div class="filter-wrap" id="collections-add-wrap">
+          <button class="primary icon-btn" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false">+</button>
+          <div class="filter-menu" id="collections-add-menu" hidden>
+            <button type="button" class="filter-option" id="collections-add-create">Create new</button>
+            <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1460,7 +1474,7 @@
        behind a page change. */
     if (name !== 'app') closeAddSection();
     if (name !== 'collection') closeCollectionAddSection();
-    if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionDialogs(); }
+    if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -1698,12 +1712,68 @@
     });
   }
 
+  /* The order of the Collections page, remembered on this device. The pickers
+     elsewhere stay alphabetical. Dates sort newest first. */
+  const COLLECTION_SORT_KEY = 'quill.collectionSort';
+  let collectionSort = 'name';
+  try {
+    const saved = localStorage.getItem(COLLECTION_SORT_KEY);
+    if (['name', 'added', 'created'].includes(saved)) collectionSort = saved;
+  } catch (e) { /* private browsing */ }
+
+  function lastQuoteAdded(c) {
+    return Object.values(c.quotes || {}).reduce((max, q) => (q && q.added > max ? q.added : max), '');
+  }
+
+  /* collections is already in name order, which settles ties. */
+  function sortedCollections() {
+    if (collectionSort === 'name') return collections;
+    const dateOf = collectionSort === 'added' ? lastQuoteAdded : (c) => (c.meta && c.meta.created) || '';
+    return collections
+      .map((c) => ({ c, date: dateOf(c) }))
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((x) => x.c);
+  }
+
+  function updateCollectionSortUI() {
+    document.querySelectorAll('#collections-sort-menu [data-sort]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.sort === collectionSort));
+    });
+  }
+
+  function closeCollectionsSortMenu() {
+    $('collections-sort-menu').hidden = true;
+    $('collections-sort-toggle').setAttribute('aria-expanded', 'false');
+  }
+
+  $('collections-sort-toggle').addEventListener('click', () => {
+    const willOpen = $('collections-sort-menu').hidden;
+    $('collections-sort-menu').hidden = !willOpen;
+    $('collections-sort-toggle').setAttribute('aria-expanded', String(willOpen));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#collections-sort-wrap')) closeCollectionsSortMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCollectionsSortMenu();
+  });
+  document.querySelectorAll('#collections-sort-menu [data-sort]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      collectionSort = btn.dataset.sort;
+      try { localStorage.setItem(COLLECTION_SORT_KEY, collectionSort); } catch (e) { /* this visit only */ }
+      updateCollectionSortUI();
+      closeCollectionsSortMenu();
+      renderCollectionsList();
+    });
+  });
+  updateCollectionSortUI();
+
   function renderCollectionsList() {
     const list = $('collection-list');
     list.textContent = '';
     $('collections-empty').hidden = collections.length > 0 || legacyCollections.length > 0;
 
-    collections.forEach((c) => {
+    sortedCollections().forEach((c) => {
       const li = document.createElement('li');
       li.className = 'clickable';
       li.addEventListener('click', () => openCollection(c.id));
