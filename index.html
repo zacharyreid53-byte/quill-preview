@@ -1915,16 +1915,7 @@
     /* Friends go straight in. Anyone else gets an invite to accept, so a
        stranger can't put people in a collection they never agreed to. */
     if (!friends.some((f) => f.uid === person.uid) && !(c.joinRequests && c.joinRequests[person.uid])) {
-      try {
-        const sentAt = new Date().toISOString();
-        await update(ref(db), {
-          ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, sentAt },
-          ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, sentAt }
-        });
-        statusEl.textContent = '✓ Invited ' + person.name + '. They’ll be in once they accept. Friends are added right away.';
-      } catch (e) {
-        statusEl.textContent = 'Couldn’t invite ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
-      }
+      await inviteToCollection(c, person, statusEl);
       return;
     }
     statusEl.textContent = 'Adding ' + person.name + '…';
@@ -1948,7 +1939,22 @@
       await update(ref(db), changes);
       statusEl.textContent = '✓ Added ' + person.name + '.';
     } catch (e) {
+      /* Refused when only I have them as a friend; see confirmFriend(). */
+      if (isDenied(e)) { await inviteToCollection(c, person, statusEl); return; }
       statusEl.textContent = 'Couldn’t add ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
+    }
+  }
+
+  async function inviteToCollection(c, person, statusEl) {
+    try {
+      const sentAt = new Date().toISOString();
+      await update(ref(db), {
+        ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, sentAt },
+        ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, sentAt }
+      });
+      statusEl.textContent = '✓ Invited ' + person.name + '. They’ll be in once they accept.';
+    } catch (e) {
+      statusEl.textContent = 'Couldn’t invite ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
   }
 
@@ -2340,6 +2346,14 @@
   const ADMIN_USERNAME = 'zreid';
   function isAdmin() {
     return !!(me && auth.currentUser && auth.currentUser.email === usernameToEmail(ADMIN_USERNAME));
+  }
+
+  /* Friends added before August 24, 2026 were saved on one side only, and the
+     database now lets someone send quotes only to people who have them as a
+     friend too. Asking once fixes the pair for good. */
+  async function confirmFriend(person) {
+    if (!sentRequests.some((r) => r.uid === person.uid)) await sendFriendRequest(person);
+    return person.name + ' needs to accept you as a friend first. They have a request waiting on their Friends page';
   }
 
   async function cancelSentRequest(person) {
@@ -2794,20 +2808,21 @@
     return { added, failed };
   }
 
-  async function shareNewQuoteWith(uids, data, quoteId) {
-    let ok = 0;
+  /* Returns the names it reached and why any others didn't get it; the quote
+     itself is already saved. */
+  async function shareNewQuoteWith(uids, q) {
+    const sent = [];
+    const problems = [];
     for (const uid of uids) {
+      const person = { uid, name: nameOf(uid) };
       try {
-        const theirRef = await push(ref(db, 'users/' + uid + '/quotes'), {
-          text: data.text, by: data.by, note: data.note,
-          added: new Date().toISOString(), fav: false,
-          sharedBy: me.name, sharedByUid: me.uid
-        });
-        await recordShare(quoteId, uid, theirRef && theirRef.key);
-        ok++;
-      } catch (e) { /* best effort; the quote is already saved for the user */ }
+        await sendOneTo(person, q);
+        sent.push(person.name);
+      } catch (e) {
+        problems.push(e.unconfirmed ? e.message : 'Couldn’t share it with ' + person.name);
+      }
     }
-    return ok;
+    return { sent, problems };
   }
 
   /* ---- Sign in / sign up / sign out ---- */
@@ -3058,11 +3073,19 @@
 
   async function sendOneTo(person, q) {
     if (notAllowed(q.text, q.by, q.note)) throw new Error('it has language Quill doesn’t allow in shared quotes');
-    const theirRef = await push(ref(db, 'users/' + person.uid + '/quotes'), {
-      text: q.text, by: q.by || '', note: q.note || '',
-      added: new Date().toISOString(), fav: false,
-      sharedBy: me.name, sharedByUid: me.uid
-    });
+    let theirRef;
+    try {
+      theirRef = await push(ref(db, 'users/' + person.uid + '/quotes'), {
+        text: q.text, by: q.by || '', note: q.note || '',
+        added: new Date().toISOString(), fav: false,
+        sharedBy: me.name, sharedByUid: me.uid
+      });
+    } catch (e) {
+      if (!isDenied(e)) throw e;
+      const unconfirmed = new Error(await confirmFriend(person));
+      unconfirmed.unconfirmed = true;
+      throw unconfirmed;
+    }
     await recordShare(q.id, person.uid, theirRef && theirRef.key);
   }
 
@@ -3099,6 +3122,7 @@
       statusEl.textContent = '✓ Sent to ' + person.name + ' — it’s in their collection now.';
       renderList();
     } catch (e) {
+      if (e.unconfirmed) { statusEl.textContent = e.message + '.'; return; }
       statusEl.textContent = 'Couldn’t send to ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
   }
@@ -3118,7 +3142,10 @@
       try {
         await sendOneTo(person, q);
         ok++;
-      } catch (e) { failed++; }
+      } catch (e) {
+        if (e.unconfirmed) { statusEl.textContent = e.message + '.'; return; }
+        failed++;
+      }
     }
     let msg = '✓ Sent ' + ok + ' quote' + (ok === 1 ? '' : 's') + ' to ' + person.name + '.';
     if (dupes) msg += ' Skipped ' + dupes + ' they already had.';
@@ -3835,21 +3862,19 @@
     try {
       const newRef = await addQuote(quoteData(text, by, note));
       const filed = await fileNewQuote(cids, { id: newRef.key, text, by, note });
-      const names = shareUids.map(nameOf);
-      const sharedCount = shareUids.length > 0
-        ? await shareNewQuoteWith(shareUids, { text, by, note }, newRef && newRef.key)
-        : 0;
+      const shared = await shareNewQuoteWith(shareUids, { id: newRef.key, text, by, note });
       resetForm();
       const done = [];
       if (filed.added.length > 0) done.push('✓ added to ' + listNames(filed.added));
-      if (sharedCount > 0) done.push('✓ shared with ' + listNames(names));
+      if (shared.sent.length > 0) done.push('✓ shared with ' + listNames(shared.sent));
       let hint = "That's going in the quote book" + (done.length > 0 ? ' — ' + done.join(', ') : '') + '.';
       if (filed.failed.length > 0) {
         hint += ' Couldn’t add it to ' + listNames(filed.failed) + ' — open the quote and use Add to collection to try again.';
       }
+      if (shared.problems.length > 0) hint += ' ' + shared.problems.join('. ') + '.';
       closeAddSection();
       if (native) native.saved();
-      flashStatus('add-status', hint, filed.failed.length > 0 ? 12000 : 4000);
+      flashStatus('add-status', hint, filed.failed.length + shared.problems.length > 0 ? 12000 : 4000);
     } catch (err) {
       $('f-hint').textContent = 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
     } finally {
