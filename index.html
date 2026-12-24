@@ -331,6 +331,25 @@
     padding: 0.75rem 0.75rem 0.7rem;
     line-height: 1.5;
   }
+  /* Quote boxes grow with their text. A hidden copy of the text sets the
+     height, always one line ahead, so the box never scrolls inside itself
+     while someone types. */
+  .grow { display: grid; }
+  .grow > textarea, .grow::after { grid-area: 1 / 1; min-width: 0; }
+  .grow > textarea { resize: none; overflow: hidden; }
+  .grow::after {
+    content: attr(data-text) "\A\200B";
+    visibility: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border: 1px solid transparent;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 1.05rem;
+    padding: 0.75rem 0.75rem 0.7rem;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-transform: none;
+  }
   .form-actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
   .form-hint { font-size: 0.8rem; color: var(--ink-soft); margin: 0; }
   .form-error { font-size: 0.85rem; color: var(--danger); margin: 0; min-height: 1.3em; }
@@ -936,7 +955,7 @@
       <h2 id="form-title">Add a quote</h2>
       <form class="add" id="add-form">
         <label>The quote
-          <textarea id="f-text" required placeholder="Write it the way they said it&hellip;"></textarea>
+          <span class="grow"><textarea id="f-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
         </label>
         <label>Who said it
           <input id="f-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
@@ -981,7 +1000,7 @@
     <h2>Edit quote</h2>
     <form class="add" id="edit-form">
       <label>The quote
-        <textarea id="e-text" required placeholder="Write it the way they said it&hellip;"></textarea>
+        <span class="grow"><textarea id="e-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
       </label>
       <label>Who said it
         <input id="e-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
@@ -1175,7 +1194,7 @@
       <h2 id="cd-form-title">Add a quote</h2>
       <form class="add" id="cd-add-form">
         <label>The quote
-          <textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea>
+          <span class="grow"><textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
         </label>
         <label>Who said it
           <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
@@ -4338,6 +4357,18 @@
   /* ---- Add / edit / delete ---- */
   const NOTE_PLACEHOLDER = 'Thanksgiving 2019, after the turkey incident';
 
+  /* Keeps a quote box's hidden copy in step with it (see .grow). Call it
+     after setting the box's value from code, which fires no input event. */
+  function fitQuoteBox(box) {
+    box.parentElement.dataset.text = box.value;
+  }
+  ['f-text', 'e-text', 'cd-text'].forEach((id) => {
+    const box = $(id);
+    box.addEventListener('input', () => fitQuoteBox(box));
+    /* The reset event comes just before the box is emptied. */
+    box.form.addEventListener('reset', () => queueMicrotask(() => fitQuoteBox(box)));
+  });
+
   /* Shown outside the form, which closes once the quote is saved. */
   function flashStatus(id, message, ms) {
     $(id).textContent = message;
@@ -4368,6 +4399,7 @@
     editingId = id;
     rememberEditPlace();
     $('e-text').value = q.text;
+    fitQuoteBox($('e-text'));
     $('e-by').value = q.by || '';
     $('e-note').value = q.note || '';
     $('e-hint').textContent = '';
