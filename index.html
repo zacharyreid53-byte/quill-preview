@@ -495,7 +495,9 @@
   }
   .filter-menu[hidden] { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
-  #collections-add-menu, #collections-sort-menu { left: auto; right: 0; }
+  #collections-add-menu, #collections-sort-menu, #cd-filter-menu { left: auto; right: 0; }
+  .filter-people { display: flex; flex-direction: column; gap: 0.15rem; max-height: 50vh; overflow-y: auto; }
+  .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   .filter-menu-label {
     font-size: 0.75rem;
     font-weight: 600;
@@ -1212,8 +1214,18 @@
 
   <section>
     <button type="button" class="back-btn" id="cd-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
-    <div class="section-head">
-      <h2 id="cd-name"></h2>
+    <h2 id="cd-name"></h2>
+    <div class="list-tools">
+      <input id="cd-search" type="search" placeholder="Search quotes or people&hellip;" aria-label="Search this collection">
+      <div class="filter-wrap" id="cd-filter-wrap">
+        <button class="icon-btn" id="cd-filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Filter quotes">
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 4h16l-6 7v5l-4 2v-7z" /></svg>
+        </button>
+        <div class="filter-menu" id="cd-filter-menu" hidden>
+          <p class="filter-menu-label">Added by</p>
+          <div class="filter-people" id="cd-filter-people"></div>
+        </div>
+      </div>
       <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
     </div>
     <dialog class="add-dialog" id="cd-add-section" aria-labelledby="cd-form-title">
@@ -1558,6 +1570,7 @@
   let legacyCollections = [];  /* old-style, awaiting conversion */
   let newCollections = new Set(); /* ids of collections I was added to and haven't opened */
   let activeCollectionId = null;
+  let collectionAdder = '';    /* show only quotes this uid added; '' for everyone's */
   let collectionQuotes = [];   /* quotes of the open collection */
   let unsubscribeCollectionQuotes = null;
   const collectionUnsubs = new Map(); /* cid -> [unsub, ...] for meta/members/joinRequests */
@@ -1580,6 +1593,7 @@
        behind a page change. */
     if (name !== 'app') closeAddSection();
     if (name !== 'collection') closeCollectionAddSection();
+    if (name !== 'collection') closeCollectionFilterMenu();
     if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
@@ -1862,6 +1876,9 @@
     closeCollectionAddSection();
     if (unsubscribeCollectionQuotes) { unsubscribeCollectionQuotes(); unsubscribeCollectionQuotes = null; }
     collectionQuotes = [];
+    collectionAdder = '';
+    $('cd-search').value = '';
+    closeCollectionFilterMenu();
     if (!id) return;
     unsubscribeCollectionQuotes = onValue(ref(db, 'collections/' + id + '/quotes'), (snap) => {
       const val = snap.val() || {};
@@ -2513,11 +2530,75 @@
       (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
     renderCollectionManage(c);
 
-    /* Quotes */
+    renderCollectionQuotes(c);
+  }
+
+  /* Everyone, me, then each other person with a quote here. */
+  function renderCollectionFilter() {
+    const names = new Map();
+    collectionQuotes.forEach((q) => {
+      if (q.addedByUid && q.addedByUid !== me.uid && !names.has(q.addedByUid)) names.set(q.addedByUid, q.addedBy || 'Someone');
+    });
+    if (collectionAdder && collectionAdder !== me.uid && !names.has(collectionAdder)) collectionAdder = '';
+    const others = Array.from(names).sort((a, b) => a[1].localeCompare(b[1]));
+    const wrap = $('cd-filter-people');
+    wrap.textContent = '';
+    [['', 'Everyone'], [me.uid, 'Me'], ...others].forEach(([uid, name]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'filter-option';
+      b.textContent = name;
+      b.setAttribute('aria-pressed', String(uid === collectionAdder));
+      b.addEventListener('click', () => {
+        collectionAdder = uid;
+        closeCollectionFilterMenu();
+        renderCollectionDetail();
+      });
+      wrap.appendChild(b);
+    });
+    $('cd-filter-toggle').setAttribute('aria-pressed', String(!!collectionAdder));
+  }
+
+  function closeCollectionFilterMenu() {
+    $('cd-filter-menu').hidden = true;
+    $('cd-filter-toggle').setAttribute('aria-expanded', 'false');
+  }
+
+  $('cd-filter-toggle').addEventListener('click', () => {
+    const willOpen = $('cd-filter-menu').hidden;
+    $('cd-filter-menu').hidden = !willOpen;
+    $('cd-filter-toggle').setAttribute('aria-expanded', String(willOpen));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#cd-filter-wrap')) closeCollectionFilterMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCollectionFilterMenu();
+  });
+  $('cd-search').addEventListener('input', () => {
+    const c = collections.find((x) => x.id === activeCollectionId);
+    if (c) renderCollectionQuotes(c);
+  });
+
+  function renderCollectionQuotes(c) {
+    renderCollectionFilter();
+    const query = $('cd-search').value.trim().toLowerCase();
+    const shown = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query));
+
     const list = $('cd-list');
     list.textContent = '';
-    $('cd-empty').hidden = collectionQuotes.length > 0;
-    collectionQuotes.forEach((q) => {
+    const empty = $('cd-empty');
+    empty.hidden = shown.length > 0;
+    if (collectionQuotes.length === 0) {
+      empty.textContent = 'Nothing here yet — add the first one above.';
+    } else if (shown.length === 0) {
+      const adder = !collectionAdder ? ''
+        : collectionAdder === me.uid ? 'you' : (collectionQuotes.find((q) => q.addedByUid === collectionAdder) || {}).addedBy || 'them';
+      empty.textContent = query
+        ? 'Nothing matches “' + $('cd-search').value.trim() + '”' + (adder ? ' in quotes added by ' + adder : '') + '.'
+        : 'No quotes added by ' + adder + ' yet.';
+    }
+    shown.forEach((q) => {
       const li = document.createElement('li');
       li.appendChild(quoteBlock(q));
       if (q.note) {
