@@ -2987,7 +2987,7 @@
       const email = $('su-email').value.trim();
       if (email) {
         startRecovery(cred.user, email).then(() => {
-          alert('We sent a link to ' + email + ' to confirm your recovery email. After you tap it, sign in with that email.');
+          alert('We sent a link to ' + email + ' to confirm your recovery email. If you don’t see it, check your spam folder. After you tap it, sign in with that email.');
         }).catch(() => {
           alert('Your account is ready, but we couldn’t send the recovery email link. Try again in Account & settings.');
         });
