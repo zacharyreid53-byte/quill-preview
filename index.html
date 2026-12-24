@@ -585,6 +585,19 @@
     color: var(--ink);
   }
   #mg-name { margin-bottom: 0.2rem; }
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.5rem;
+    margin-bottom: 1.1rem;
+    padding: 0.4rem 1rem 0.4rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .back-btn:hover { border-color: var(--accent); }
   ul.collections .col-manage { font-size: 0.85rem; padding: 0.35rem 0.7rem; flex-shrink: 0; }
   ul.collections .col-manage .col-badge { margin-left: 0.4rem; }
   .people-block {
@@ -1123,7 +1136,7 @@
   </header>
 
   <section>
-    <button type="button" class="quiet" id="cd-back">&larr; All collections</button>
+    <button type="button" class="back-btn" id="cd-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
     <div class="section-head">
       <h2 id="cd-name"></h2>
       <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
@@ -1165,7 +1178,7 @@
   </header>
 
   <section>
-    <button type="button" class="quiet" id="mg-back">&larr; All collections</button>
+    <button type="button" class="back-btn" id="mg-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
     <h2 id="mg-name"></h2>
     <p class="form-hint" id="mg-owner"></p>
   </section>
@@ -2369,7 +2382,6 @@
       const name = (c.members[uid] || {}).name || 'Someone';
       const li = personLine(name, uid === me.uid ? 'you' : '');
       if (uid !== me.uid) {
-        li.appendChild(reportButton({ kind: 'person', aboutUid: uid, aboutName: name }));
         if (owner) li.appendChild(removeButton('Remove', (b) => removeMember(c, uid, name, b)));
       }
       list.appendChild(li);
