@@ -1196,6 +1196,7 @@
         <button class="primary" type="submit" id="friend-submit">Send request</button>
         <p class="form-error" id="friend-error"></p>
       </div>
+      <p class="status" id="friend-status" aria-live="polite"></p>
     </form>
   </section>
 
@@ -2533,21 +2534,33 @@
     });
   }
 
+  /* With no connection, Firebase waits instead of failing. Say so, or the
+     button looks broken. */
+  const SLOW_MS = 6000;
+
   $('friend-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('friend-error');
+    const status = $('friend-status');
     err.textContent = '';
+    status.textContent = '';
     const input = normalizeUsername($('friend-username').value);
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
     let match;
     $('friend-submit').disabled = true;
+    status.textContent = 'Looking for ' + input + '…';
+    const slow = setTimeout(() => {
+      status.textContent = 'Still trying. Check your internet connection, or close Quill and open it again.';
+    }, SLOW_MS);
     try {
       match = await findPerson(input);
     } catch (e2) {
       err.textContent = 'Couldn’t look up that username — check your connection and try again.';
       return;
     } finally {
+      clearTimeout(slow);
+      status.textContent = '';
       $('friend-submit').disabled = false;
     }
     if (!match) { err.textContent = 'No account found with that username.'; return; }
@@ -2556,12 +2569,19 @@
     if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request.'; return; }
     if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request — check below.'; return; }
     $('friend-submit').disabled = true;
+    status.textContent = 'Sending…';
+    const slowSend = setTimeout(() => {
+      status.textContent = 'Still sending. Check your internet connection.';
+    }, SLOW_MS);
     try {
       await sendFriendRequest(match);
       $('friend-form').reset();
+      status.textContent = 'Request sent to ' + match.name + '. They need to accept it on their Friends page.';
     } catch (e2) {
+      status.textContent = '';
       err.textContent = 'Couldn’t send a request (' + (e2.code || e2.message || 'error') + ').';
     } finally {
+      clearTimeout(slowSend);
       $('friend-submit').disabled = false;
     }
   });
