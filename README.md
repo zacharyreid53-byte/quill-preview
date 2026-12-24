@@ -54,4 +54,6 @@ Bulk import/export (and offline backups) use a JSON array of quotes:
 ]
 ```
 
+A quote with more than one speaker also has `parts`, a list of `{ "text", "by" }` in the order they spoke. Its `text` and `by` repeat the same words in one piece (`"Sam: Hi\nMom: No"`, `"Sam and Mom"`), and `parts` is ignored if they don't match.
+
 Paste an array like this into the app's backup box to bulk-add old quotes you have written down elsewhere.
