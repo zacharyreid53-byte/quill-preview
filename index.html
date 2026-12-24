@@ -296,7 +296,7 @@
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
   .add-status { margin: 0.75rem 0 0; }
   .add-status:empty { display: none; }
-  .collections-status { margin: 0 0 0.75rem; }
+  p.collections-status { margin: 0 0 0.75rem; }
   .collections-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
@@ -525,7 +525,7 @@
     align-items: center;
     gap: 0.75rem;
   }
-  ul.collections .col-count { font-size: 0.8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  ul.collections .col-count, ul.friends .col-count { font-size: 0.8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   ul.friends .friend-name { flex: 1; font-size: 1rem; font-weight: 600; color: var(--ink); }
 
   ul.collections .col-badge {
@@ -577,16 +577,6 @@
     cursor: pointer;
   }
 
-  .member-row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.6rem 0; }
-  .member-chip {
-    font-size: 0.8rem;
-    color: var(--ink-soft);
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 0.2rem 0.6rem;
-  }
-  .member-chip.owner { color: var(--ink); border-color: var(--accent); font-weight: 600; }
   .code-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
   .code-row[hidden] { display: none; }
   .code-row strong {
@@ -594,7 +584,9 @@
     letter-spacing: 0.08em;
     color: var(--ink);
   }
-  #cd-name { margin-bottom: 0.2rem; }
+  #mg-name { margin-bottom: 0.2rem; }
+  ul.collections .col-manage { font-size: 0.85rem; padding: 0.35rem 0.7rem; flex-shrink: 0; }
+  ul.collections .col-manage .col-badge { margin-left: 0.4rem; }
   .people-block {
     background: var(--paper);
     border: 1px solid var(--line);
@@ -716,7 +708,6 @@
   label.check-row { flex-direction: row; align-items: flex-start; gap: 0.5rem; }
   label.check-row[hidden] { display: none; }
   label.check-row input { margin-top: 0.2rem; }
-  button.member-chip { font: inherit; font-size: 0.8rem; cursor: pointer; }
   .link-row { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; }
   .link-row a, .form-hint a, label a { color: var(--accent); }
   #account-view .panel p { margin: 0; }
@@ -1133,9 +1124,61 @@
 
   <section>
     <button type="button" class="quiet" id="cd-back">&larr; All collections</button>
-    <h2 id="cd-name"></h2>
-    <p class="form-hint" id="cd-owner"></p>
-    <div class="member-row" id="cd-members"></div>
+    <div class="section-head">
+      <h2 id="cd-name"></h2>
+      <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
+    </div>
+    <dialog class="add-dialog" id="cd-add-section" aria-labelledby="cd-form-title">
+      <h2 id="cd-form-title">Add a quote</h2>
+      <form class="add" id="cd-add-form">
+        <label>The quote
+          <textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea>
+        </label>
+        <label>Who said it
+          <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
+        </label>
+        <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
+          <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
+        </label>
+        <div class="form-actions">
+          <button class="primary" type="submit" id="cd-submit">Save quote</button>
+          <button type="button" id="cd-cancel">Cancel</button>
+          <p class="form-hint" id="cd-status"></p>
+        </div>
+      </form>
+    </dialog>
+    <p class="form-hint add-status" id="cd-add-status" role="status"></p>
+    <ul class="quotes" id="cd-list"></ul>
+    <div class="empty" id="cd-empty" hidden>Nothing here yet — add the first one above.</div>
+  </section>
+</div>
+
+<!-- ============ Manage a collection (#/manage) ============ -->
+<div class="wrap" id="manage-view" hidden>
+  <header>
+    <div class="header-left">
+      <button class="icon-btn nav-toggle-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <button type="button" class="quiet" id="mg-back">&larr; All collections</button>
+    <h2 id="mg-name"></h2>
+    <p class="form-hint" id="mg-owner"></p>
+  </section>
+
+  <section id="cd-requests-section" hidden>
+    <h2>Join requests</h2>
+    <ul class="friends" id="cd-requests-list"></ul>
+  </section>
+
+  <section>
+    <h2>People</h2>
+    <ul class="friends" id="mg-members"></ul>
+    <p class="form-hint add-status" id="mg-members-status" role="status"></p>
   </section>
 
   <section id="cd-manage-section" hidden>
@@ -1163,40 +1206,6 @@
     </div>
 
     <p class="status" id="cd-invite-status"></p>
-  </section>
-
-  <section id="cd-requests-section" hidden>
-    <h2>Join requests</h2>
-    <ul class="friends" id="cd-requests-list"></ul>
-  </section>
-
-  <section>
-    <div class="section-head">
-      <h2>Quotes in this collection</h2>
-      <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
-    </div>
-    <dialog class="add-dialog" id="cd-add-section" aria-labelledby="cd-form-title">
-      <h2 id="cd-form-title">Add a quote</h2>
-      <form class="add" id="cd-add-form">
-        <label>The quote
-          <textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea>
-        </label>
-        <label>Who said it
-          <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
-        </label>
-        <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
-          <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
-        </label>
-        <div class="form-actions">
-          <button class="primary" type="submit" id="cd-submit">Save quote</button>
-          <button type="button" id="cd-cancel">Cancel</button>
-          <p class="form-hint" id="cd-status"></p>
-        </div>
-      </form>
-    </dialog>
-    <p class="form-hint add-status" id="cd-add-status" role="status"></p>
-    <ul class="quotes" id="cd-list"></ul>
-    <div class="empty" id="cd-empty" hidden>Nothing here yet — add the first one above.</div>
   </section>
 
   <section>
@@ -1488,6 +1497,7 @@
     $('import-view').hidden = name !== 'import';
     $('collections-view').hidden = name !== 'collections';
     $('collection-view').hidden = name !== 'collection';
+    $('manage-view').hidden = name !== 'manage';
     $('friends-view').hidden = name !== 'friends';
     $('edit-view').hidden = name !== 'edit';
     $('account-view').hidden = name !== 'account';
@@ -1537,6 +1547,10 @@
       if (!me) { location.replace('#/login'); }
       else if (!activeCollectionId) { location.replace('#/collections'); }
       else { showPage('collection'); renderCollectionDetail(); }
+    } else if (location.hash === '#/manage') {
+      if (!me) { location.replace('#/login'); }
+      else if (!activeCollectionId) { location.replace('#/collections'); }
+      else { showPage('manage'); renderCollectionDetail(); window.scrollTo(0, 0); }
     } else if (location.hash === '#/friends') {
       if (me) showPage('friends');
       else location.replace('#/login');
@@ -1648,7 +1662,11 @@
       collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onInvites, onQuotes]);
     });
 
-    if (activeCollectionId && !wanted.has(activeCollectionId)) setActiveCollection(null);
+    if (activeCollectionId && !wanted.has(activeCollectionId)) {
+      /* Left, deleted, or taken out by the owner while it was on screen. */
+      setActiveCollection(null);
+      if (location.hash === '#/collection' || location.hash === '#/manage') location.hash = '#/collections';
+    }
     refreshCollectionViews();
     updateRequestBadges();
   }
@@ -1807,19 +1825,24 @@
         li.appendChild(newBadge);
       }
 
-      if (isOwner(c)) {
-        const badge = document.createElement('span');
-        badge.className = 'col-badge';
-        badge.textContent = 'owner';
-        li.appendChild(badge);
-        const reqCount = Object.keys(c.joinRequests || {}).length;
-        if (reqCount > 0) {
-          const reqBadge = document.createElement('span');
-          reqBadge.className = 'col-badge requests';
-          reqBadge.textContent = reqCount + ' request' + (reqCount === 1 ? '' : 's');
-          li.appendChild(reqBadge);
-        }
+      const manageBtn = document.createElement('button');
+      manageBtn.type = 'button';
+      manageBtn.className = 'col-manage';
+      manageBtn.textContent = 'Manage';
+      const reqCount = isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0;
+      manageBtn.setAttribute('aria-label', 'Manage ' + c.name +
+        (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
+      if (reqCount > 0) {
+        const reqBadge = document.createElement('span');
+        reqBadge.className = 'col-badge requests';
+        reqBadge.textContent = String(reqCount);
+        manageBtn.appendChild(reqBadge);
       }
+      manageBtn.addEventListener('click', (e) => {
+        e.stopPropagation(); /* the row itself opens the collection */
+        openManage(c.id);
+      });
+      li.appendChild(manageBtn);
 
       list.appendChild(li);
     });
@@ -1969,6 +1992,13 @@
     location.hash = '#/collection';
   }
 
+  function openManage(cid) {
+    setActiveCollection(cid);
+    $('cd-invite-username-form').reset();
+    ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status'].forEach((id) => { $(id).textContent = ''; });
+    location.hash = '#/manage';
+  }
+
   /* Create a shared collection: claim the code, write meta, add self as member,
      then index it. Order matters — the members rule reads meta.ownerUid. */
   async function createCollection(name) {
@@ -2035,7 +2065,7 @@
     try {
       await createCollection(name);
       closeCollectionDialogs();
-      flashStatus('collections-status', 'Created “' + name + '”. Open it to add people or get its join code.', 6000);
+      flashStatus('collections-status', 'Created “' + name + '”. Tap Manage to add people or get its join code.', 6000);
     } catch (e2) {
       err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
@@ -2259,38 +2289,100 @@
     }
   }
 
+  function personLine(name, detail) {
+    const li = document.createElement('li');
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'friend-name';
+    nameSpan.textContent = name;
+    li.appendChild(nameSpan);
+    if (detail) {
+      const note = document.createElement('span');
+      note.className = 'col-count';
+      note.textContent = detail;
+      li.appendChild(note);
+    }
+    return li;
+  }
+
+  function removeButton(label, onClick) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiet danger';
+    b.textContent = label;
+    b.addEventListener('click', () => onClick(b));
+    return b;
+  }
+
+  async function removeMember(c, uid, name, btn) {
+    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay. They can come back if they still have the join code.')) return;
+    btn.disabled = true;
+    try {
+      /* Together, so their app never lists a collection it can't open. */
+      await update(ref(db), {
+        ['users/' + uid + '/collections/' + c.id]: null,
+        ['collections/' + c.id + '/members/' + uid]: null
+      });
+      flashStatus('mg-members-status', 'Removed ' + name + '.', 4000);
+    } catch (e) {
+      btn.disabled = false;
+      alert('Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+    }
+  }
+
+  async function cancelInvite(c, uid, btn) {
+    btn.disabled = true;
+    try {
+      await update(ref(db), {
+        ['users/' + uid + '/collectionInvites/' + c.id]: null,
+        ['collections/' + c.id + '/invites/' + uid]: null
+      });
+    } catch (e) {
+      btn.disabled = false;
+      alert('Couldn’t cancel the invite (' + (e.code || e.message || 'error') + ').');
+    }
+  }
+
+  /* The manage page: who's in the collection, and for its owner the controls
+     to add, invite and remove people. Everyone else can leave or report it. */
+  function renderCollectionManage(c) {
+    const owner = isOwner(c);
+    $('mg-name').textContent = 'Manage ' + c.name;
+    $('mg-owner').textContent = owner ? '' : 'Only ' + (c.ownerName || 'the owner') + ' can add or remove people.';
+
+    const list = $('mg-members');
+    list.textContent = '';
+    Object.keys(c.members || {}).forEach((uid) => {
+      const name = (c.members[uid] || {}).name || 'Someone';
+      const li = personLine(name, uid === me.uid ? 'you' : '');
+      if (uid !== me.uid) {
+        li.appendChild(reportButton({ kind: 'person', aboutUid: uid, aboutName: name }));
+        if (owner) li.appendChild(removeButton('Remove', (b) => removeMember(c, uid, name, b)));
+      }
+      list.appendChild(li);
+    });
+    if (owner) {
+      Object.keys(c.invites || {}).filter((uid) => !(c.members && c.members[uid])).forEach((uid) => {
+        const li = personLine((c.invites[uid] || {}).name || 'Someone', 'invited');
+        li.appendChild(removeButton('Cancel invite', (b) => cancelInvite(c, uid, b)));
+        list.appendChild(li);
+      });
+    }
+
+    $('cd-manage-section').hidden = !owner;
+    if (owner) renderFriendPicker(c);
+    renderJoinRequests(c);
+    $('cd-code-wrap').hidden = !c.code;
+    if (c.code) $('cd-code').textContent = c.code;
+    $('cd-delete').hidden = !owner;
+    $('cd-leave').hidden = owner;
+    $('cd-report').hidden = owner;
+  }
+
   function renderCollectionDetail() {
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
     $('cd-name').textContent = c.name;
-    $('cd-owner').textContent = isOwner(c) ? 'You own this' : 'Owned by ' + (c.ownerName || 'someone');
-
-    /* Members */
-    const mem = $('cd-members');
-    mem.textContent = '';
-    Object.keys(c.members || {}).forEach((uid) => {
-      const memberName = (c.members[uid] || {}).name || 'Someone';
-      const chip = document.createElement(uid === me.uid ? 'span' : 'button');
-      chip.className = 'member-chip';
-      chip.textContent = memberName;
-      if (uid !== me.uid) {
-        chip.type = 'button';
-        chip.title = 'Report or block ' + memberName;
-        chip.addEventListener('click', () => openReport({ kind: 'person', aboutUid: uid, aboutName: memberName }));
-      }
-      if (uid === c.ownerUid) chip.classList.add('owner');
-      mem.appendChild(chip);
-    });
-
-    /* Owner-only controls */
-    $('cd-manage-section').hidden = !isOwner(c);
-    if (isOwner(c)) renderFriendPicker(c);
-    renderJoinRequests(c);
-    $('cd-code-wrap').hidden = !c.code;
-    if (c.code) $('cd-code').textContent = c.code;
-    $('cd-delete').hidden = !isOwner(c);
-    $('cd-leave').hidden = isOwner(c);
-    $('cd-report').hidden = isOwner(c);
+    renderCollectionManage(c);
 
     /* Quotes */
     const list = $('cd-list');
@@ -2432,6 +2524,11 @@
   });
 
   $('cd-back').addEventListener('click', () => {
+    setActiveCollection(null);
+    location.hash = '#/collections';
+  });
+
+  $('mg-back').addEventListener('click', () => {
     setActiveCollection(null);
     location.hash = '#/collections';
   });
