@@ -320,6 +320,14 @@
     border-radius: 8px;
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   }
+  /* With the phone's keyboard up, the window sits in the space above it. */
+  html.keyboard dialog.add-dialog {
+    top: var(--view-top);
+    bottom: auto;
+    margin-top: 0.5rem;
+    max-height: calc(var(--view-height) - 1rem);
+  }
+  html.keyboard #edit-view { padding-bottom: calc(4rem + var(--keyboard-height)); }
   dialog.add-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
   dialog.add-dialog form.add { border: none; padding: 0; }
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
@@ -360,9 +368,9 @@
     padding: 0.75rem 0.75rem 0.7rem;
     line-height: 1.5;
   }
-  /* Who said it: a box to search, with the names used before under it. */
+  /* Who said it: opens a list of the names used before, with a search box. */
   .who { position: relative; }
-  .who input:not([type="radio"]):not([type="checkbox"]) { padding-right: 2.2rem; }
+  .who input.who-value:not([type="radio"]):not([type="checkbox"]) { padding-right: 2.2rem; text-overflow: ellipsis; cursor: pointer; }
   .who::after {
     content: "";
     position: absolute;
@@ -381,16 +389,28 @@
     left: 0;
     right: 0;
     z-index: 5;
-    max-height: 15rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    max-height: 17rem;
+    overflow: hidden;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 6px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   }
-  .who-menu.above { top: auto; bottom: calc(100% - 1.2rem); }
+  .who-search { padding: 0.5rem; border-bottom: 1px solid var(--line); }
+  .who-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .who-menu[hidden] { display: none; }
+  /* Room to scroll the open list into sight. It stays the same size as the
+     list gets shorter, so the page doesn't jump while someone types. */
+  .who:has(.who-menu:not([hidden]))::before {
+    content: "";
+    position: absolute;
+    top: 100%;
+    width: 1px;
+    height: 17.75rem;
+    visibility: hidden;
+  }
   .who-option {
     padding: 0.6rem 0.75rem;
     color: var(--ink);
@@ -1067,7 +1087,7 @@
         </label>
         <div class="who">
           <label>Who said it
-            <input id="f-by" required placeholder="Search or add a name&hellip;">
+            <input class="who-value" id="f-by" readonly placeholder="Choose a name&hellip;">
           </label>
         </div>
         <div class="replies" id="f-replies"></div>
@@ -1115,7 +1135,7 @@
       </label>
       <div class="who">
         <label>Who said it
-          <input id="e-by" required placeholder="Search or add a name&hellip;">
+          <input class="who-value" id="e-by" readonly placeholder="Choose a name&hellip;">
         </label>
       </div>
       <div class="replies" id="e-replies"></div>
@@ -1324,7 +1344,7 @@
         </label>
         <div class="who">
           <label>Who said it
-            <input id="cd-by" required placeholder="Search or add a name&hellip;">
+            <input class="who-value" id="cd-by" readonly placeholder="Choose a name&hellip;">
           </label>
         </div>
         <div class="replies" id="cd-replies"></div>
@@ -4621,6 +4641,22 @@
   function fitQuoteBox(box) {
     box.parentElement.dataset.text = box.value;
   }
+  /* An iPhone's keyboard covers the page without resizing it. This tells the
+     styles what's left to see (see html.keyboard). */
+  function fitKeyboard() {
+    const view = window.visualViewport;
+    const root = document.documentElement;
+    const covered = root.clientHeight - view.height;
+    root.classList.toggle('keyboard', covered > 100 && view.scale < 1.05);
+    root.style.setProperty('--view-top', view.offsetTop + 'px');
+    root.style.setProperty('--view-height', view.height + 'px');
+    root.style.setProperty('--keyboard-height', covered + 'px');
+  }
+  if (window.visualViewport) {
+    visualViewport.addEventListener('resize', fitKeyboard);
+    visualViewport.addEventListener('scroll', fitKeyboard);
+  }
+
   let whoMenus = 0;   /* numbers the name lists, for their ids */
   ['f', 'e', 'cd'].forEach((form) => {
     const box = $(form + '-text');
@@ -4658,84 +4694,128 @@
       if (trimmed && !names.has(nameKey(trimmed))) names.set(nameKey(trimmed), trimmed);
     };
     mine.forEach((q) => (partsOf(q) || [q]).forEach((p) => add(p.by)));
-    input.form.querySelectorAll('.who input').forEach((el) => { if (el !== input) add(el.value); });
+    input.form.querySelectorAll('.who-value').forEach((el) => { if (el !== input) add(el.value); });
     return Array.from(names.values()).sort((a, b) => a.localeCompare(b));
   }
 
-  /* Turns a name box into a dropdown. Whatever is typed counts as the answer,
-     so a new name works even if the list is ignored. */
+  /* Turns a name box into a dropdown. The box itself is read-only, so tapping
+     it doesn't bring up the phone's keyboard; the search box in the list does. */
   function setUpWhoPicker(input) {
+    const who = input.closest('.who');
     const menu = document.createElement('div');
     menu.className = 'who-menu';
-    menu.id = 'who-menu-' + (++whoMenus);
-    menu.setAttribute('role', 'listbox');
-    menu.setAttribute('aria-label', 'Names you’ve used');
     menu.hidden = true;
+    const searchRow = document.createElement('div');
+    searchRow.className = 'who-search';
+    const search = document.createElement('input');
+    search.placeholder = 'Search or add a name…';
+    search.setAttribute('aria-label', 'Search or add a name');
+    search.autocomplete = 'off';
+    search.autocapitalize = 'words';
+    search.spellcheck = false;
+    search.enterKeyHint = 'done';
+    searchRow.appendChild(search);
+    const list = document.createElement('div');
+    list.className = 'who-list';
+    list.id = 'who-list-' + (++whoMenus);
+    list.setAttribute('role', 'listbox');
+    list.setAttribute('aria-label', 'Names you’ve used');
+    menu.append(searchRow, list);
     /* Beside the label, not in it: a tap inside a label lands on its box. */
-    input.closest('.who').appendChild(menu);
+    who.appendChild(menu);
 
-    input.autocomplete = 'off';
-    input.autocapitalize = 'words';
-    input.spellcheck = false;
-    input.setAttribute('role', 'combobox');
-    input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-expanded', 'false');
-    input.setAttribute('aria-controls', menu.id);
+    [input, search].forEach((el) => {
+      el.setAttribute('role', 'combobox');
+      el.setAttribute('aria-haspopup', 'listbox');
+      el.setAttribute('aria-expanded', 'false');
+      el.setAttribute('aria-controls', list.id);
+    });
 
     let active = -1;
+    let newName = '';   /* what's typed, when nobody in the list matches it */
 
     function close() {
       menu.hidden = true;
-      active = -1;
-      input.setAttribute('aria-expanded', 'false');
-      input.removeAttribute('aria-activedescendant');
+      search.value = '';
+      newName = '';
+      [input, search].forEach((el) => el.setAttribute('aria-expanded', 'false'));
     }
 
     function pick(name, e) {
       input.value = name;
+      const hint = input.form.querySelector('.form-hint');
+      if (hint) hint.textContent = '';
       close();
-      /* A tap puts the phone's keyboard away. The Enter key (detail 0) keeps
-         the box in focus. */
-      if (e.detail > 0 && matchMedia('(pointer: coarse)').matches) input.blur();
+      /* A tap puts the phone's keyboard away. The Enter key (detail 0) goes
+         back to the box, ready for Tab. */
+      if (e.detail > 0) document.activeElement.blur();
+      else input.focus();
+    }
+
+    /* Moving on without choosing. A new name typed in full still counts. */
+    function leave() {
+      if (newName) input.value = newName;
+      close();
     }
 
     function addOption(label, onPick) {
       const option = document.createElement('div');
       option.className = 'who-option';
-      option.id = menu.id + '-' + menu.children.length;
+      option.id = list.id + '-' + list.children.length;
       option.setAttribute('role', 'option');
       option.setAttribute('aria-selected', 'false');
       option.textContent = label;
       option.addEventListener('click', onPick);
-      menu.appendChild(option);
+      list.appendChild(option);
       return option;
     }
 
-    /* Opens with every name; typing narrows it down. */
-    function open(query) {
-      const typed = query.trim();
+    function setActive(index) {
+      const options = list.children;
+      if (options[active]) options[active].classList.remove('active');
+      active = index < 0 ? -1 : index % options.length;
+      [input, search].forEach((el) => {
+        if (active < 0) el.removeAttribute('aria-activedescendant');
+        else el.setAttribute('aria-activedescendant', options[active].id);
+      });
+      if (active < 0) return;
+      options[active].classList.add('active');
+      if (active > 0) options[active].scrollIntoView({ block: 'nearest' });
+    }
+
+    /* Every name, or the ones that match the search. */
+    function render() {
+      const typed = search.value.trim();
       const key = nameKey(typed);
-      const names = namesUsed(input);
-      const shown = names.filter((name) => nameKey(name).includes(key));
-      menu.textContent = '';
-      active = -1;
-      input.removeAttribute('aria-activedescendant');
+      const shown = namesUsed(input).filter((name) => nameKey(name).includes(key));
+      const same = shown.findIndex((name) => nameKey(name) === key);
+      setActive(-1);
+      list.textContent = '';
+      list.scrollTop = 0;
       shown.forEach((name) => {
         const option = addOption(name, (e) => pick(name, e));
         if (nameKey(name) === nameKey(input.value)) option.setAttribute('aria-selected', 'true');
       });
-      if (typed && !names.some((name) => nameKey(name) === key)) {
+      if (!typed) {
+        addOption('+ Add someone new', () => search.focus()).classList.add('new');
+      } else if (same < 0) {
         addOption('+ Add “' + typed + '”', (e) => pick(typed, e)).classList.add('new');
-      } else if (!typed && shown.length > 0) {
-        addOption('+ Add someone new', () => { input.value = ''; close(); input.focus(); }).classList.add('new');
       }
-      menu.hidden = menu.children.length === 0;
-      input.setAttribute('aria-expanded', String(!menu.hidden));
+      newName = typed && shown.length === 0 ? typed : '';
+      /* What Enter would choose. */
+      if (typed) setActive(Math.max(same, 0));
+    }
+
+    function open() {
+      if (!menu.hidden) return;
+      menu.hidden = false;
+      [input, search].forEach((el) => el.setAttribute('aria-expanded', 'true'));
+      render();
       place();
     }
 
-    /* Fits the list inside the pop-up window and the space the phone's
-       keyboard leaves, above the box if there's more room there. */
+    /* The list always opens below the box. If there isn't room, this scrolls
+       the window or page up, keeping the box and its label in sight. */
     function place() {
       if (menu.hidden) return;
       const view = window.visualViewport;
@@ -4744,51 +4824,51 @@
       const viewTop = view ? view.offsetTop : 0;
       const top = Math.max(frame.top, viewTop);
       const bottom = Math.min(frame.bottom, viewTop + (view ? view.height : innerHeight));
-      const box = input.getBoundingClientRect();
-      const below = bottom - box.bottom - 12;
-      const above = box.top - top - 12;
-      const up = below < 150 && above > below;
-      menu.classList.toggle('above', up);
-      menu.style.maxHeight = Math.max(100, Math.min(240, up ? above : below)) + 'px';
+      const room = bottom - top - who.offsetHeight - 24;
+      menu.style.maxHeight = Math.max(150, Math.min(272, room)) + 'px';
+      const hiddenBy = menu.getBoundingClientRect().bottom + 8 - bottom;
+      if (hiddenBy > 0) (dialog || window).scrollBy(0, hiddenBy);
     }
 
-    function setActive(index) {
-      const options = menu.children;
-      if (active >= 0) options[active].classList.remove('active');
-      active = (index + options.length) % options.length;
-      options[active].classList.add('active');
-      options[active].scrollIntoView({ block: 'nearest' });
-      input.setAttribute('aria-activedescendant', options[active].id);
-    }
-
-    input.addEventListener('focus', () => { input.select(); open(''); });
-    input.addEventListener('click', () => { if (menu.hidden) open(''); });
-    input.addEventListener('input', () => open(input.value));
-    input.addEventListener('blur', close);
+    input.addEventListener('click', () => { if (menu.hidden) open(); else leave(); });
+    search.addEventListener('input', render);
     input.form?.addEventListener('reset', close);
-    /* Keeps the box focused, so the list is still there when the tap lands. */
-    menu.addEventListener('mousedown', (e) => e.preventDefault());
+    /* Keeps the search box focused while the list is tapped or scrolled. */
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    who.addEventListener('focusout', (e) => {
+      if (!menu.hidden && e.relatedTarget && !who.contains(e.relatedTarget)) leave();
+    });
+    /* A tap elsewhere. Scrolling with a finger ends in pointercancel instead. */
+    document.addEventListener('pointerup', (e) => {
+      if (!menu.hidden && !who.contains(e.target)) leave();
+    });
     if (window.visualViewport) visualViewport.addEventListener('resize', place);
 
-    input.addEventListener('keydown', (e) => {
+    who.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (menu.hidden) {
+        /* Typing on the closed box starts a search. */
+        const letter = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
+        if (letter) { open(); search.focus(); return; }
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); open(); }
+      } else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        if (menu.hidden) open('');
-        if (menu.hidden) return;
-        setActive(e.key === 'ArrowDown' ? active + 1 : active < 0 ? -1 : active - 1);
-      } else if (menu.hidden) {
-        return;
+        setActive(active + 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive(active > 0 ? active - 1 : list.children.length - 1);
       } else if (e.key === 'Enter') {
-        /* Takes the name; a second Enter saves the quote. */
+        /* Never saves the quote from inside the list. */
         e.preventDefault();
-        if (active >= 0) menu.children[active].click();
-        else close();
+        if (active >= 0) list.children[active].click();
       } else if (e.key === 'Escape') {
         /* Closes the list, not the window it's in. */
         e.preventDefault();
         e.stopPropagation();
         close();
+        input.focus();
+      } else if (e.target === input && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        search.focus();
       }
     });
   }
@@ -4815,9 +4895,10 @@
     const byLabel = document.createElement('label');
     byLabel.textContent = 'Who said it';
     const by = document.createElement('input');
-    by.required = true;
+    by.className = 'who-value';
+    by.readOnly = true;
     by.value = part ? part.by : '';
-    by.placeholder = 'Search or add a name…';
+    by.placeholder = 'Choose a name…';
     byLabel.appendChild(by);
     const who = document.createElement('div');
     who.className = 'who';
@@ -4844,9 +4925,14 @@
     const said = (box, by) => ({ text: box.value.trim(), by: by.value.trim() });
     const parts = [said($(form + '-text'), $(form + '-by'))];
     $(form + '-replies').querySelectorAll('.reply').forEach((reply) => {
-      parts.push(said(reply.querySelector('textarea'), reply.querySelector('input')));
+      parts.push(said(reply.querySelector('textarea'), reply.querySelector('.who-value')));
     });
-    if (parts.some((p) => !p.text || !p.by)) return null;
+    if (parts.some((p) => !p.text || !p.by)) {
+      /* Browsers don't check read-only boxes, so point out a missing name. */
+      const missing = Array.from($(form + '-text').form.querySelectorAll('.who-value')).find((el) => !el.value.trim());
+      if (missing) missing.click();
+      return null;
+    }
     return { ...joinParts(parts), note: $(form + '-note').value.trim() };
   }
 
@@ -4911,7 +4997,7 @@
   $('add-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fields = readQuoteForm('f');
-    if (!fields) return;
+    if (!fields) { $('f-hint').textContent = 'A quote and who said it are both needed.'; return; }
     if (!online) { $('f-hint').textContent = OFFLINE_MESSAGE; return; }
     const shareUids = Array.from($('f-share-with').querySelectorAll('input:checked')).map((el) => el.value);
     const cids = Array.from($('f-collections').querySelectorAll('input:checked')).map((el) => el.value);
@@ -4948,7 +5034,7 @@
     e.preventDefault();
     if (!editingId) return;
     const fields = readQuoteForm('e');
-    if (!fields) return;
+    if (!fields) { $('e-hint').textContent = 'A quote and who said it are both needed.'; return; }
     if (!online) { $('e-hint').textContent = OFFLINE_MESSAGE; return; }
     $('e-submit').disabled = true;
     try {
