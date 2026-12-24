@@ -16,9 +16,9 @@ for (const part of ['app', 'auth', 'database']) {
   swap(`https://www.gstatic.com/firebasejs/${version}/firebase-${part}.js`, `./vendor/firebase-${part}.js`);
 }
 swap('<script type="module">', '<script type="module" src="./vendor/native.js"></script>\n<script type="module">');
-/* Capacitor turns pinching off, so a page that iOS zooms by itself would stay
-   zoomed. Never let it zoom. */
-swap('initial-scale=1, viewport-fit=cover', 'initial-scale=1, maximum-scale=1, viewport-fit=cover');
+/* Capacitor turns pinching off as soon as a zoom starts, so someone who zooms
+   in, or whose phone does it for them, can't get back out. Never let it start. */
+swap('initial-scale=1, viewport-fit=cover', 'initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
 swap('<link rel="manifest" href="manifest.webmanifest">\n', '');
 
 await rm(at('www'), { recursive: true, force: true });
