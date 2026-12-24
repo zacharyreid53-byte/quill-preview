@@ -276,6 +276,8 @@
   }
 
   #add-section, #cd-add-section { margin-top: 1rem; }
+  .add-status { margin: 0.75rem 0 0; }
+  .add-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
@@ -809,7 +811,7 @@
         </div>
       </div>
       <button class="chip" id="select-toggle" type="button" aria-pressed="false">Select</button>
-      <button class="primary icon-btn" id="add-quote-toggle" type="button" aria-label="Add a quote">+</button>
+      <button class="primary icon-btn" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-expanded="false" aria-controls="add-section">+</button>
     </div>
     <div id="select-bar" hidden>
       <div class="select-bar-row">
@@ -852,6 +854,7 @@
         </div>
       </form>
     </div>
+    <p class="form-hint add-status" id="add-status" role="status"></p>
     <ul class="quotes" id="list"></ul>
     <div class="empty" id="empty" hidden></div>
   </section>
@@ -1074,7 +1077,7 @@
   <section>
     <div class="section-head">
       <h2>Quotes in this collection</h2>
-      <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote">+</button>
+      <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-expanded="false" aria-controls="cd-add-section">+</button>
     </div>
     <div id="cd-add-section" hidden>
       <form class="add" id="cd-add-form">
@@ -1094,6 +1097,7 @@
         </div>
       </form>
     </div>
+    <p class="form-hint add-status" id="cd-add-status" role="status"></p>
     <ul class="quotes" id="cd-list"></ul>
     <div class="empty" id="cd-empty" hidden>Nothing here yet — add the first one above.</div>
   </section>
@@ -1220,6 +1224,10 @@
 
   /* ---- Routing: sign-in and app are separate pages ---- */
   function showPage(name) {
+    /* The add forms only open from their + button, so never leave one open
+       behind a page change. */
+    if (name !== 'app') closeAddSection();
+    if (name !== 'collection') closeCollectionAddSection();
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -1394,6 +1402,7 @@
 
   function setActiveCollection(id) {
     activeCollectionId = id;
+    resetCollectionAddForm();
     closeCollectionAddSection();
     if (unsubscribeCollectionQuotes) { unsubscribeCollectionQuotes(); unsubscribeCollectionQuotes = null; }
     collectionQuotes = [];
@@ -1877,18 +1886,23 @@
 
   function openCollectionAddSection() {
     $('cd-add-section').hidden = false;
-    $('cd-add-quote-toggle').hidden = true;
+    $('cd-add-quote-toggle').setAttribute('aria-expanded', 'true');
   }
 
   function closeCollectionAddSection() {
     $('cd-add-section').hidden = true;
-    $('cd-add-quote-toggle').hidden = false;
+    $('cd-add-quote-toggle').setAttribute('aria-expanded', 'false');
+  }
+
+  function resetCollectionAddForm() {
     $('cd-add-form').reset();
     $('cd-status').textContent = '';
   }
 
-  $('cd-add-quote-toggle').addEventListener('click', openCollectionAddSection);
-  $('cd-cancel').addEventListener('click', closeCollectionAddSection);
+  $('cd-add-quote-toggle').addEventListener('click', () => {
+    if ($('cd-add-section').hidden) openCollectionAddSection(); else closeCollectionAddSection();
+  });
+  $('cd-cancel').addEventListener('click', () => { resetCollectionAddForm(); closeCollectionAddSection(); });
 
   $('cd-invite-username-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1927,9 +1941,9 @@
         added: new Date().toISOString(),
         addedBy: me.name, addedByUid: me.uid
       });
-      $('cd-add-form').reset();
-      status.textContent = '✓ Added to ' + c.name + '.';
-      setTimeout(() => { status.textContent = ''; }, 3000);
+      resetCollectionAddForm();
+      closeCollectionAddSection();
+      flashStatus('cd-add-status', '✓ Added to ' + c.name + '.', 3000);
     } catch (e2) {
       status.textContent = 'Couldn’t add (' + (e2.code || e2.message || 'error') + ').';
     } finally {
@@ -3436,14 +3450,20 @@
   /* ---- Add / edit / delete ---- */
   const NOTE_PLACEHOLDER = 'Thanksgiving 2019, after the turkey incident';
 
+  /* Shown outside the form, which closes once the quote is saved. */
+  function flashStatus(id, message, ms) {
+    $(id).textContent = message;
+    setTimeout(() => { if ($(id).textContent === message) $(id).textContent = ''; }, ms);
+  }
+
   function openAddSection() {
     $('add-section').hidden = false;
-    $('add-quote-toggle').hidden = true;
+    $('add-quote-toggle').setAttribute('aria-expanded', 'true');
   }
 
   function closeAddSection() {
     $('add-section').hidden = true;
-    $('add-quote-toggle').hidden = false;
+    $('add-quote-toggle').setAttribute('aria-expanded', 'false');
   }
 
   function resetForm() {
@@ -3510,10 +3530,8 @@
       if (filed.failed.length > 0) {
         hint += ' Couldn’t add it to ' + listNames(filed.failed) + ' — open the quote and use Add to collection to try again.';
       }
-      $('f-hint').textContent = hint;
-      setTimeout(() => {
-        if ($('f-hint').textContent === hint) $('f-hint').textContent = '';
-      }, filed.failed.length > 0 ? 12000 : 4000);
+      closeAddSection();
+      flashStatus('add-status', hint, filed.failed.length > 0 ? 12000 : 4000);
     } catch (err) {
       $('f-hint').textContent = 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
     } finally {
@@ -3543,7 +3561,9 @@
   $('edit-back').addEventListener('click', closeEditView);
   $('e-delete').addEventListener('click', () => { if (editingId) removeQuote(editingId); });
 
-  $('add-quote-toggle').addEventListener('click', openAddSection);
+  $('add-quote-toggle').addEventListener('click', () => {
+    if ($('add-section').hidden) openAddSection(); else closeAddSection();
+  });
   $('f-cancel').addEventListener('click', () => { resetForm(); closeAddSection(); });
   $('search').addEventListener('input', renderList);
 
