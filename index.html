@@ -296,6 +296,8 @@
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
   .add-status { margin: 0.75rem 0 0; }
   .add-status:empty { display: none; }
+  .collections-status { margin: 0 0 0.75rem; }
+  .collections-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
@@ -427,6 +429,8 @@
     text-align: left;
   }
   .filter-menu[hidden] { display: none; }
+  /* This + sits at the right edge, so its menu opens leftwards. */
+  #collections-add-menu { left: auto; right: 0; }
   .filter-menu-label {
     font-size: 0.75rem;
     font-weight: 600;
@@ -1037,36 +1041,25 @@
     </div>
   </header>
 
-  <section>
-    <h2>New collection</h2>
-    <form class="add" id="collection-form">
-      <label>Name
-        <input id="collection-name" required maxlength="60" placeholder="Family reunions, Road trips, Kid quotes&hellip;">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="collection-submit">Create collection</button>
-        <p class="form-error" id="collection-error"></p>
-      </div>
-      <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
-    </form>
-  </section>
-
-  <section>
-    <h2>Join a collection</h2>
-    <form class="add" id="join-form">
-      <label>Join code
-        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="join-submit">Join</button>
-        <p class="form-error" id="join-error"></p>
-      </div>
-    </form>
-  </section>
-
   <section id="collection-invites-section" hidden>
     <h2>Collection invites</h2>
     <ul class="friends" id="collection-invites-list"></ul>
+  </section>
+
+  <section>
+    <div class="section-head">
+      <h2>Your collections</h2>
+      <div class="filter-wrap" id="collections-add-wrap">
+        <button class="primary icon-btn" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false">+</button>
+        <div class="filter-menu" id="collections-add-menu" hidden>
+          <button type="button" class="filter-option" id="collections-add-create">Create new</button>
+          <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
+        </div>
+      </div>
+    </div>
+    <p class="form-hint collections-status" id="collections-status" role="status"></p>
+    <ul class="collections" id="collection-list"></ul>
+    <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one, or join one with a code.</div>
   </section>
 
   <section id="sent-join-section" hidden>
@@ -1074,11 +1067,34 @@
     <ul class="friends" id="sent-join-list"></ul>
   </section>
 
-  <section>
-    <h2>Your collections</h2>
-    <ul class="collections" id="collection-list"></ul>
-    <div class="empty" id="collections-empty" hidden>No collections yet — create one above, or join one with a code.</div>
-  </section>
+  <dialog class="add-dialog" id="collection-create-dialog" aria-labelledby="collection-create-title">
+    <h2 id="collection-create-title">New collection</h2>
+    <form class="add" id="collection-form">
+      <label>Name
+        <input id="collection-name" required maxlength="60" placeholder="Family reunions, Road trips, Kid quotes&hellip;">
+      </label>
+      <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="collection-submit">Create collection</button>
+        <button type="button" id="collection-cancel">Cancel</button>
+        <p class="form-error" id="collection-error" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="add-dialog" id="collection-join-dialog" aria-labelledby="collection-join-title">
+    <h2 id="collection-join-title">Join a collection</h2>
+    <form class="add" id="join-form">
+      <label>Join code
+        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
+      </label>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="join-submit">Join</button>
+        <button type="button" id="join-cancel">Cancel</button>
+        <p class="form-error" id="join-error" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
 </div>
 
 <!-- ============ One collection (#/collection) ============ -->
@@ -1444,6 +1460,7 @@
        behind a page change. */
     if (name !== 'app') closeAddSection();
     if (name !== 'collection') closeCollectionAddSection();
+    if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionDialogs(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -1877,6 +1894,41 @@
     return cid;
   }
 
+  /* The + on the Collections page offers two choices, each its own pop-up. */
+  function closeCollectionsAddMenu() {
+    $('collections-add-menu').hidden = true;
+    $('collections-add-toggle').setAttribute('aria-expanded', 'false');
+  }
+
+  function closeCollectionDialogs() {
+    ['collection-create-dialog', 'collection-join-dialog'].forEach((id) => {
+      if ($(id).open) $(id).close();
+    });
+  }
+
+  function openCollectionDialog(dialogId, formId, errorId) {
+    closeCollectionsAddMenu();
+    $(formId).reset();
+    $(errorId).textContent = '';
+    if (!$(dialogId).open) $(dialogId).showModal();
+  }
+
+  $('collections-add-toggle').addEventListener('click', () => {
+    const willOpen = $('collections-add-menu').hidden;
+    $('collections-add-menu').hidden = !willOpen;
+    $('collections-add-toggle').setAttribute('aria-expanded', String(willOpen));
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#collections-add-wrap')) closeCollectionsAddMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeCollectionsAddMenu();
+  });
+  $('collections-add-create').addEventListener('click', () => openCollectionDialog('collection-create-dialog', 'collection-form', 'collection-error'));
+  $('collections-add-join').addEventListener('click', () => openCollectionDialog('collection-join-dialog', 'join-form', 'join-error'));
+  $('collection-cancel').addEventListener('click', closeCollectionDialogs);
+  $('join-cancel').addEventListener('click', closeCollectionDialogs);
+
   $('collection-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('collection-name').value.trim();
@@ -1891,7 +1943,8 @@
     $('collection-submit').disabled = true;
     try {
       await createCollection(name);
-      $('collection-form').reset();
+      closeCollectionDialogs();
+      flashStatus('collections-status', 'Created “' + name + '”. Open it to add people or get its join code.', 6000);
     } catch (e2) {
       err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
@@ -1943,7 +1996,7 @@
         return;
       }
       if (await joinWithCode(cid, code)) {
-        $('join-form').reset();
+        closeCollectionDialogs();
         openCollection(cid);
         return;
       }
@@ -1955,8 +2008,7 @@
       const now = new Date().toISOString();
       await set(ref(db, 'collections/' + cid + '/joinRequests/' + me.uid), { name: me.name, sentAt: now });
       await set(ref(db, 'users/' + me.uid + '/sentJoinRequests/' + cid), { name, sentAt: now });
-      $('join-form').reset();
-      err.textContent = '';
+      closeCollectionDialogs();
       alert('Request sent — you’ll see “' + name + '” once the owner accepts.');
     } catch (e2) {
       err.textContent = 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
