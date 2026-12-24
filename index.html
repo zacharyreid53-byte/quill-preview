@@ -416,6 +416,9 @@
     border-color: var(--accent);
     color: var(--accent-ink);
   }
+  /* The button itself is the circle around the check, as in Apple's Photos. */
+  #select-toggle { border-radius: 50%; }
+  #select-toggle[aria-pressed="false"] { border-color: currentColor; }
 
   .filter-wrap { position: relative; }
   .filter-menu {
@@ -886,7 +889,9 @@
           <button type="button" class="filter-option" data-owner="all" aria-pressed="false">All quotes</button>
         </div>
       </div>
-      <button class="chip" id="select-toggle" type="button" aria-pressed="false">Select</button>
+      <button class="icon-btn" id="select-toggle" type="button" aria-pressed="false" aria-label="Select quotes">
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5l3.7 3.7 7.3-8.2" /></svg>
+      </button>
       <button class="primary icon-btn" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
     </div>
     <div id="select-bar" hidden>
