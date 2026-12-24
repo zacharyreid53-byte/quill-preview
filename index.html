@@ -632,10 +632,6 @@
     border-style: dashed;
     opacity: 1;
   }
-  button.invited-pending {
-    color: var(--ink-soft);
-    border-style: dashed;
-  }
   .share-panel .status:not(:empty) {
     font-size: 0.85rem;
     color: var(--ink);
@@ -724,7 +720,7 @@
     <h2 id="auth-heading">Sign in</h2>
     <form class="panel" id="signin-form">
       <label>Username
-        <input id="si-username" type="text" required autocomplete="username" placeholder="letters and numbers, no spaces">
+        <input id="si-username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="letters and numbers, no spaces">
       </label>
       <label>Password
         <input id="si-pass" type="password" required autocomplete="current-password">
@@ -986,7 +982,7 @@
         <button class="primary" type="submit" id="collection-submit">Create collection</button>
         <p class="form-error" id="collection-error"></p>
       </div>
-      <p class="form-hint">A collection is shared — invite people by username, or give them the join code.</p>
+      <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
     </form>
   </section>
 
@@ -994,7 +990,7 @@
     <h2>Join a collection</h2>
     <form class="add" id="join-form">
       <label>Join code
-        <input id="join-code" required maxlength="12" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
+        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
       </label>
       <div class="form-actions">
         <button class="primary" type="submit" id="join-submit">Request to join</button>
@@ -1048,15 +1044,15 @@
     <div id="cd-invite-wrap" class="people-block">
       <p class="share-title">From your friends</p>
       <div class="share-row" id="cd-friend-picker"></div>
-      <p class="form-hint" id="cd-no-friends" hidden>You haven't added any friends yet — add them on the <a href="#/friends">Friends page</a>, or invite by username below.</p>
+      <p class="form-hint" id="cd-no-friends" hidden>You haven't added any friends yet — add them on the <a href="#/friends">Friends page</a>, or add by username below.</p>
     </div>
 
     <form class="add" id="cd-invite-username-form">
-      <label>Invite by username
-        <input id="cd-invite-username" placeholder="their username">
+      <label>Add by username
+        <input id="cd-invite-username" autocapitalize="none" spellcheck="false" placeholder="their username">
       </label>
       <div class="form-actions">
-        <button class="primary" type="submit" id="cd-invite-username-submit">Send invite</button>
+        <button class="primary" type="submit" id="cd-invite-username-submit">Add to collection</button>
         <p class="form-error" id="cd-invite-username-error"></p>
       </div>
     </form>
@@ -1128,7 +1124,7 @@
     <h2>Add a friend</h2>
     <form class="add" id="friend-form">
       <label>Username
-        <input id="friend-username" required placeholder="their username">
+        <input id="friend-username" required autocapitalize="none" spellcheck="false" placeholder="their username">
       </label>
       <div class="form-actions">
         <button class="primary" type="submit" id="friend-submit">Send request</button>
@@ -1257,7 +1253,7 @@
       else if (!activeCollectionId) { location.replace('#/collections'); }
       else { showPage('collection'); renderCollectionDetail(); }
     } else if (location.hash === '#/friends') {
-      if (me) showPage('friends');
+      if (me) { showPage('friends'); refreshDirectory().catch(() => {}); }
       else location.replace('#/login');
     } else if (location.hash === '#/edit') {
       if (!me) { location.replace('#/login'); }
@@ -1398,6 +1394,12 @@
     let out = '';
     for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
     return out;
+  }
+
+  /* Codes are stored in capitals; accept any case, and ignore spaces, dashes
+     or anything else that comes along when a code is typed or pasted. */
+  function normalizeJoinCode(raw) {
+    return (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
 
   function setActiveCollection(id) {
@@ -1636,12 +1638,14 @@
     e.preventDefault();
     const err = $('join-error');
     err.textContent = '';
-    const code = $('join-code').value.trim().toUpperCase().replace(/\s+/g, '');
+    const code = normalizeJoinCode($('join-code').value);
     if (!code) { err.textContent = 'Enter a join code.'; return; }
     $('join-submit').disabled = true;
     try {
       const snap = await get(ref(db, 'collectionCodes/' + code));
-      const info = snap.val();
+      /* Collections made before join requests existed stored just the id here. */
+      const val = snap.val();
+      const info = typeof val === 'string' ? { cid: val } : val;
       if (!info || !info.cid) { err.textContent = 'No collection has that code.'; return; }
       const cid = info.cid;
       const name = info.name || 'this collection';
@@ -1666,35 +1670,35 @@
     }
   });
 
-  /* Inviting is a pending offer, not an instant add — the other person has
-     to accept it, same as a join request or a friend request. */
-  async function inviteToCollection(c, person, statusEl) {
+  /* The owner adds people straight in — there's nothing for them to accept.
+     Any older invite or join request between the two is settled by it. */
+  async function addToCollection(c, person, statusEl) {
     if (c.members && c.members[person.uid]) {
       statusEl.textContent = person.name + ' is already in this collection.';
       return;
     }
+    statusEl.textContent = 'Adding ' + person.name + '…';
+    /* One atomic write: their membership and their own index entry land
+       together, so their app never opens a collection it can't read yet. */
+    const base = 'collections/' + c.id + '/';
+    const theirs = 'users/' + person.uid + '/';
+    const changes = {
+      [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), code: c.code || '' },
+      [theirs + 'collections/' + c.id]: true
+    };
     if (c.invites && c.invites[person.uid]) {
-      statusEl.textContent = person.name + ' has already been invited.';
-      return;
+      changes[base + 'invites/' + person.uid] = null;
+      changes[theirs + 'collectionInvites/' + c.id] = null;
     }
-    statusEl.textContent = 'Inviting ' + person.name + '…';
-    try {
-      const now = new Date().toISOString();
-      await set(ref(db, 'collections/' + c.id + '/invites/' + person.uid), { name: person.name, sentAt: now });
-      await set(ref(db, 'users/' + person.uid + '/collectionInvites/' + c.id), { name: c.name, ownerName: me.name, sentAt: now });
-      statusEl.textContent = '✓ Invited ' + person.name + ' — waiting for them to accept.';
-    } catch (e) {
-      statusEl.textContent = 'Couldn’t invite ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
+    if (c.joinRequests && c.joinRequests[person.uid]) {
+      changes[base + 'joinRequests/' + person.uid] = null;
+      changes[theirs + 'sentJoinRequests/' + c.id] = null;
     }
-  }
-
-  async function cancelCollectionInvite(c, person, statusEl) {
     try {
-      await remove(ref(db, 'collections/' + c.id + '/invites/' + person.uid));
-      await remove(ref(db, 'users/' + person.uid + '/collectionInvites/' + c.id));
-      if (statusEl) statusEl.textContent = 'Invite to ' + person.name + ' cancelled.';
+      await update(ref(db), changes);
+      statusEl.textContent = '✓ Added ' + person.name + '.';
     } catch (e) {
-      if (statusEl) statusEl.textContent = 'Couldn’t cancel (' + (e.code || e.message || 'error') + ').';
+      statusEl.textContent = 'Couldn’t add ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
   }
 
@@ -1704,7 +1708,6 @@
     $('cd-no-friends').hidden = friends.length > 0;
     friends.forEach((f) => {
       const isMember = !!(c.members && c.members[f.uid]);
-      const isInvited = !!(c.invites && c.invites[f.uid]);
       const b = document.createElement('button');
       b.type = 'button';
       if (isMember) {
@@ -1712,14 +1715,9 @@
         b.className = 'shared-already';
         b.disabled = true;
         b.title = f.name + ' is already in this collection';
-      } else if (isInvited) {
-        b.textContent = f.name + ' (invited)';
-        b.className = 'invited-pending';
-        b.title = 'Cancel the invite to ' + f.name;
-        b.addEventListener('click', () => cancelCollectionInvite(c, f, $('cd-invite-status')));
       } else {
         b.textContent = f.name;
-        b.addEventListener('click', () => inviteToCollection(c, f, $('cd-invite-status')));
+        b.addEventListener('click', () => addToCollection(c, f, $('cd-invite-status')));
       }
       wrap.appendChild(b);
     });
@@ -1913,12 +1911,14 @@
     const input = normalizeUsername($('cd-invite-username').value);
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
-    const match = family.find((p) => normalizeUsername(p.name) === input);
-    if (!match) { err.textContent = 'No account found with that username.'; return; }
     $('cd-invite-username-submit').disabled = true;
     try {
-      await inviteToCollection(c, match, $('cd-invite-status'));
+      const match = await findPerson(input);
+      if (!match) { err.textContent = 'No account found with that username.'; return; }
+      await addToCollection(c, match, $('cd-invite-status'));
       $('cd-invite-username-form').reset();
+    } catch (e2) {
+      err.textContent = 'Couldn’t look up that username — check your connection and try again.';
     } finally {
       $('cd-invite-username-submit').disabled = false;
     }
@@ -1955,7 +1955,7 @@
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c || !c.code) return;
     copyToClipboard(c.code, () => {
-      $('cd-invite-status').textContent = 'Code copied — anyone with it can join.';
+      $('cd-invite-status').textContent = 'Code copied — anyone with it can ask to join.';
     }, () => {
       $('cd-invite-status').textContent = 'Join code: ' + c.code;
     });
@@ -2262,7 +2262,16 @@
     const input = normalizeUsername($('friend-username').value);
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
-    const match = family.find((p) => normalizeUsername(p.name) === input);
+    let match;
+    $('friend-submit').disabled = true;
+    try {
+      match = await findPerson(input);
+    } catch (e2) {
+      err.textContent = 'Couldn’t look up that username — check your connection and try again.';
+      return;
+    } finally {
+      $('friend-submit').disabled = false;
+    }
     if (!match) { err.textContent = 'No account found with that username.'; return; }
     if (friends.some((f) => f.uid === match.uid)) { err.textContent = 'You’re already friends with ' + match.name + '.'; return; }
     if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request.'; return; }
@@ -2290,6 +2299,16 @@
 
   function emailToUsername(email) {
     return (email || '').split('@')[0];
+  }
+
+  /* Firebase keeps people signed in on this device. If they do get signed out,
+     the username they last used (never the password) is filled in for them. */
+  const LAST_USERNAME_KEY = 'quill.lastUsername';
+  function rememberUsername(username) {
+    try { localStorage.setItem(LAST_USERNAME_KEY, username); } catch (e) { /* private browsing */ }
+  }
+  function lastUsername() {
+    try { return localStorage.getItem(LAST_USERNAME_KEY) || ''; } catch (e) { return ''; }
   }
 
   function friendlyAuthError(err) {
@@ -2332,12 +2351,15 @@
       updateRequestBadges();
       family = [];
       shareLog = {};
+      setAuthMode('signin');
+      $('si-username').value = lastUsername();
       route();
       return;
     }
 
     me = { uid: user.uid, name: user.displayName || emailToUsername(user.email) };
     setAccountName(me.name);
+    rememberUsername(emailToUsername(user.email));
 
     /* Keep the family directory entry fresh so others can share with us. */
     try {
@@ -2437,18 +2459,32 @@
     if (location.hash === '#/app') { showPage('app'); } else { location.hash = '#/app'; route(); }
   });
 
+  async function refreshDirectory() {
+    const snap = await get(ref(db, 'directory'));
+    if (!me) return;
+    const val = snap.val() || {};
+    family = Object.keys(val)
+      .map((uid) => ({ uid, name: (val[uid] || {}).name || 'Someone' }))
+      .filter((u) => u.uid !== me.uid);
+    renderDiscoverList();
+  }
+
   async function loadFamily() {
     try {
-      const snap = await get(ref(db, 'directory'));
-      const val = snap.val() || {};
-      family = Object.keys(val)
-        .map((uid) => ({ uid, name: (val[uid] || {}).name || 'Someone' }))
-        .filter((u) => u.uid !== me.uid);
-    } catch (e) {
-      family = [];
-    }
+      await refreshDirectory();
+    } catch (e) { /* keep whatever list we already had */ }
     populateShareWith();
-    renderDiscoverList();
+  }
+
+  /* Find an account by (already normalized) username. The directory is read
+     once at sign-in, so anyone who joined since then isn't in it yet — check
+     again with the server before saying an account doesn't exist. */
+  async function findPerson(username) {
+    const find = () => family.find((p) => normalizeUsername(p.name) === username);
+    const known = find();
+    if (known) return known;
+    await refreshDirectory();
+    return find();
   }
 
   function populateShareWith() {
