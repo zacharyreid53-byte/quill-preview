@@ -601,8 +601,7 @@
     color: var(--accent);
   }
   .back-btn:hover { border-color: var(--accent); }
-  ul.collections .col-manage { font-size: 0.85rem; padding: 0.35rem 0.7rem; flex-shrink: 0; }
-  ul.collections .col-manage .col-badge { margin-left: 0.4rem; }
+  .manage-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 0.9rem; font-weight: 600; }
   .people-block {
     background: var(--paper);
     border: 1px solid var(--line);
@@ -1137,6 +1136,7 @@
     </div>
     <div class="whoami">
       <span class="count" id="cd-count"></span>
+      <button type="button" class="manage-btn" id="cd-manage">Manage<span class="drawer-badge" id="cd-manage-badge" hidden></span></button>
     </div>
   </header>
 
@@ -1183,7 +1183,7 @@
   </header>
 
   <section>
-    <button type="button" class="back-btn" id="mg-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
+    <button type="button" class="back-btn" id="mg-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back to quotes</button>
     <h2 id="mg-name"></h2>
     <p class="form-hint" id="mg-owner"></p>
   </section>
@@ -1728,6 +1728,8 @@
 
   function isOwner(c) { return c && c.ownerUid === (me && me.uid); }
 
+  function joinRequestCount(c) { return isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0; }
+
   function makeJoinCode() {
     /* No 0/O/1/I — these get read aloud and typed by hand. */
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -1851,24 +1853,13 @@
         li.appendChild(newBadge);
       }
 
-      const manageBtn = document.createElement('button');
-      manageBtn.type = 'button';
-      manageBtn.className = 'col-manage';
-      manageBtn.textContent = 'Manage';
-      const reqCount = isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0;
-      manageBtn.setAttribute('aria-label', 'Manage ' + c.name +
-        (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
+      const reqCount = joinRequestCount(c);
       if (reqCount > 0) {
         const reqBadge = document.createElement('span');
         reqBadge.className = 'col-badge requests';
-        reqBadge.textContent = String(reqCount);
-        manageBtn.appendChild(reqBadge);
+        reqBadge.textContent = reqCount + ' request' + (reqCount === 1 ? '' : 's');
+        li.appendChild(reqBadge);
       }
-      manageBtn.addEventListener('click', (e) => {
-        e.stopPropagation(); /* the row itself opens the collection */
-        openManage(c.id);
-      });
-      li.appendChild(manageBtn);
 
       list.appendChild(li);
     });
@@ -2018,8 +2009,7 @@
     location.hash = '#/collection';
   }
 
-  function openManage(cid) {
-    setActiveCollection(cid);
+  function openManage() {
     $('cd-invite-username-form').reset();
     ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
@@ -2091,7 +2081,7 @@
     try {
       await createCollection(name);
       closeCollectionDialogs();
-      flashStatus('collections-status', 'Created “' + name + '”. Tap Manage to add people or get its join code.', 6000);
+      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to add people or get its join code.', 6000);
     } catch (e2) {
       err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
@@ -2413,6 +2403,11 @@
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
     $('cd-name').textContent = c.name;
+    const reqCount = joinRequestCount(c);
+    $('cd-manage-badge').textContent = String(reqCount);
+    $('cd-manage-badge').hidden = reqCount === 0;
+    $('cd-manage').setAttribute('aria-label', 'Manage ' + c.name +
+      (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
     renderCollectionManage(c);
 
     /* Quotes */
@@ -2559,10 +2554,8 @@
     location.hash = '#/collections';
   });
 
-  $('mg-back').addEventListener('click', () => {
-    setActiveCollection(null);
-    location.hash = '#/collections';
-  });
+  $('cd-manage').addEventListener('click', openManage);
+  $('mg-back').addEventListener('click', () => { location.hash = '#/collection'; });
 
   $('cd-leave').addEventListener('click', () => {
     const c = collections.find((x) => x.id === activeCollectionId);
