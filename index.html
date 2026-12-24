@@ -1462,7 +1462,7 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get
+    getDatabase, ref, push, set, update, remove, onValue, get, serverTimestamp
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
@@ -1761,12 +1761,44 @@
     return Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % alphabet.length]).join('');
   }
 
+  /* Looks up a join code. The database only answers for the code in my
+     joinAttempts entry, and its rules allow MAX_CODE_TRIES changes to that a
+     day, so nobody can run through codes until one works. Making a new code
+     uses a try too, or taken codes could be found that way instead. */
+  const MAX_CODE_TRIES = 30;
+  const TOO_MANY_CODES = 'too-many-codes';
+  const NO_NEW_CODES = 'This needs a new join code, and you’ve used all your code tries for today. Try again tomorrow.';
+  async function lookUpCode(code) {
+    const mine = ref(db, 'joinAttempts/' + me.uid);
+    const fresh = { code, n: 1, start: serverTimestamp() };
+    try {
+      const last = (await get(mine)).val();
+      if (!last) await set(mine, fresh);
+      else if (last.code !== code) {
+        if (last.n < MAX_CODE_TRIES) await set(mine, { code, n: last.n + 1, start: last.start });
+        else await set(mine, fresh); /* refused until a day after the first */
+      }
+    } catch (e) {
+      /* Out of tries, or the published rules have no limit yet. The lookup
+         itself tells which: only the first refuses it. */
+      if (!isDenied(e)) throw e;
+    }
+    try {
+      return (await get(ref(db, 'collectionCodes/' + code))).val();
+    } catch (e) {
+      if (!isDenied(e)) throw e;
+      const err = new Error('You’ve used all your join code tries for today. Try again tomorrow, or ask the owner to add you.');
+      err.code = TOO_MANY_CODES;
+      throw err;
+    }
+  }
+
   /* Looks each code up first: the rules stop me taking someone else's code,
      but would let me overwrite one from another collection of mine. */
   async function unusedJoinCode() {
     for (let i = 0; i < 5; i++) {
       const code = makeJoinCode();
-      if (!(await get(ref(db, 'collectionCodes/' + code))).exists()) return code;
+      if (!(await lookUpCode(code))) return code;
     }
     throw new Error('no free join code');
   }
@@ -2108,7 +2140,7 @@
       closeCollectionDialogs();
       flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to add people or get its join code.', 6000);
     } catch (e2) {
-      err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
+      err.textContent = e2.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('collection-submit').disabled = false;
     }
@@ -2146,9 +2178,8 @@
     if (!code) { err.textContent = 'Enter a join code.'; return; }
     $('join-submit').disabled = true;
     try {
-      const snap = await get(ref(db, 'collectionCodes/' + code));
       /* Collections made before join requests existed stored just the id here. */
-      const val = snap.val();
+      const val = await lookUpCode(code);
       const info = typeof val === 'string' ? { cid: val } : val;
       if (!info || !info.cid) { err.textContent = 'No collection has that code.'; return; }
       const cid = info.cid;
@@ -2173,7 +2204,7 @@
       closeCollectionDialogs();
       alert('Request sent — you’ll see “' + name + '” once the owner accepts.');
     } catch (e2) {
-      err.textContent = 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
+      err.textContent = e2.code === TOO_MANY_CODES ? e2.message : 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('join-submit').disabled = false;
     }
@@ -2372,7 +2403,7 @@
       flashStatus('mg-members-status', 'Removed ' + name + '. The new join code is ' + code + '.', 8000);
     } catch (e) {
       btn.disabled = false;
-      alert('Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+      alert(e.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
     }
   }
 
