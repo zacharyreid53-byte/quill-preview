@@ -2,10 +2,12 @@
 
 A little app for keeping the funny things your friends and family say, and reading one back at random.
 
-Two versions are active in this repo:
+The website versions in this repo:
 
 - **`index.html`** — the Firebase version (the default). Real accounts (email + password via Firebase Authentication), quotes in the Firebase Realtime Database, with server-enforced privacy: each person's quotes are unreadable by anyone but them. Sharing sends a quote straight into another person's collection, wherever they are.
 - **`offline.html`** — the original no-setup version. Everything stays in the browser's localStorage with device-local profiles. Open it in any browser and it just works; use its backup box to move quotes between devices.
+
+The iPhone app in [`ios-app/`](ios-app/README.md) is built from the same `index.html`.
 
 `index.html` offers a one-click import of anything saved in `offline.html` on the same browser.
 
@@ -25,11 +27,15 @@ One-time setup in the [Firebase console](https://console.firebase.google.com), a
 1. **Add project** (Analytics not needed).
 2. **Build → Authentication → Get started** → Sign-in method → enable **Email/Password**.
 3. **Build → Realtime Database → Create database** → locked mode.
-4. In the database's **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and **Publish**. The rules make each person's quotes private to them, while letting signed-in family members *add* a shared quote to someone's collection (never read or change what's there).
+4. In the database's **Rules** tab, paste the contents of [`database.rules.json`](database.rules.json) and **Publish**. The rules keep each person's quotes private to them and let only their friends send them a quote. They also enforce blocking and suspensions. Publish them again whenever that file changes. The account named `zreid` sees reports; to use another, change it in both the rules and `ADMIN_USERNAME` in `index.html`.
 5. **Project settings (gear) → Your apps → Web app (`</>`)** → register the app → copy the `firebaseConfig` values into `QUILL_FIREBASE_CONFIG` near the top of `index.html` (including `databaseURL`). These values aren't secrets — your security rules are what protect the data.
 6. Host the file somewhere with a real URL (Firebase auth won't run from a double-clicked file). Easiest: GitHub Pages — repo **Settings → Pages → Deploy from a branch**. Then add that domain (e.g. `yourname.github.io`) in Firebase **Authentication → Settings → Authorized domains**.
 
-Then everyone creates an account on the sign-in page, and their names appear in each other's Share panels automatically.
+Then everyone creates an account on the sign-in page and adds each other as friends by username.
+
+## Reports
+
+Reports and contact messages show up under **Reports** in the menu of the `zreid` account, where you can delete a reported quote or suspend an account. Apple expects reports to be dealt with promptly.
 
 ## Data format
 
