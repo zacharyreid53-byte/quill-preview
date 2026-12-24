@@ -1,0 +1,10 @@
+{
+  "appId": "com.quillquotebook.app",
+  "appName": "Quill",
+  "webDir": "www",
+  "backgroundColor": "#FDF9F0",
+  "ios": { "contentInset": "never", "scrollEnabled": true },
+  "plugins": {
+    "LocalNotifications": { "presentationOptions": ["banner", "sound"] }
+  }
+}

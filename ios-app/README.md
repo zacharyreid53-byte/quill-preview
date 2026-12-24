@@ -1,0 +1,25 @@
+# Quill for iPhone
+
+A [Capacitor](https://capacitorjs.com) app around the website's `../index.html`. There is one copy of the app code: `npm run build` takes `index.html`, packs Firebase inside so it opens offline, and adds `src/native.js` for the things only the iPhone app does (daily quote notification, share menu, haptics).
+
+Edits to `index.html` reach the website as soon as they're on `main`. They reach iPhones only with a new App Store version.
+
+## Building on a Mac
+
+Needs Node 24 and Xcode 27.
+
+```
+cd ios-app
+npm ci
+npm run open
+```
+
+In Xcode, pick your team under **App → Signing & Capabilities**, then **Product → Archive** to upload.
+
+Every pull request that touches the app is also built and opened in an iPhone simulator by `.github/workflows/ios.yml`. No Mac is needed for that check.
+
+## Things to keep in step
+
+- `database.rules.json` has to be pasted into the Firebase console by hand (see the main README).
+- `firebase` in `package.json` must match the version in the `gstatic.com` addresses in `index.html`. The build stops if it doesn't.
+- `PrivacyInfo.xcprivacy`, `../privacy.html` and the App Privacy answers in App Store Connect describe the same data. Change them together.
