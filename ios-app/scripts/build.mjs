@@ -41,5 +41,6 @@ await build({
   logLevel: 'warning'
 });
 await cp(at('../icon-180.png'), at('www/icon-180.png'));
+await cp(at('../fonts'), at('www/fonts'), { recursive: true });
 await writeFile(at('www/index.html'), html);
 console.log('Built www/ from index.html');

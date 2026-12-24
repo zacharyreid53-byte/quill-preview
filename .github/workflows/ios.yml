@@ -2,7 +2,7 @@ name: iPhone app
 
 on:
   pull_request:
-    paths: ['index.html', 'icon-180.png', 'ios-app/**', '.github/workflows/ios.yml']
+    paths: ['index.html', 'icon-180.png', 'fonts/**', 'ios-app/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:

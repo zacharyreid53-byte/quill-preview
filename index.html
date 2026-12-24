@@ -30,6 +30,15 @@
     appId: "1:711102883084:web:dc094ec9f8575f874e5529"
   };
 </script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<script>
+  /* The font picked under Account & settings, remembered on this device. Set
+     here, before anything is drawn, so the page never flashes the old one. */
+  try {
+    const font = localStorage.getItem('quill.font');
+    if (font) document.documentElement.dataset.font = font;
+  } catch (e) { /* private browsing */ }
+</script>
 </head>
 <body>
 <style>
@@ -69,12 +78,32 @@
     --danger: #E58077;
   }
 
+  /* Every font in Quill comes from these three, so a choice under Account &
+     settings changes them all. data-font is on the page itself, and on each
+     choice in the list so it shows in its own font. */
+  :root, [data-font="classic"] {
+    --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-font="simple"] { --font-all: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [data-font="book"] { --font-all: "Literata", Georgia, serif; }
+  [data-font="rounded"] { --font-all: "Nunito", ui-rounded, system-ui, sans-serif; }
+  [data-font="legible"] { --font-all: "Atkinson Hyperlegible", system-ui, sans-serif; }
+  [data-font="typewriter"] { --font-all: "Courier Prime", "Courier New", monospace; }
+  [data-font="handwritten"] { --font-all: "Patrick Hand", "Bradley Hand", cursive; }
+  [data-font]:not([data-font="classic"]) {
+    --font-ui: var(--font-all);
+    --font-display: var(--font-all);
+    --font-mono: var(--font-all);
+  }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--paper);
     color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-ui);
     line-height: 1.5;
   }
   .wrap {
@@ -133,7 +162,7 @@
   .feather .quill-body { fill: var(--ink); }
   .feather .quill-squiggle { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
   .wordmark {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-family: var(--font-display);
     font-size: 1.6rem;
     font-weight: 700;
     letter-spacing: 0.01em;
@@ -150,7 +179,7 @@
     gap: 0.6rem;
   }
   .count {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 0.8rem;
     color: var(--ink-soft);
     white-space: nowrap;
@@ -230,7 +259,7 @@
   }
   .hero-actions { margin-top: 1.5rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .login-intro {
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-family: var(--font-display);
     font-size: 1.3rem;
     margin: 0;
     text-wrap: balance;
@@ -324,7 +353,7 @@
   textarea {
     resize: vertical;
     min-height: 4.5rem;
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-family: var(--font-display);
     font-size: 1.05rem;
     /* The serif face sits high in its line box, so the shared input padding
        leaves the first line crammed against the top border. */
@@ -355,7 +384,7 @@
     white-space: pre-wrap;
     overflow-wrap: break-word;
     border: 1px solid transparent;
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-family: var(--font-display);
     font-size: 1.05rem;
     padding: 0.75rem 0.75rem 0.7rem;
     line-height: 1.5;
@@ -532,13 +561,13 @@
   ul.quotes li.open { border-color: var(--accent); cursor: default; }
   ul.quotes blockquote {
     margin: 0;
-    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-family: var(--font-display);
     font-size: 1.05rem;
   }
   ul.quotes blockquote p { margin: 0; }
   ul.quotes blockquote .speaker {
     margin: 0.1rem 0 0.6rem;
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-ui);
     font-size: 0.85rem;
     font-weight: 600;
   }
@@ -569,7 +598,7 @@
   ul.quotes .meta .by { color: var(--ink); font-weight: 600; }
   ul.quotes .meta .shared { font-style: italic; }
   ul.quotes .meta .date {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     font-size: 0.75rem;
   }
   ul.quotes .meta .in-collections {
@@ -649,7 +678,7 @@
   .code-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
   .code-row[hidden] { display: none; }
   .code-row strong {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-family: var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink);
   }
@@ -780,13 +809,13 @@
     flex-direction: column;
     gap: 0.75rem;
   }
-  #import-view textarea { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 16px; min-height: 6rem; }
+  #import-view textarea { font-family: var(--font-mono); font-size: 16px; min-height: 6rem; }
   .backup-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
   #import-options { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
   .option-group { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0 0.9rem; }
   .option-group label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--ink); cursor: pointer; }
   .status { font-size: 0.85rem; color: var(--ink-soft); margin: 0; min-height: 1.3em; }
-  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.85em; }
+  code { font-family: var(--font-mono); font-size: 0.85em; }
 
   label.check-row { flex-direction: row; align-items: flex-start; gap: 0.5rem; }
   label.check-row[hidden] { display: none; }
@@ -794,6 +823,11 @@
   .link-row { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; }
   .link-row a, .form-hint a, label a { color: var(--accent); }
   #account-view .panel p { margin: 0; }
+  .font-choices { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
+  .font-choices label { flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; }
+  .font-choices label + label { border-top: 1px solid var(--line); }
+  .font-choices input { margin: 0; }
+  .font-choices span { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.4; color: var(--ink); }
   .reminder-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .reminder-row input[type="time"] { width: auto !important; }
   #offline-note {
@@ -1379,6 +1413,22 @@
     <button type="button" class="back-btn" id="account-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
     <h2>Account</h2>
     <div class="panel"><p>Signed in as <strong id="ac-name"></strong></p></div>
+  </section>
+
+  <section>
+    <h2>Font</h2>
+    <div class="panel">
+      <p class="form-hint">Changes the text everywhere in Quill, on this device only.</p>
+      <fieldset class="font-choices" id="font-choices" aria-label="Font">
+        <label data-font="classic"><input type="radio" name="font" value="classic"> <span>Classic</span></label>
+        <label data-font="simple"><input type="radio" name="font" value="simple"> <span>Simple</span></label>
+        <label data-font="book"><input type="radio" name="font" value="book"> <span>Storybook</span></label>
+        <label data-font="rounded"><input type="radio" name="font" value="rounded"> <span>Rounded</span></label>
+        <label data-font="legible"><input type="radio" name="font" value="legible"> <span>Easy to read</span></label>
+        <label data-font="typewriter"><input type="radio" name="font" value="typewriter"> <span>Typewriter</span></label>
+        <label data-font="handwritten"><input type="radio" name="font" value="handwritten"> <span>Handwritten</span></label>
+      </fieldset>
+    </div>
   </section>
 
   <section>
@@ -5176,6 +5226,8 @@
       ? 'Your recovery email is ' + auth.currentUser.email + '. You sign in with it.'
       : 'You haven’t added one.';
     $('recovery-form').reset();
+    const font = document.querySelector('#font-choices [value="' + (document.documentElement.dataset.font || 'classic') + '"]');
+    if (font) font.checked = true;
     $('reminder-section').hidden = !native;
     ['rec-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
@@ -5188,6 +5240,11 @@
     }
   }
   $('account-back').addEventListener('click', () => { location.hash = '#/app'; });
+
+  $('font-choices').addEventListener('change', (e) => {
+    document.documentElement.dataset.font = e.target.value;
+    try { localStorage.setItem('quill.font', e.target.value); } catch (err) { /* this visit only */ }
+  });
 
   $('contact-form').addEventListener('submit', async (e) => {
     e.preventDefault();
