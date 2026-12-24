@@ -1,7 +1,7 @@
 {
   "rules": {
     "directory": {
-      ".read": "auth != null && (auth.token.email === 'zreid@users.quill.app')",
+      ".read": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid)",
       "$uid": {
         ".read": "auth != null",
         ".write": "auth != null && (auth.uid === $uid)",
@@ -11,21 +11,21 @@
     "usernames": {
       "$username": {
         ".read": "auth != null",
-        ".write": "auth != null && (auth.token.email === 'zreid@users.quill.app' || (!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && auth.token.email === $username.replace(',', '.') + '@users.quill.app'))",
+        ".write": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid || (!newData.exists() && data.child('uid').val() === auth.uid) || (newData.child('uid').val() === auth.uid && (data.child('uid').val() === auth.uid || (auth.token.email === $username.replace(',', '.') + '@users.quill.app' && (!data.exists() || data.child('indexed').val() === true)))))",
         ".validate": "newData.child('uid').isString() && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60"
       }
     },
     "banned": {
-      ".read": "auth != null && (auth.token.email === 'zreid@users.quill.app')",
+      ".read": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid)",
       "$uid": {
         ".read": "auth != null && (auth.uid === $uid)",
-        ".write": "auth != null && (auth.token.email === 'zreid@users.quill.app')"
+        ".write": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid)"
       }
     },
     "reports": {
-      ".read": "auth != null && (auth.token.email === 'zreid@users.quill.app')",
+      ".read": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid)",
       "$rid": {
-        ".write": "auth != null && (auth.token.email === 'zreid@users.quill.app' || (!data.exists() && newData.child('reporterUid').val() === auth.uid))",
+        ".write": "auth != null && (root.child('usernames').child('zreid').child('uid').val() === auth.uid || (!data.exists() && newData.child('reporterUid').val() === auth.uid))",
         ".validate": "newData.child('kind').isString() && newData.child('at').isString() && newData.child('at').val().length < 40 && (!newData.child('text').exists() || newData.child('text').val().length < 2100) && (!newData.child('details').exists() || newData.child('details').val().length <= 2000)"
       }
     },
@@ -68,7 +68,7 @@
           ".read": "auth != null && (root.child('collections').child($cid).child('members').child(auth.uid).exists())",
           ".write": "auth != null && (!newData.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid)",
           "$qid": {
-            ".write": "auth != null && ((!newData.exists() && (data.child('addedByUid').val() === auth.uid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || auth.token.email === 'zreid@users.quill.app')) || (root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.child('addedByUid').val() === auth.uid && (!data.exists() || data.child('addedByUid').val() === auth.uid)))",
+            ".write": "auth != null && ((!newData.exists() && (data.child('addedByUid').val() === auth.uid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || root.child('usernames').child('zreid').child('uid').val() === auth.uid)) || (root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.child('addedByUid').val() === auth.uid && (!data.exists() || data.child('addedByUid').val() === auth.uid)))",
             ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length < 2000)"
           }
         }
@@ -79,7 +79,7 @@
         "quotes": {
           ".read": "auth != null && (auth.uid === $uid)",
           "$qid": {
-            ".write": "auth != null && (auth.uid === $uid || (!data.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length < 2000 && newData.child('sharedByUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && root.child('users').child($uid).child('friends').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('sharedByUid').val() === auth.uid || auth.token.email === 'zreid@users.quill.app')))"
+            ".write": "auth != null && (auth.uid === $uid || (!data.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length < 2000 && newData.child('sharedByUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && root.child('users').child($uid).child('friends').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('sharedByUid').val() === auth.uid || root.child('usernames').child('zreid').child('uid').val() === auth.uid)))"
           }
         },
         "collections": {

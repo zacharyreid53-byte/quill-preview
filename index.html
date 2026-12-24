@@ -294,7 +294,7 @@
   dialog.add-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
   dialog.add-dialog form.add { border: none; padding: 0; }
   /* iPhone Safari zooms the page when a focused field's text is under 16px. */
-  dialog.add-dialog input:not([type="checkbox"]), dialog.add-dialog select, #account-view input:not([type="checkbox"]) { font-size: 16px; }
+  dialog.add-dialog input:not([type="checkbox"]), dialog.add-dialog select, #account-view input:not([type="checkbox"]), #login-view input:not([type="checkbox"]) { font-size: 16px; }
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
   .add-status { margin: 0.75rem 0 0; }
   .add-status:empty { display: none; }
@@ -763,14 +763,15 @@
   <section>
     <h2 id="auth-heading">Sign in</h2>
     <form class="panel" id="signin-form">
-      <label>Username
-        <input id="si-username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="letters and numbers, no spaces">
+      <label>Username <span style="text-transform:none;">(or your recovery email)</span>
+        <input id="si-username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false">
       </label>
       <label>Password
         <input id="si-pass" type="password" required autocomplete="current-password">
       </label>
       <div class="form-actions">
         <button class="primary" type="submit" id="si-submit">Sign in</button>
+        <button type="button" class="quiet" id="si-forgot">Forgot password?</button>
       </div>
       <p class="form-error" id="si-error"></p>
     </form>
@@ -782,6 +783,9 @@
       <label>Password <span style="text-transform:none;">(at least 6 characters)</span>
         <input id="su-pass" type="password" required minlength="6" autocomplete="new-password">
       </label>
+      <label>Recovery email <span style="text-transform:none;">(optional, in case you forget your password)</span>
+        <input id="su-email" type="email" maxlength="200" autocomplete="email">
+      </label>
       <label class="check-row">
         <input id="su-agree" type="checkbox" required>
         <span>I’m 13 or older and agree to the <a href="https://zacharyreid53-byte.github.io/quill-preview/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://zacharyreid53-byte.github.io/quill-preview/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
@@ -790,6 +794,17 @@
         <button class="primary" type="submit" id="su-submit">Create account</button>
       </div>
       <p class="form-error" id="su-error"></p>
+    </form>
+
+    <form class="panel" id="reset-form" hidden>
+      <p class="form-hint" style="margin:0;">If you added a recovery email to your account, enter it here to get a link for choosing a new password.</p>
+      <label>Recovery email
+        <input id="rs-email" type="email" required maxlength="200" autocomplete="email">
+      </label>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="rs-submit">Send the link</button>
+      </div>
+      <p class="form-hint" id="rs-status" role="status"></p>
     </form>
 
     <p class="form-hint">
@@ -1217,6 +1232,24 @@
     <div class="panel"><p>Signed in as <strong id="ac-name"></strong></p></div>
   </section>
 
+  <section>
+    <h2>Recovery email</h2>
+    <form class="panel" id="recovery-form">
+      <p id="rec-current"></p>
+      <p class="form-hint">With a recovery email, you can choose a new password if you forget yours. We’ll send it a link to confirm. After you tap the link, <strong>sign in with that email</strong> and your usual password. Friends still see only your username.</p>
+      <label>Email
+        <input id="rec-email" type="email" required maxlength="200" autocomplete="email">
+      </label>
+      <label>Your password
+        <input id="rec-pass" type="password" required autocomplete="current-password">
+      </label>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="rec-submit">Send the link</button>
+      </div>
+      <p class="form-hint" id="rec-status" role="status"></p>
+    </form>
+  </section>
+
   <section id="reminder-section" hidden>
     <h2>Daily quote</h2>
     <div class="panel">
@@ -1335,7 +1368,8 @@
   import {
     getAuth, initializeAuth, indexedDBLocalPersistence, onAuthStateChanged,
     createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile,
-    EmailAuthProvider, reauthenticateWithCredential, deleteUser
+    EmailAuthProvider, reauthenticateWithCredential, deleteUser,
+    verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
     getDatabase, ref, push, set, update, remove, onValue, get
@@ -2345,7 +2379,7 @@
      names the same account, and that is what enforces it. */
   const ADMIN_USERNAME = 'zreid';
   function isAdmin() {
-    return !!(me && auth.currentUser && auth.currentUser.email === usernameToEmail(ADMIN_USERNAME));
+    return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
 
   /* Friends added before August 24, 2026 were saved on one side only, and the
@@ -2545,6 +2579,44 @@
     return (email || '').split('@')[0];
   }
 
+  /* Accounts sign in with a made-up address built from the username, until
+     someone confirms a recovery email, which then takes its place. The username
+     stays on the account as its display name. */
+  function hasRecoveryEmail(user) {
+    return !!(user && user.email) && !user.email.endsWith(USERNAME_DOMAIN);
+  }
+  function usernameOf(user) {
+    return hasRecoveryEmail(user) ? normalizeUsername(user.displayName) : emailToUsername(user.email);
+  }
+  function myUsername() { return usernameOf(auth.currentUser); }
+  function looksLikeEmail(raw) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim()); }
+
+  /* On a device where someone added a recovery email or signed in with one,
+     their username keeps working too: this remembers which email it means. */
+  const LOGIN_EMAIL_KEY = 'quill.loginEmail.';
+  function rememberLoginEmail(username, email) {
+    try { localStorage.setItem(LOGIN_EMAIL_KEY + username, email); } catch (e) { /* private browsing */ }
+  }
+  function loginEmailFor(username) {
+    try { return localStorage.getItem(LOGIN_EMAIL_KEY + username) || ''; } catch (e) { return ''; }
+  }
+
+  async function signInWith(raw, password) {
+    const username = normalizeUsername(raw);
+    const emails = looksLikeEmail(raw)
+      ? [raw.trim().toLowerCase()]
+      : [usernameToEmail(username), loginEmailFor(username)].filter(Boolean);
+    let lastError;
+    for (const email of emails) {
+      try { return await signInWithEmailAndPassword(auth, email, password); }
+      catch (e) {
+        lastError = e;
+        if (!/invalid-credential|wrong-password|user-not-found/.test(e.code || '')) throw e;
+      }
+    }
+    throw lastError;
+  }
+
   /* Firebase keeps people signed in on this device. If they do get signed out,
      the username they last used (never the password) is filled in for them. */
   const LAST_USERNAME_KEY = 'quill.lastUsername';
@@ -2558,7 +2630,7 @@
   function friendlyAuthError(err) {
     const code = err && err.code || '';
     if (code.includes('email-already-in-use')) return 'That username is taken — try another.';
-    if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Username or password isn’t right.';
+    if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Username or password isn’t right. If you’ve added a recovery email, sign in with that email.';
     if (code.includes('weak-password')) return 'Password needs at least 6 characters.';
     if (code.includes('invalid-email')) return 'That username has characters we can’t use — stick to letters, numbers, dots, underscores, and hyphens.';
     if (code.includes('too-many-requests')) return 'Too many tries — wait a minute and try again.';
@@ -2605,19 +2677,25 @@
       sentRequests = [];
       updateRequestBadges();
       shareLog = {};
-      setAuthMode('signin');
+      setAuthMode(signupError ? 'signup' : 'signin');
+      $('su-error').textContent = signupError;
+      signupError = '';
       $('si-username').value = lastUsername();
       route();
       return;
     }
 
-    me = { uid: user.uid, name: user.displayName || emailToUsername(user.email) };
+    me = { uid: user.uid, name: user.displayName || usernameOf(user) };
     setAccountName(me.name);
-    rememberUsername(emailToUsername(user.email));
+    rememberUsername(usernameOf(user));
+    if (hasRecoveryEmail(user)) rememberLoginEmail(usernameOf(user), user.email);
 
     /* Lets others find me by username. Not waited on: a write never finishes
        while offline, and the page has to open anyway. */
-    publishName(me.name).catch(() => {});
+    publishName(me.name).catch(() => {}).then(() => {
+      /* The rules know the admin by that username record, so it comes first. */
+      if (me && me.uid === user.uid && isAdmin()) watchReports();
+    });
     checkLocalImport();
     watchSafety();
     renderAccount();
@@ -2717,7 +2795,7 @@
   function usernameKey(username) { return username.replace(/\./g, ','); }
 
   async function publishName(name) {
-    const username = emailToUsername(auth.currentUser.email);
+    const username = myUsername();
     await set(ref(db, 'directory/' + me.uid), { name });
     await set(ref(db, 'usernames/' + usernameKey(username)), { uid: me.uid, name });
   }
@@ -2827,13 +2905,16 @@
 
   /* ---- Sign in / sign up / sign out ---- */
   let authMode = 'signin';
+  let signupError = ''; /* shown once a refused sign-up has been undone */
   function setAuthMode(mode) {
     authMode = mode;
     const isSignin = mode === 'signin';
     $('signin-form').hidden = !isSignin;
-    $('signup-form').hidden = isSignin;
-    $('auth-heading').textContent = isSignin ? 'Sign in' : 'Create an account';
-    $('auth-toggle-btn').textContent = isSignin ? 'New here? Create an account' : 'Already have an account? Sign in';
+    $('signup-form').hidden = mode !== 'signup';
+    $('reset-form').hidden = mode !== 'reset';
+    $('auth-heading').textContent = isSignin ? 'Sign in' : mode === 'reset' ? 'Forgot password' : 'Create an account';
+    $('auth-toggle-btn').textContent = isSignin ? 'New here? Create an account' : mode === 'reset' ? 'Back to sign in' : 'Already have an account? Sign in';
+    $('rs-status').textContent = '';
     $('si-error').textContent = '';
     $('su-error').textContent = '';
   }
@@ -2841,14 +2922,37 @@
     setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
   });
 
+  $('si-forgot').addEventListener('click', () => {
+    setAuthMode('reset');
+    const typed = $('si-username').value;
+    $('rs-email').value = looksLikeEmail(typed) ? typed.trim() : loginEmailFor(normalizeUsername(typed));
+  });
+
+  $('reset-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = $('rs-status');
+    $('rs-submit').disabled = true;
+    try {
+      await sendPasswordResetEmail(auth, $('rs-email').value.trim());
+    } catch (err) {
+      /* Never says whether an address has an account. */
+      if (!/user-not-found/.test(err.code || '')) {
+        status.textContent = /invalid-email/.test(err.code || '') ? 'That doesn’t look like an email address.' : friendlyAuthError(err);
+        return;
+      }
+    } finally {
+      $('rs-submit').disabled = false;
+    }
+    status.textContent = 'If that’s a recovery email for a Quill account, a link is on its way. Check your spam folder too. No recovery email? Write to tender-38-couture@icloud.com.';
+  });
+
   $('signin-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     $('si-error').textContent = '';
-    const username = normalizeUsername($('si-username').value);
-    if (!username) { $('si-error').textContent = 'Enter your username.'; return; }
+    if (!normalizeUsername($('si-username').value)) { $('si-error').textContent = 'Enter your username.'; return; }
     $('si-submit').disabled = true;
     try {
-      await signInWithEmailAndPassword(auth, usernameToEmail(username), $('si-pass').value);
+      await signInWith($('si-username').value, $('si-pass').value);
       $('signin-form').reset();
     } catch (err) {
       $('si-error').textContent = friendlyAuthError(err);
@@ -2868,15 +2972,74 @@
     try {
       const cred = await createUserWithEmailAndPassword(auth, usernameToEmail(username), $('su-pass').value);
       await updateProfile(cred.user, { displayName: rawUsername });
+      /* A username whose owner now signs in with a recovery email is free as a
+         sign-in, but it's still theirs. */
+      if (await usernameBelongsToOther(username, cred.user.uid)) {
+        await remove(ref(db, 'directory/' + cred.user.uid)).catch(() => {});
+        signupError = 'That username is taken — try another.';
+        await deleteUser(cred.user);
+        return;
+      }
       me = { uid: cred.user.uid, name: rawUsername };
       setAccountName(rawUsername);
       renderAccount();
       publishName(rawUsername).catch(() => {}); /* tried again at every sign-in */
+      const email = $('su-email').value.trim();
+      if (email) {
+        startRecovery(cred.user, email).then(() => {
+          alert('We sent a link to ' + email + ' to confirm your recovery email. After you tap it, sign in with that email.');
+        }).catch(() => {
+          alert('Your account is ready, but we couldn’t send the recovery email link. Try again in Account & settings.');
+        });
+      }
       $('signup-form').reset();
     } catch (err) {
       $('su-error').textContent = friendlyAuthError(err);
     } finally {
       $('su-submit').disabled = false;
+    }
+  });
+
+  async function usernameBelongsToOther(username, uid) {
+    try {
+      const entry = (await get(ref(db, 'usernames/' + usernameKey(username)))).val();
+      return !!(entry && entry.uid !== uid && !entry.indexed);
+    } catch (e) { if (isDenied(e)) return false; throw e; }
+  }
+
+  /* The username has to be recorded as ours first. Confirming the email frees
+     the made-up address, and this record is what stops anyone else taking it. */
+  async function startRecovery(user, email) {
+    await publishName(me.name);
+    const username = myUsername();
+    const entry = (await get(ref(db, 'usernames/' + usernameKey(username)))).val();
+    if (!entry || entry.uid !== user.uid || entry.indexed) throw new Error('your username isn’t registered yet');
+    await verifyBeforeUpdateEmail(user, email);
+    rememberLoginEmail(username, email.toLowerCase());
+  }
+
+  $('recovery-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = $('rec-status');
+    const email = $('rec-email').value.trim();
+    if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+    $('rec-submit').disabled = true;
+    status.textContent = '';
+    try {
+      const user = auth.currentUser;
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, $('rec-pass').value));
+      await startRecovery(user, email);
+      $('recovery-form').reset();
+      status.textContent = '✓ We sent a link to ' + email + '. Check your spam folder too. Nothing changes until you tap it. Then sign in with that email.';
+    } catch (err) {
+      const code = err.code || '';
+      status.textContent = /invalid-credential|wrong-password/.test(code) ? 'That password isn’t right.'
+        : /email-already-in-use/.test(code) ? 'Another Quill account already uses that email.'
+        : /invalid-(new-)?email/.test(code) ? 'That doesn’t look like an email address.'
+        : code.startsWith('auth/') ? friendlyAuthError(err)
+        : 'Couldn’t set that up (' + (code || err.message || 'error') + ').';
+    } finally {
+      $('rec-submit').disabled = false;
     }
   });
 
@@ -4262,7 +4425,10 @@
       alert('This account has been suspended for breaking Quill’s terms. You can still read, download or delete your own quotes.');
     }, quiet));
 
-    if (!isAdmin()) return;
+  }
+
+  function watchReports() {
+    const quiet = () => {};
     $('drawer-reports').hidden = false;
     userUnsubs.push(onValue(ref(db, 'reports'), (snap) => {
       const val = snap.val() || {};
@@ -4287,7 +4453,7 @@
       const username = normalizeUsername(name);
       if (!username) continue;
       const at = ref(db, 'usernames/' + usernameKey(username));
-      if (!(await get(at)).exists()) await set(at, { uid, name });
+      if (!(await get(at)).exists()) await set(at, { uid, name, indexed: true });
     }
   }
 
@@ -4379,8 +4545,12 @@
   /* ---- Account & settings ---- */
   function renderAccount() {
     $('ac-name').textContent = me.name;
+    $('rec-current').textContent = hasRecoveryEmail(auth.currentUser)
+      ? 'Your recovery email is ' + auth.currentUser.email + '. You sign in with it.'
+      : 'You haven’t added one.';
+    $('recovery-form').reset();
     $('reminder-section').hidden = !native;
-    ['contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
+    ['rec-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
     $('delete-form').reset();
     renderBlocked();
@@ -4506,7 +4676,7 @@
     }
     await remove(ref(db, 'users/' + uid + '/shares'));
     await gone('users/' + uid + '/blocks');
-    await gone('usernames/' + usernameKey(emailToUsername(auth.currentUser.email)));
+    await gone('usernames/' + usernameKey(myUsername()));
     await remove(ref(db, 'directory/' + uid));
   }
 
@@ -4529,7 +4699,7 @@
       alert('Your account and quotes have been deleted.');
     } catch (e2) {
       err.textContent = (e2.code || '').startsWith('auth/')
-        ? friendlyAuthError(e2).replace('Username or password', 'That password')
+        ? friendlyAuthError(e2).replace(/^Username or password.*/, 'That password isn’t right.')
         : 'Couldn’t finish deleting (' + (e2.code || e2.message || 'error') + '). Try again.';
     } finally {
       $('delete-submit').disabled = false;
