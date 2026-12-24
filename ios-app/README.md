@@ -16,6 +16,8 @@ npm run open
 
 In Xcode, pick your team under **App → Signing & Capabilities**, then **Product → Archive** to upload.
 
+Or run **Upload to TestFlight** from the repository's Actions tab. It needs an App Store Connect API key with the Admin role, saved as the repository secrets `APPLE_KEY_ID`, `APPLE_ISSUER_ID` and `APPLE_PRIVATE_KEY` (the whole text of the `.p8` file).
+
 Every pull request that touches the app is also built and opened in an iPhone simulator by `.github/workflows/ios.yml`. No Mac is needed for that check.
 
 ## Things to keep in step
