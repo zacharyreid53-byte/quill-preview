@@ -365,16 +365,22 @@
     flex-shrink: 0;
     position: relative;
   }
-  .nav-toggle-btn.has-requests::after {
-    content: '';
+  .nav-toggle-btn[data-waiting]::after {
+    content: attr(data-waiting);
+    box-sizing: border-box;
     position: absolute;
-    top: 3px;
-    right: 3px;
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 50%;
+    top: -0.4rem;
+    right: -0.4rem;
+    min-width: 1.15rem;
+    height: 1.15rem;
+    padding: 0 0.25rem;
+    border-radius: 999px;
     background: var(--danger);
-    border: 1.5px solid var(--card);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    text-align: center;
   }
   .drawer-badge {
     display: inline-flex;
@@ -527,7 +533,7 @@
     border-radius: 999px;
     padding: 0.1rem 0.45rem;
   }
-  ul.collections .col-badge.requests { color: #fff; background: var(--danger); }
+  ul.collections .col-badge.requests, ul.collections .col-badge.new { color: #fff; background: var(--danger); }
   ul.collections li.legacy { border-style: dashed; }
   ul.collections li.clickable { cursor: pointer; }
   ul.collections li.clickable:hover { border-color: var(--accent); }
@@ -1421,6 +1427,7 @@
      converted by the migration tool on the import page. */
   let collections = [];        /* [{id, name, ownerUid, ownerName, code, members, memberCount}] */
   let legacyCollections = [];  /* old-style, awaiting conversion */
+  let newCollections = new Set(); /* ids of collections I was added to and haven't opened */
   let activeCollectionId = null;
   let collectionQuotes = [];   /* quotes of the open collection */
   let unsubscribeCollectionQuotes = null;
@@ -1535,10 +1542,12 @@
 
   /* ---- Collections (shared) ----
      users/$uid/collections is an index: cid -> true for shared collections,
-     or the old {name, created} object for ones not yet converted. */
+     'new' for ones someone else added me to that I haven't opened yet, or the
+     old {name, created} object for ones not yet converted. */
   function syncCollectionIndex(index) {
     const wanted = new Set();
     legacyCollections = [];
+    newCollections = new Set();
 
     Object.keys(index).forEach((cid) => {
       const v = index[cid];
@@ -1546,6 +1555,7 @@
         legacyCollections.push({ id: cid, name: v.name, created: v.created || '' });
       } else if (v) {
         wanted.add(cid);
+        if (v === 'new') newCollections.add(cid);
       }
     });
 
@@ -1585,6 +1595,7 @@
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) setActiveCollection(null);
     refreshCollectionViews();
+    updateRequestBadges();
   }
 
   function upsertCollection(cid, patch) {
@@ -1617,10 +1628,11 @@
   }
 
   /* Everything on the Collections page that needs my attention: join
-     requests to collections I own, plus invites other owners sent me. */
+     requests to collections I own, invites other owners sent me, and
+     collections I was added to but haven't opened. */
   function totalCollectionActionable() {
     const ownedJoinReqs = collections.reduce((sum, c) => sum + (isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0), 0);
-    return ownedJoinReqs + collectionInvites.length;
+    return ownedJoinReqs + collectionInvites.length + newCollections.size;
   }
 
   function isOwner(c) { return c && c.ownerUid === (me && me.uid); }
@@ -1676,6 +1688,13 @@
       countSpan.className = 'col-count';
       countSpan.textContent = c.memberCount === 1 ? 'just you' : c.memberCount + ' members';
       li.appendChild(countSpan);
+
+      if (newCollections.has(c.id)) {
+        const newBadge = document.createElement('span');
+        newBadge.className = 'col-badge new';
+        newBadge.textContent = 'new';
+        li.appendChild(newBadge);
+      }
 
       if (isOwner(c)) {
         const badge = document.createElement('span');
@@ -1833,6 +1852,8 @@
   }
 
   function openCollection(cid) {
+    /* Saved with the account, so the badge clears on every device. */
+    if (newCollections.has(cid)) set(ref(db, 'users/' + me.uid + '/collections/' + cid), true).catch(() => {});
     setActiveCollection(cid);
     location.hash = '#/collection';
   }
@@ -1961,7 +1982,7 @@
     const theirs = 'users/' + person.uid + '/';
     const changes = {
       [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), code: c.code || '' },
-      [theirs + 'collections/' + c.id]: true
+      [theirs + 'collections/' + c.id]: 'new'
     };
     if (c.invites && c.invites[person.uid]) {
       changes[base + 'invites/' + person.uid] = null;
@@ -2020,7 +2041,7 @@
       await set(ref(db, 'collections/' + c.id + '/members/' + r.uid), {
         name: r.name, joined: new Date().toISOString(), code: c.code || ''
       });
-      await set(ref(db, 'users/' + r.uid + '/collections/' + c.id), true);
+      await set(ref(db, 'users/' + r.uid + '/collections/' + c.id), 'new');
     }
     await remove(ref(db, 'collections/' + c.id + '/joinRequests/' + r.uid));
     await remove(ref(db, 'users/' + r.uid + '/sentJoinRequests/' + c.id));
@@ -2410,7 +2431,12 @@
   function updateRequestBadges() {
     const friendCount = friendRequests.length;
     const joinCount = totalCollectionActionable();
-    document.querySelectorAll('.nav-toggle-btn').forEach((b) => b.classList.toggle('has-requests', friendCount + joinCount + reports.length > 0));
+    const waiting = friendCount + joinCount + reports.length;
+    document.querySelectorAll('.nav-toggle-btn').forEach((b) => {
+      if (waiting) b.dataset.waiting = waiting > 99 ? '99+' : String(waiting);
+      else delete b.dataset.waiting;
+      b.setAttribute('aria-label', waiting ? 'Menu, ' + waiting + ' waiting' : 'Menu');
+    });
     $('reports-badge').textContent = String(reports.length);
     $('reports-badge').hidden = reports.length === 0;
     const friendBadge = $('friends-req-badge');
@@ -2691,6 +2717,7 @@
       collections = [];
       populateCollectionPicker();
       legacyCollections = [];
+      newCollections = new Set();
       sentJoinRequests = [];
       collectionInvites = [];
       friends = [];
