@@ -653,6 +653,7 @@
     cursor: pointer;
   }
   .check-pill input { margin: 0; }
+  #f-collection-field .share-row, #f-share-field .share-row { margin-top: 0.5rem; }
 
   .empty {
     border: 1px dashed var(--line);
@@ -836,6 +837,10 @@
         <label>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span>
           <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
         </label>
+        <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
+          <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
+          <div class="share-row" id="f-collections"></div>
+        </div>
         <div id="f-share-field" hidden>
           <p class="share-title">Share with <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
           <div class="share-row" id="f-share-with"></div>
@@ -1366,6 +1371,7 @@
   function refreshCollectionViews() {
     renderCollectionsList();
     renderSentJoinRequestsList();
+    populateCollectionPicker();
     if (activeCollectionId) renderCollectionDetail();
   }
 
@@ -2302,6 +2308,7 @@
       collectionUnsubs.clear();
       setActiveCollection(null);
       collections = [];
+      populateCollectionPicker();
       legacyCollections = [];
       sentJoinRequests = [];
       collectionInvites = [];
@@ -2444,6 +2451,42 @@
       wrap.appendChild(label);
     });
     $('f-share-field').hidden = friends.length === 0 || !!editingId;
+  }
+
+  /* Collection data reloads whenever anyone changes a shared collection, so
+     keep whatever is already ticked in a half-written quote. */
+  function populateCollectionPicker() {
+    const wrap = $('f-collections');
+    const ticked = new Set(Array.from(wrap.querySelectorAll('input:checked')).map((el) => el.value));
+    wrap.textContent = '';
+    /* No meta means the name is still loading or the collection was deleted. */
+    const available = collections.filter((c) => c.meta);
+    available.forEach((c) => {
+      const label = document.createElement('label');
+      label.className = 'check-pill';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = c.id;
+      cb.checked = ticked.has(c.id);
+      label.appendChild(cb);
+      label.appendChild(document.createTextNode(c.name));
+      wrap.appendChild(label);
+    });
+    $('f-collection-field').hidden = available.length === 0;
+  }
+
+  /* Files a just-saved quote into the ticked collections. Returns the names it
+     ended up in and the names that failed; the quote itself is already saved. */
+  async function fileNewQuote(cids, q) {
+    const added = [];
+    const failed = [];
+    for (const cid of cids) {
+      const c = collections.find((x) => x.id === cid);
+      if (!c) continue;
+      const ok = collectionHasQuote(c, q) || await addQuotesToCollection([q], c, {});
+      (ok ? added : failed).push(c.name);
+    }
+    return { added, failed };
   }
 
   async function shareNewQuoteWith(uids, data, quoteId) {
@@ -3452,16 +3495,25 @@
 
     try {
       const shareUids = Array.from($('f-share-with').querySelectorAll('input:checked')).map((el) => el.value);
+      const cids = Array.from($('f-collections').querySelectorAll('input:checked')).map((el) => el.value);
       const newRef = await addQuote(quoteData(text, by, note));
+      const filed = await fileNewQuote(cids, { id: newRef.key, text, by, note });
       const names = shareUids.map((uid) => (family.find((p) => p.uid === uid) || {}).name).filter(Boolean);
       const sharedCount = shareUids.length > 0
         ? await shareNewQuoteWith(shareUids, { text, by, note }, newRef && newRef.key)
         : 0;
       resetForm();
-      $('f-hint').textContent = sharedCount > 0
-        ? "That's going in the quote book — ✓ shared with " + listNames(names) + '.'
-        : "That's going in the quote book.";
-      setTimeout(() => { $('f-hint').textContent = ''; }, 4000);
+      const done = [];
+      if (filed.added.length > 0) done.push('✓ added to ' + listNames(filed.added));
+      if (sharedCount > 0) done.push('✓ shared with ' + listNames(names));
+      let hint = "That's going in the quote book" + (done.length > 0 ? ' — ' + done.join(', ') : '') + '.';
+      if (filed.failed.length > 0) {
+        hint += ' Couldn’t add it to ' + listNames(filed.failed) + ' — open the quote and use Add to collection to try again.';
+      }
+      $('f-hint').textContent = hint;
+      setTimeout(() => {
+        if ($('f-hint').textContent === hint) $('f-hint').textContent = '';
+      }, filed.failed.length > 0 ? 12000 : 4000);
     } catch (err) {
       $('f-hint').textContent = 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
     } finally {
