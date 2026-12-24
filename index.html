@@ -331,6 +331,18 @@
     padding: 0.75rem 0.75rem 0.7rem;
     line-height: 1.5;
   }
+  /* One thing said, inside a quote with more than one speaker. */
+  .replies { display: flex; flex-direction: column; gap: 0.75rem; }
+  .replies:empty { display: none; }
+  .reply {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    border-left: 3px solid var(--line);
+    padding-left: 0.9rem;
+  }
+  .reply button, button.add-reply { align-self: flex-start; margin-left: -0.4rem; }
+  button.add-reply { color: var(--accent); }
   /* Quote boxes grow with their text. A hidden copy of the text sets the
      height, always one line ahead, so the box never scrolls inside itself
      while someone types. */
@@ -521,6 +533,14 @@
     font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     font-size: 1.05rem;
   }
+  ul.quotes blockquote p { margin: 0; }
+  ul.quotes blockquote .speaker {
+    margin: 0.1rem 0 0.6rem;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  ul.quotes blockquote .speaker:last-child { margin-bottom: 0; }
   ul.quotes .meta .fav-toggle {
     border: none;
     background: none;
@@ -962,6 +982,8 @@
         <label>Who said it
           <input id="f-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
         </label>
+        <div class="replies" id="f-replies"></div>
+        <button type="button" class="quiet add-reply" id="f-add-reply">+ Add a reply</button>
         <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
           <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
         </label>
@@ -1006,6 +1028,8 @@
       <label>Who said it
         <input id="e-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
       </label>
+      <div class="replies" id="e-replies"></div>
+      <button type="button" class="quiet add-reply" id="e-add-reply">+ Add a reply</button>
       <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
         <input id="e-note" placeholder="Thanksgiving 2019, after the turkey incident">
       </label>
@@ -1201,6 +1225,8 @@
         <label>Who said it
           <input id="cd-by" required placeholder="Uncle Ray, Mom, Dave from next door&hellip;">
         </label>
+        <div class="replies" id="cd-replies"></div>
+        <button type="button" class="quiet add-reply" id="cd-add-reply">+ Add a reply</button>
         <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
           <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
         </label>
@@ -2493,9 +2519,7 @@
     $('cd-empty').hidden = collectionQuotes.length > 0;
     collectionQuotes.forEach((q) => {
       const li = document.createElement('li');
-      const bq = document.createElement('blockquote');
-      bq.textContent = '“' + q.text + '”';
-      li.appendChild(bq);
+      li.appendChild(quoteBlock(q));
       if (q.note) {
         const note = document.createElement('p');
         note.className = 'note';
@@ -2504,10 +2528,12 @@
       }
       const meta = document.createElement('div');
       meta.className = 'meta';
-      const by = document.createElement('span');
-      by.className = 'by';
-      by.textContent = q.by || 'Unknown';
-      meta.appendChild(by);
+      if (!partsOf(q)) {
+        const by = document.createElement('span');
+        by.className = 'by';
+        by.textContent = q.by || 'Unknown';
+        meta.appendChild(by);
+      }
       if (q.addedBy) {
         const who = document.createElement('span');
         who.className = 'shared';
@@ -2591,18 +2617,16 @@
     e.preventDefault();
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
-    const text = $('cd-text').value.trim();
-    const by = $('cd-by').value.trim();
-    const note = $('cd-note').value.trim();
+    const fields = readQuoteForm('cd');
     const status = $('cd-status');
     status.textContent = '';
-    if (!text || !by) { status.textContent = 'A quote and who said it are both needed.'; return; }
+    if (!fields) { status.textContent = 'A quote and who said it are both needed.'; return; }
     if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
-    if (notAllowed(text, by, note)) { status.textContent = NOT_ALLOWED_MESSAGE; return; }
+    if (notAllowed(fields.text, fields.by, fields.note)) { status.textContent = NOT_ALLOWED_MESSAGE; return; }
     $('cd-submit').disabled = true;
     try {
       await push(ref(db, 'collections/' + c.id + '/quotes'), {
-        text, by, note,
+        ...fields,
         added: new Date().toISOString(),
         addedBy: me.name, addedByUid: me.uid
       });
@@ -2659,7 +2683,7 @@
       const assigned = quotes.filter((q) => q.collectionId === legacy.id);
       for (const q of assigned) {
         await push(ref(db, 'collections/' + cid + '/quotes'), {
-          text: q.text, by: q.by || '', note: q.note || '',
+          ...quoteFields(q),
           added: q.added || new Date().toISOString(),
           addedBy: me.name, addedByUid: me.uid
         });
@@ -3475,8 +3499,53 @@
   });
 
   /* ---- Quote CRUD ---- */
-  function quoteData(text, by, note) {
-    return { text, by, note, added: new Date().toISOString(), fav: false, sharedBy: '' };
+  function quoteData(fields) {
+    return { ...fields, added: new Date().toISOString(), fav: false, sharedBy: '' };
+  }
+
+  /* ---- Quotes with more than one speaker ----
+     Each thing said is kept in parts, in order. The text and by fields hold
+     the same words in one piece ("Sam: Hi\nMom: No", "Sam and Mom"), so
+     search, matching, the database rules and older copies of the app all
+     keep working. */
+  function joinParts(parts) {
+    if (parts.length === 1) return { text: parts[0].text, by: parts[0].by, parts: null };
+    return {
+      text: parts.map((p) => p.by + ': ' + p.text).join('\n'),
+      by: listNames([...new Set(parts.map((p) => p.by))]),
+      parts
+    };
+  }
+
+  /* The parts of a quote, or null if one person said it all. An older copy of
+     the app changes text and by without touching parts, so parts that no
+     longer match are out of date and don't count. */
+  function partsOf(q) {
+    if (!Array.isArray(q.parts) || q.parts.length < 2) return null;
+    if (!q.parts.every((p) => p && typeof p.text === 'string' && p.text && typeof p.by === 'string' && p.by)) return null;
+    const parts = q.parts.map((p) => ({ text: p.text, by: p.by }));
+    const joined = joinParts(parts);
+    return joined.text === q.text && joined.by === (q.by || '') ? parts : null;
+  }
+
+  /* What every copy of a quote carries, wherever it's sent. */
+  function quoteFields(q) {
+    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q) };
+  }
+
+  function quoteBlock(q) {
+    const bq = document.createElement('blockquote');
+    const parts = partsOf(q);
+    if (!parts) { bq.textContent = '“' + q.text + '”'; return bq; }
+    parts.forEach((part) => {
+      const line = document.createElement('p');
+      line.textContent = '“' + part.text + '”';
+      const speaker = document.createElement('p');
+      speaker.className = 'speaker';
+      speaker.textContent = part.by;
+      bq.append(line, speaker);
+    });
+    return bq;
   }
 
   async function addQuote(data) {
@@ -3561,8 +3630,8 @@
 
   /* ---- Sharing ---- */
   function shareAsText(q) {
-    let line = '“' + q.text + '” — ' + (q.by || 'Unknown');
-    if (q.note) line += ' (' + q.note + ')';
+    let line = (partsOf(q) || [q]).map((p) => '“' + p.text + '” — ' + (p.by || 'Unknown')).join('\n');
+    if (q.note) line += (partsOf(q) ? '\n(' : ' (') + q.note + ')';
     return line;
   }
 
@@ -3631,7 +3700,7 @@
     let theirRef;
     try {
       theirRef = await push(ref(db, 'users/' + person.uid + '/quotes'), {
-        text: q.text, by: q.by || '', note: q.note || '',
+        ...quoteFields(q),
         added: new Date().toISOString(), fav: false,
         sharedBy: me.name, sharedByUid: me.uid
       });
@@ -3782,9 +3851,7 @@
         li.appendChild(body);
       }
 
-      const bq = document.createElement('blockquote');
-      bq.appendChild(document.createTextNode('“' + q.text + '”'));
-      body.appendChild(bq);
+      body.appendChild(quoteBlock(q));
 
       if (q.note) {
         const note = document.createElement('p');
@@ -3795,10 +3862,12 @@
 
       const meta = document.createElement('div');
       meta.className = 'meta';
-      const by = document.createElement('span');
-      by.className = 'by';
-      by.textContent = q.by || 'Unknown';
-      meta.appendChild(by);
+      if (!partsOf(q)) {
+        const by = document.createElement('span');
+        by.className = 'by';
+        by.textContent = q.by || 'Unknown';
+        meta.appendChild(by);
+      }
       if (q.sharedBy) {
         const shared = document.createElement('span');
         shared.className = 'shared';
@@ -4205,7 +4274,7 @@
       if (notAllowed(q.text, q.by, q.note)) continue;
       try {
         await push(ref(db, 'collections/' + c.id + '/quotes'), {
-          text: q.text, by: q.by || '', note: q.note || '',
+          ...quoteFields(q),
           added: new Date().toISOString(),
           addedBy: me.name, addedByUid: me.uid,
           sourceId: q.id || ''
@@ -4365,12 +4434,68 @@
   function fitQuoteBox(box) {
     box.parentElement.dataset.text = box.value;
   }
-  ['f-text', 'e-text', 'cd-text'].forEach((id) => {
-    const box = $(id);
+  ['f', 'e', 'cd'].forEach((form) => {
+    const box = $(form + '-text');
     box.addEventListener('input', () => fitQuoteBox(box));
     /* The reset event comes just before the box is emptied. */
-    box.form.addEventListener('reset', () => queueMicrotask(() => fitQuoteBox(box)));
+    box.form.addEventListener('reset', () => {
+      $(form + '-replies').textContent = '';
+      queueMicrotask(() => fitQuoteBox(box));
+    });
+    $(form + '-add-reply').addEventListener('click', () => addReply(form).focus());
   });
+
+  /* Adds boxes for one more thing said, and returns the quote box. */
+  function addReply(form, part) {
+    const reply = document.createElement('div');
+    reply.className = 'reply';
+    reply.setAttribute('role', 'group');
+    reply.setAttribute('aria-label', 'Reply');
+
+    const textLabel = document.createElement('label');
+    textLabel.textContent = 'The reply';
+    const grow = document.createElement('span');
+    grow.className = 'grow';
+    const box = document.createElement('textarea');
+    box.required = true;
+    box.placeholder = 'What was said next…';
+    box.value = part ? part.text : '';
+    box.addEventListener('input', () => fitQuoteBox(box));
+    grow.appendChild(box);
+    textLabel.appendChild(grow);
+
+    const byLabel = document.createElement('label');
+    byLabel.textContent = 'Who said it';
+    const by = document.createElement('input');
+    by.required = true;
+    by.value = part ? part.by : '';
+    byLabel.appendChild(by);
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'quiet';
+    removeBtn.textContent = 'Remove reply';
+    removeBtn.addEventListener('click', () => {
+      reply.remove();
+      $(form + '-add-reply').focus();
+    });
+
+    reply.append(textLabel, byLabel, removeBtn);
+    $(form + '-replies').appendChild(reply);
+    fitQuoteBox(box);
+    return box;
+  }
+
+  /* The quote as typed, ready to save, or null if anything needed is blank. */
+  function readQuoteForm(form) {
+    const said = (box, by) => ({ text: box.value.trim(), by: by.value.trim() });
+    const parts = [said($(form + '-text'), $(form + '-by'))];
+    $(form + '-replies').querySelectorAll('.reply').forEach((reply) => {
+      parts.push(said(reply.querySelector('textarea'), reply.querySelector('input')));
+    });
+    if (parts.some((p) => !p.text || !p.by)) return null;
+    return { ...joinParts(parts), note: $(form + '-note').value.trim() };
+  }
 
   /* Shown outside the form, which closes once the quote is saved. */
   function flashStatus(id, message, ms) {
@@ -4401,9 +4526,12 @@
     if (!q) return;
     editingId = id;
     rememberEditPlace();
-    $('e-text').value = q.text;
+    const [first, ...replies] = partsOf(q) || [q];
+    $('e-text').value = first.text;
     fitQuoteBox($('e-text'));
-    $('e-by').value = q.by || '';
+    $('e-by').value = first.by || '';
+    $('e-replies').textContent = '';
+    replies.forEach((part) => addReply('e', part));
     $('e-note').value = q.note || '';
     $('e-hint').textContent = '';
     location.hash = '#/edit';
@@ -4429,23 +4557,21 @@
 
   $('add-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const text = $('f-text').value.trim();
-    const by = $('f-by').value.trim();
-    const note = $('f-note').value.trim();
-    if (!text || !by) return;
+    const fields = readQuoteForm('f');
+    if (!fields) return;
     if (!online) { $('f-hint').textContent = OFFLINE_MESSAGE; return; }
     const shareUids = Array.from($('f-share-with').querySelectorAll('input:checked')).map((el) => el.value);
     const cids = Array.from($('f-collections').querySelectorAll('input:checked')).map((el) => el.value);
-    if (shareUids.length + cids.length > 0 && notAllowed(text, by, note)) {
+    if (shareUids.length + cids.length > 0 && notAllowed(fields.text, fields.by, fields.note)) {
       $('f-hint').textContent = NOT_ALLOWED_MESSAGE + ' You can still save it just for yourself.';
       return;
     }
     $('f-submit').disabled = true;
 
     try {
-      const newRef = await addQuote(quoteData(text, by, note));
-      const filed = await fileNewQuote(cids, { id: newRef.key, text, by, note });
-      const shared = await shareNewQuoteWith(shareUids, { id: newRef.key, text, by, note });
+      const newRef = await addQuote(quoteData(fields));
+      const filed = await fileNewQuote(cids, { id: newRef.key, ...fields });
+      const shared = await shareNewQuoteWith(shareUids, { id: newRef.key, ...fields });
       resetForm();
       const done = [];
       if (filed.added.length > 0) done.push('✓ added to ' + listNames(filed.added));
@@ -4468,14 +4594,12 @@
   $('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!editingId) return;
-    const text = $('e-text').value.trim();
-    const by = $('e-by').value.trim();
-    const note = $('e-note').value.trim();
-    if (!text || !by) return;
+    const fields = readQuoteForm('e');
+    if (!fields) return;
     if (!online) { $('e-hint').textContent = OFFLINE_MESSAGE; return; }
     $('e-submit').disabled = true;
     try {
-      await update(ref(db, 'users/' + me.uid + '/quotes/' + editingId), { text, by, note });
+      await update(ref(db, 'users/' + me.uid + '/quotes/' + editingId), fields);
       closeEditView();
     } catch (err) {
       $('e-hint').textContent = 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
@@ -4495,7 +4619,7 @@
   /* ---- Bulk copy / paste ---- */
   function exportPayload() {
     return JSON.stringify(
-      quotes.map(({ text, by, note, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, added, fav, sharedBy, collectionId, imported: !!imported })),
+      quotes.map(({ text, by, note, parts, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, added, fav, sharedBy, collectionId, imported: !!imported })),
       null, 2
     );
   }
@@ -4606,11 +4730,12 @@
     const checked = quotes.length;
     try {
       for (const q of quotes) {
-        const newText = fixMojibake(q.text);
-        const newBy = fixMojibake(q.by || '');
+        const parts = partsOf(q);
+        const { text: newText, by: newBy, parts: newParts } = joinParts((parts || [{ text: q.text, by: q.by || '' }])
+          .map((p) => ({ text: fixMojibake(p.text), by: fixMojibake(p.by) })));
         const newNote = fixMojibake(q.note || '');
         if (newText !== q.text || newBy !== (q.by || '') || newNote !== (q.note || '')) {
-          await update(ref(db, 'users/' + me.uid + '/quotes/' + q.id), { text: newText, by: newBy, note: newNote });
+          await update(ref(db, 'users/' + me.uid + '/quotes/' + q.id), { text: newText, by: newBy, note: newNote, parts: newParts });
           fixedCount++;
         }
       }
@@ -4636,6 +4761,7 @@
           text: inQ.text,
           by: typeof inQ.by === 'string' ? inQ.by : '',
           note: typeof inQ.note === 'string' ? inQ.note : '',
+          parts: partsOf(inQ),
           added: typeof inQ.added === 'string' ? inQ.added : '',
           fav: !!inQ.fav,
           sharedBy: typeof inQ.sharedBy === 'string' ? inQ.sharedBy : '',
@@ -5024,7 +5150,7 @@
   $('reminder-time').addEventListener('change', () => { if ($('reminder-on').checked) changeReminder(); });
 
   function reminderTexts() {
-    return quotes.map((q) => ({ body: '“' + q.text + '”', title: q.by || 'Quill' }));
+    return quotes.map((q) => ({ body: partsOf(q) ? q.text : '“' + q.text + '”', title: q.by || 'Quill' }));
   }
   /* Keeps upcoming reminders in step with edits and deletions. */
   function syncReminder() {
