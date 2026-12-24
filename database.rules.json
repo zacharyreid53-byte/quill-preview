@@ -29,10 +29,16 @@
         ".validate": "newData.child('kind').isString() && newData.child('at').isString() && newData.child('at').val().length < 40 && (!newData.child('text').exists() || newData.child('text').val().length < 2100) && (!newData.child('details').exists() || newData.child('details').val().length <= 2000)"
       }
     },
+    "joinAttempts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.child('code').isString() && newData.child('code').val().length <= 24 && ((newData.child('n').val() === 1 && newData.child('start').val() === now && (!data.exists() || data.child('start').val() < now - 86400000)) || (data.exists() && newData.child('start').val() === data.child('start').val() && newData.child('n').val() === data.child('n').val() + 1 && newData.child('n').val() <= 30))"
+      }
+    },
     "collectionCodes": {
       "$code": {
-        ".read": "auth != null",
-        ".write": "auth != null && ((!root.child('banned').child(auth.uid).exists() && !data.exists()) || (data.isString() && root.child('collections').child(data.val()).child('meta').child('ownerUid').val() === auth.uid) || root.child('collections').child(data.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid)",
+        ".read": "auth != null && root.child('joinAttempts').child(auth.uid).child('code').val() === $code",
+        ".write": "auth != null && ((!root.child('banned').child(auth.uid).exists() && !data.exists() && root.child('joinAttempts').child(auth.uid).child('code').val() === $code) || (data.isString() && root.child('collections').child(data.val()).child('meta').child('ownerUid').val() === auth.uid) || root.child('collections').child(data.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid)",
         ".validate": "!newData.exists() || (newData.child('cid').isString() && newData.child('name').isString())"
       }
     },
@@ -46,7 +52,7 @@
         "members": {
           ".read": "auth != null && data.child(auth.uid).exists()",
           "$muid": {
-            ".write": "auth != null && ((!newData.exists() && (auth.uid === $muid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid)) || (!root.child('banned').child(auth.uid).exists() && ((root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid && (auth.uid === $muid || data.exists() || root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists())) || (auth.uid === $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child(auth.uid).exists() && (root.child('collections').child($cid).child('invites').child(auth.uid).exists() || (newData.child('code').isString() && newData.child('code').val() === root.child('collections').child($cid).child('meta').child('code').val()))))))",
+            ".write": "auth != null && ((!newData.exists() && (auth.uid === $muid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid)) || (!root.child('banned').child(auth.uid).exists() && ((root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid && (auth.uid === $muid || data.exists() || root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists())) || (auth.uid === $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child(auth.uid).exists() && (root.child('collections').child($cid).child('invites').child(auth.uid).exists() || (newData.child('code').isString() && newData.child('code').val() === root.child('joinAttempts').child(auth.uid).child('code').val() && newData.child('code').val() === root.child('collections').child($cid).child('meta').child('code').val()))))))",
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60)"
           }
         },
