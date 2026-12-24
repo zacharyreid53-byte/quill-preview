@@ -49,6 +49,10 @@ jobs:
           sleep 3
           xcrun simctl io "$id" screenshot dark.png
           xcrun simctl spawn "$id" launchctl list | grep com.quillquotebook.app
+      - name: Check the sign-in page is showing
+        run: |
+          swift scripts/read-screen.swift light.png "Create an account"
+          swift scripts/read-screen.swift dark.png "Create an account"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
