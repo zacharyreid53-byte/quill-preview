@@ -1097,7 +1097,7 @@
     <h2 id="collection-join-title">Join a collection</h2>
     <form class="add" id="join-form">
       <label>Join code
-        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the 8-character code you were given">
+        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the code you were given">
       </label>
       <div class="form-actions">
         <button class="primary" type="submit" id="join-submit">Join</button>
@@ -1713,9 +1713,17 @@
   function makeJoinCode() {
     /* No 0/O/1/I — these get read aloud and typed by hand. */
     const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let out = '';
-    for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-    return out;
+    return Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % alphabet.length]).join('');
+  }
+
+  /* Looks each code up first: the rules stop me taking someone else's code,
+     but would let me overwrite one from another collection of mine. */
+  async function unusedJoinCode() {
+    for (let i = 0; i < 5; i++) {
+      const code = makeJoinCode();
+      if (!(await get(ref(db, 'collectionCodes/' + code))).exists()) return code;
+    }
+    throw new Error('no free join code');
   }
 
   /* Codes are stored in capitals; accept any case, and ignore spaces, dashes
@@ -2003,7 +2011,7 @@
      then index it. Order matters — the members rule reads meta.ownerUid. */
   async function createCollection(name) {
     const cid = push(ref(db, 'collections')).key;
-    const code = makeJoinCode();
+    const code = await unusedJoinCode();
     await set(ref(db, 'collectionCodes/' + code), { cid, name });
     await set(ref(db, 'collections/' + cid + '/meta'), {
       name, ownerUid: me.uid, ownerName: me.name, code, created: new Date().toISOString()
@@ -2314,15 +2322,21 @@
   }
 
   async function removeMember(c, uid, name, btn) {
-    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay. They can come back if they still have the join code.')) return;
+    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay. The join code will change, so the old one stops working for everyone.')) return;
     btn.disabled = true;
     try {
-      /* Together, so their app never lists a collection it can't open. */
-      await update(ref(db), {
+      /* Together, so their app never lists a collection it can't open, and the
+         code they know stops working the moment they're out. */
+      const code = await unusedJoinCode();
+      const changes = {
         ['users/' + uid + '/collections/' + c.id]: null,
-        ['collections/' + c.id + '/members/' + uid]: null
-      });
-      flashStatus('mg-members-status', 'Removed ' + name + '.', 4000);
+        ['collections/' + c.id + '/members/' + uid]: null,
+        ['collections/' + c.id + '/meta/code']: code,
+        ['collectionCodes/' + code]: { cid: c.id, name: c.name }
+      };
+      if (c.code) changes['collectionCodes/' + c.code] = null;
+      await update(ref(db), changes);
+      flashStatus('mg-members-status', 'Removed ' + name + '. The new join code is ' + code + '.', 8000);
     } catch (e) {
       btn.disabled = false;
       alert('Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
