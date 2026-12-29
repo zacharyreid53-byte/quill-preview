@@ -1306,6 +1306,48 @@
   .dock-add .icon { width: 1.5rem; height: 1.5rem; }
   .dock-add[hidden] { display: none; }
 
+  /* Signing in. The switch at the top is the tab bar's twin. */
+  #login-view { max-width: 30rem; }
+  .unseen { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+  .auth-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-height: var(--s6);
+    margin-bottom: var(--s2);
+    padding: calc(var(--half) - 1px);
+    background: var(--glass-bar);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+  }
+  .auth-switch[hidden], .back-btn[hidden] { display: none; }
+  .auth-switch::before {
+    content: "";
+    position: absolute;
+    inset: calc(var(--half) - 1px) auto calc(var(--half) - 1px) calc(var(--half) - 1px);
+    width: calc(50% - var(--half) + 1px);
+    border-radius: 999px;
+    background: var(--glass-field);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 4px var(--glass-shadow);
+    transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+  }
+  .auth-switch.second::before { transform: translateX(100%); }
+  .auth-switch button {
+    position: relative;
+    min-width: 0;
+    padding: var(--half) var(--s1);
+    border: none;
+    background: none;
+    color: var(--glass-soft);
+    font-size: var(--type-label); line-height: var(--line-label);
+    font-weight: 600;
+  }
+  .auth-switch button[aria-pressed="true"] { color: var(--accent); }
+  .field-note { font-size: var(--type-caption); line-height: var(--line-caption); }
+  #login-view .panel > button { min-height: var(--s6); }
+  #login-view .panel > button.quiet { min-height: var(--s5); margin: calc(-1 * var(--s1)) 0; color: var(--accent); font-weight: 600; }
+
   /* Collection covers. --cover is the collection's colour and --cover-ink the
      letter's. They look the same in light and dark. */
   .cover {
@@ -1437,7 +1479,7 @@
     .dock-add:active, .icon-btn:active, .tab:active, .col-card:active { transform: scale(0.94); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #tab-bar::before { transition: none; }
+    #tab-bar::before, .auth-switch::before { transition: none; }
   }
   @keyframes appear { from { opacity: 0; } }
   @keyframes rise { from { opacity: 0; transform: translateY(var(--s3)) scale(0.97); } }
@@ -1463,12 +1505,13 @@
   /* Doubled so these also win over the dark colours at the top. */
   :root[data-bg][data-bg] { --ink-soft: var(--glass-soft); }
   html[data-bg] body::before { display: none; }
+  html[data-bg="photo"]:has(#login-view:not([hidden])) body::before { display: block; }
 
   /* On a photo, words that sit straight on the page get a sheet of their own,
      and the tiles let less through. */
   :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); --glass-bar: var(--photo-plate); }
-  html[data-bg="photo"] #top-bar { opacity: 1; }
-  html[data-bg="photo"] .wrap:not(#import-view) > section > h2,
+  html[data-bg="photo"]:not(:has(#login-view:not([hidden]))) #top-bar { opacity: 1; }
+  html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty),
@@ -1478,7 +1521,7 @@
     border-radius: var(--s2);
   }
   html[data-bg="photo"] .collection-title { padding: var(--s1); }
-  html[data-bg="photo"] .wrap:not(#import-view) > section > h2, html[data-bg="photo"] .section-head h2 { width: fit-content; padding: var(--half) var(--s2); }
+  html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2, html[data-bg="photo"] .section-head h2 { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
 
@@ -1892,55 +1935,54 @@
   </header>
 
   <section>
+    <button type="button" class="back-btn" id="reset-back" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
     <h2 id="auth-heading">Sign in</h2>
+    <div class="auth-switch" id="auth-switch" role="group" aria-label="Sign in or create an account">
+      <button type="button" id="auth-signin" aria-pressed="true">Sign in</button>
+      <button type="button" id="auth-signup" aria-pressed="false">Create an account</button>
+    </div>
     <form class="panel" id="signin-form">
-      <label>Username <span style="text-transform:none;">(or your recovery email)</span>
+      <label>Username
         <input id="si-username" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false">
+        <span class="field-note">Or your recovery email</span>
       </label>
       <label>Password
         <input id="si-pass" type="password" required autocomplete="current-password">
       </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="si-submit">Sign in</button>
-        <button type="button" class="quiet" id="si-forgot">Forgot password?</button>
-      </div>
-      <p class="form-error" id="si-error"></p>
+      <p class="form-error" id="si-error" role="alert"></p>
+      <button class="primary" type="submit" id="si-submit">Sign in</button>
+      <button type="button" class="quiet" id="si-forgot">Forgot password?</button>
     </form>
 
     <form class="panel" id="signup-form" hidden>
-      <label>Username <span style="text-transform:none;">(how you'll appear to friends when sharing)</span>
+      <label>Username
         <input id="su-username" type="text" required maxlength="40" autocomplete="username" placeholder="letters and numbers, no spaces">
+        <span class="field-note">How you’ll appear to friends when sharing</span>
       </label>
-      <label>Password <span style="text-transform:none;">(at least 6 characters)</span>
+      <label>Password
         <input id="su-pass" type="password" required minlength="6" autocomplete="new-password">
+        <span class="field-note">At least 6 characters</span>
       </label>
-      <label>Recovery email <span style="text-transform:none;">(optional, in case you forget your password)</span>
+      <label><span>Recovery email <span>(optional)</span></span>
         <input id="su-email" type="email" maxlength="200" autocomplete="email">
+        <span class="field-note">In case you forget your password</span>
       </label>
       <label class="check-row">
         <input id="su-agree" type="checkbox" required>
         <span>I’m 13 or older and agree to the <a href="https://zacharyreid53-byte.github.io/Quill/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://zacharyreid53-byte.github.io/Quill/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
       </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="su-submit">Create account</button>
-      </div>
-      <p class="form-error" id="su-error"></p>
+      <p class="form-error" id="su-error" role="alert"></p>
+      <button class="primary" type="submit" id="su-submit">Create account</button>
     </form>
 
     <form class="panel" id="reset-form" hidden>
-      <p class="form-hint" style="margin:0;">If you added a recovery email to your account, enter it here to get a link for choosing a new password.</p>
+      <p class="form-hint">If you added a recovery email to your account, enter it here to get a link for choosing a new password.</p>
       <label>Recovery email
         <input id="rs-email" type="email" required maxlength="200" autocomplete="email">
       </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="rs-submit">Send the link</button>
-      </div>
+      <button class="primary" type="submit" id="rs-submit">Send the link</button>
       <p class="form-hint" id="rs-status" role="status"></p>
     </form>
-
-    <p class="form-hint">
-      <button type="button" class="quiet" id="auth-toggle-btn">New here? Create an account</button>
-    </p>
   </section>
 </div>
 
@@ -4798,14 +4840,19 @@
     $('signup-form').hidden = mode !== 'signup';
     $('reset-form').hidden = mode !== 'reset';
     $('auth-heading').textContent = isSignin ? 'Sign in' : mode === 'reset' ? 'Forgot password' : 'Create an account';
-    $('auth-toggle-btn').textContent = isSignin ? 'New here? Create an account' : mode === 'reset' ? 'Back to sign in' : 'Already have an account? Sign in';
+    $('auth-heading').classList.toggle('unseen', mode !== 'reset'); /* the switch says it already */
+    $('auth-switch').hidden = mode === 'reset';
+    $('auth-switch').classList.toggle('second', mode === 'signup');
+    $('auth-signin').setAttribute('aria-pressed', String(isSignin));
+    $('auth-signup').setAttribute('aria-pressed', String(mode === 'signup'));
+    $('reset-back').hidden = mode !== 'reset';
     $('rs-status').textContent = '';
     $('si-error').textContent = '';
     $('su-error').textContent = '';
   }
-  $('auth-toggle-btn').addEventListener('click', () => {
-    setAuthMode(authMode === 'signin' ? 'signup' : 'signin');
-  });
+  $('auth-signin').addEventListener('click', () => { if (authMode !== 'signin') setAuthMode('signin'); });
+  $('auth-signup').addEventListener('click', () => { if (authMode !== 'signup') setAuthMode('signup'); });
+  $('reset-back').addEventListener('click', () => setAuthMode('signin'));
 
   $('si-forgot').addEventListener('click', () => {
     setAuthMode('reset');
