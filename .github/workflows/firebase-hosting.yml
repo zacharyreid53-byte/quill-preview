@@ -1,0 +1,41 @@
+# Publishes the website to Firebase Hosting whenever it changes on main.
+# Signs in to Google with a short-lived pass (see .github/connect-firebase.sh), so no key is stored.
+name: Publish to Firebase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '*.png'
+      - manifest.webmanifest
+      - 'fonts/**'
+      - firebase.json
+      - .firebaserc
+      - .github/workflows/firebase-hosting.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency: firebase-hosting
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --global firebase-tools@14.27.0
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/711102883084/locations/global/workloadIdentityPools/github/providers/quill-preview
+          service_account: github-hosting@quill-230f3.iam.gserviceaccount.com
+      - run: firebase deploy --only hosting --project quill-230f3 --non-interactive
+      - name: Check the live page is this version
+        run: curl -sSf --retry 5 --retry-all-errors https://quill-230f3.web.app/ | cmp - index.html

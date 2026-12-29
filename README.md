@@ -31,7 +31,7 @@ One-time setup in the [Firebase console](https://console.firebase.google.com), a
 5. **Project settings (gear) → Your apps → Web app (`</>`)** → register the app → copy the `firebaseConfig` values into `QUILL_FIREBASE_CONFIG` near the top of `index.html` (including `databaseURL`). These values aren't secrets — your security rules are what protect the data.
 6. Host the file somewhere with a real URL (Firebase auth won't run from a double-clicked file). Easiest: GitHub Pages — repo **Settings → Pages → Deploy from a branch**. Then add that domain (e.g. `yourname.github.io`) in Firebase **Authentication → Settings → Authorized domains**.
 
-Firebase can host the site too: `firebase deploy --only hosting` from this folder publishes it at `quill-230f3.web.app`, using `firebase.json`. That is a copy for trying out, hidden from search engines, and it only changes when someone runs the command. It never touches the database rules.
+Firebase can host the site too: `firebase deploy --only hosting` from this folder publishes it at `quill-230f3.web.app`, using `firebase.json`. That is a copy for trying out, hidden from search engines. The "Publish to Firebase" workflow runs the command whenever the website changes on `main`; [`.github/connect-firebase.sh`](.github/connect-firebase.sh) is the one-time setup that lets it. It never touches the database rules.
 
 Then everyone creates an account on the sign-in page and adds each other as friends by username.
 
