@@ -1327,6 +1327,8 @@
   /* The exclamation point on a flagged quote. The words make room for it. */
   .side.front, .qbody { position: relative; }
   ul.quotes blockquote.flagged { padding-right: var(--s4); }
+  /* Nothing in the star's column but the star, and a flagged quote's mark. */
+  #list blockquote { padding-right: var(--s4); }
   .flag-mark {
     position: absolute;
     top: 0;
@@ -2198,7 +2200,7 @@
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p id="help-turn-button">On the back of the card. Swipe the card sideways, or tap the small turn button on it. Do it again to turn it back.</p>
         <div id="help-turn-swipe" hidden>
-          <p>On the back of the card. Swipe the card sideways, and again to turn it back. You can also tap a quote and choose <strong>Turn over</strong>. In a collection, just tap the quote.</p>
+          <p>On the back of the card. Swipe the card sideways, and again to turn it back. In a collection, you can also tap the quote.</p>
           <p id="help-lesson-row"><button type="button" id="help-lesson">Show me how to swipe</button></p>
         </div>
       </details>
@@ -5172,8 +5174,8 @@
   /* ---- Turning a quote over ----
      The back has the context and the date. Swiping either way turns the card
      with the finger; its turn button does the same for anyone who can't or
-     doesn't swipe. With swipeOnly the button is out of sight, and Turn over on
-     an open quote, or a tap in a collection, does it instead. turn goes from 0 to 180 degrees, and at 90, with the card
+     doesn't swipe. With swipeOnly the button is out of sight, there only
+     for VoiceOver and the keyboard, and a tap in a collection turns a card. turn goes from 0 to 180 degrees, and at 90, with the card
      edge on, the sides swap. From there it's drawn 180 degrees back, so the
      words on the new side aren't mirrored. */
   const FLIP_MS = 620;
@@ -5596,15 +5598,6 @@
       if (isOpen) {
         const actions = document.createElement('div');
         actions.className = 'actions';
-
-        if (swipeOnly()) {
-          const turn = document.createElement('button');
-          turn.type = 'button';
-          turn.className = 'quiet';
-          turn.textContent = 'Turn over';
-          turn.addEventListener('click', () => turnOver(list, q.id));
-          actions.appendChild(turn);
-        }
 
         const shareBtn = document.createElement('button');
         shareBtn.type = 'button';
