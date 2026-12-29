@@ -1066,6 +1066,40 @@
   }
   ul.quotes li.open { border-color: var(--accent); }
 
+  /* A small initial in each speaker's colour, for anyone who turns it on under
+     Account & settings. nameWithInitial sets --hue; without one it's grey. */
+  .initial {
+    --initial-back: oklch(0.89 0.065 var(--hue));
+    --initial-ink: oklch(0.4 0.13 var(--hue));
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--s3);
+    height: var(--s3);
+    border-radius: 50%;
+    background: var(--initial-back);
+    border: 1px solid color-mix(in oklab, var(--initial-ink) 22%, transparent);
+    color: var(--initial-ink);
+    font-family: var(--font-ui);
+    font-size: var(--type-caption); line-height: 1;
+    font-weight: 600;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .initial {
+      --initial-back: oklch(0.41 0.08 var(--hue));
+      --initial-ink: oklch(0.9 0.07 var(--hue));
+    }
+  }
+  :root[data-theme="dark"] .initial {
+    --initial-back: oklch(0.41 0.08 var(--hue));
+    --initial-ink: oklch(0.9 0.07 var(--hue));
+  }
+  .initial.unknown, :root .initial.unknown { --initial-back: var(--line); --initial-ink: var(--ink-soft); }
+  ul.quotes .has-initial { display: inline-flex; align-items: center; gap: var(--s1); min-width: 0; overflow-wrap: anywhere; }
+  ul.quotes blockquote .speaker.has-initial { display: flex; margin-top: var(--half); }
+  ul.quotes .meta:has(.has-initial) { align-items: center; }
+
   /* Solid again for anyone who has asked their device for less see-through. */
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     #app-view::before, #collection-view::before { display: none; }
@@ -1670,6 +1704,14 @@
         <label data-font="typewriter"><input type="radio" name="font" value="typewriter"> <span>Typewriter</span></label>
         <label data-font="handwritten"><input type="radio" name="font" value="handwritten"> <span>Handwritten</span></label>
       </fieldset>
+    </div>
+  </section>
+
+  <section>
+    <h2>Colors for people</h2>
+    <div class="panel">
+      <p class="form-hint">Puts a small colored initial beside each name on your quotes, so you can spot someone quickly. Changes this device only.</p>
+      <label class="check-row"><input type="checkbox" id="initials-on"> <span>Show a color for each person</span></label>
     </div>
   </section>
 
@@ -2873,6 +2915,7 @@
   });
 
   function renderCollectionQuotes(c) {
+    assignPersonHues();
     renderCollectionFilter();
     const query = $('cd-search').value.trim().toLowerCase();
     const shown = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query));
@@ -2904,7 +2947,7 @@
       if (!partsOf(q)) {
         const by = document.createElement('span');
         by.className = 'by';
-        by.textContent = q.by || 'Unknown';
+        nameWithInitial(by, q.by);
         meta.appendChild(by);
       }
       if (q.addedBy) {
@@ -3906,6 +3949,43 @@
     return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q) };
   }
 
+  /* ---- A color for each person ----
+     Off unless turned on under Account & settings, and remembered on this
+     device. People get colours in the order they first appear in my quotes,
+     then in the open collection, so two people only share one after all twelve
+     are used, and a new quote doesn't change anyone's. */
+  const PERSON_HUES = [262, 5, 150, 310, 55, 200, 100, 285, 25, 175, 340, 230];
+  let initialsOn = false;
+  try { initialsOn = localStorage.getItem('quill.initials') === 'on'; } catch (e) { /* private browsing */ }
+  let personHues = new Map();
+
+  function assignPersonHues() {
+    if (!initialsOn) return;
+    personHues = new Map();
+    const oldestFirst = (list) => list.slice().sort((a, b) =>
+      (a.added || '').localeCompare(b.added || '') || String(a.id).localeCompare(String(b.id)));
+    oldestFirst(allQuotes).concat(oldestFirst(collectionQuotes)).forEach((q) => {
+      (partsOf(q) || [q]).forEach((p) => {
+        const key = nameKey(p.by || '');
+        if (key && !personHues.has(key)) personHues.set(key, PERSON_HUES[personHues.size % PERSON_HUES.length]);
+      });
+    });
+  }
+
+  /* Writes a speaker's name into el, after their initial if that's turned on. */
+  function nameWithInitial(el, name) {
+    el.textContent = name || 'Unknown';
+    if (!initialsOn) return;
+    const hue = personHues.get(nameKey(name || ''));
+    const initial = document.createElement('span');
+    initial.className = hue === undefined ? 'initial unknown' : 'initial';
+    if (hue !== undefined) initial.style.setProperty('--hue', hue);
+    initial.textContent = ((name || '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
+    initial.setAttribute('aria-hidden', 'true');
+    el.prepend(initial);
+    el.classList.add('has-initial');
+  }
+
   function quoteBlock(q) {
     const bq = document.createElement('blockquote');
     const parts = partsOf(q);
@@ -3915,7 +3995,7 @@
       line.textContent = '“' + part.text + '”';
       const speaker = document.createElement('p');
       speaker.className = 'speaker';
-      speaker.textContent = part.by;
+      nameWithInitial(speaker, part.by);
       bq.append(line, speaker);
     });
     return bq;
@@ -4160,6 +4240,7 @@
   }
 
   function renderList() {
+    assignPersonHues();
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     const empty = $('empty');
@@ -4238,7 +4319,7 @@
       if (!partsOf(q)) {
         const by = document.createElement('span');
         by.className = 'by';
-        by.textContent = q.by || 'Unknown';
+        nameWithInitial(by, q.by);
         meta.appendChild(by);
       }
       if (q.sharedBy) {
@@ -5702,6 +5783,7 @@
     $('recovery-form').reset();
     const font = document.querySelector('#font-choices [value="' + (document.documentElement.dataset.font || 'classic') + '"]');
     if (font) font.checked = true;
+    $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
     ['rec-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
@@ -5718,6 +5800,16 @@
   $('font-choices').addEventListener('change', (e) => {
     document.documentElement.dataset.font = e.target.value;
     try { localStorage.setItem('quill.font', e.target.value); } catch (err) { /* this visit only */ }
+  });
+
+  /* The collection page draws itself again whenever it's opened. */
+  $('initials-on').addEventListener('change', (e) => {
+    initialsOn = e.target.checked;
+    try {
+      if (initialsOn) localStorage.setItem('quill.initials', 'on');
+      else localStorage.removeItem('quill.initials');
+    } catch (err) { /* this visit only */ }
+    renderList();
   });
 
   $('contact-form').addEventListener('submit', async (e) => {
