@@ -120,16 +120,7 @@
     --type-body: 1rem;        --line-body: 1.5rem;     /* 16/24 fields, buttons */
     --type-quote: 1.125rem;   --line-quote: 1.5rem;    /* 18/24 quotes */
     --type-title: 1.5rem;     --line-title: 2rem;      /* 24/32 headings */
-    --type-hero: 2rem;        --line-hero: 2.5rem;     /* 32/40 the hero */
-
-    --hero: #2C55D9;
-    --hero-ink: #FFFFFF;
-    --hero-soft: #E3E9FB;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --hero: #233F9C; }
-  }
-  :root[data-theme="dark"] { --hero: #233F9C; }
 
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -144,15 +135,18 @@
     max-width: 42rem;
     margin: 0 auto;
     /* The iPhone app draws under the clock and the home bar. */
-    padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s2) calc(var(--s8) + env(safe-area-inset-bottom));
+    padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s2) calc(var(--s8) + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     gap: var(--s4);
   }
   .wrap[hidden] { display: none; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-  .header-left { display: flex; align-items: center; gap: var(--s2); }
+  /* The title block keeps its own sizes, by choice; it isn't on the grid. */
+  header { line-height: 1.5; }
+  header button.nav-toggle-btn { width: 2.1rem; height: 2.1rem; font-size: 1.2rem; line-height: 1; border-radius: 4px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+  .header-left { display: flex; align-items: center; gap: 0.75rem; }
 
   #drawer-overlay {
     position: fixed;
@@ -191,30 +185,30 @@
   }
   .drawer-link:hover { background: var(--paper); }
   .drawer-link[aria-current="page"] { color: var(--ink); background: var(--paper); }
-  .logo-row { display: flex; align-items: flex-end; gap: var(--half); }
-  .feather { width: var(--s2); height: var(--s4); flex-shrink: 0; margin-bottom: 0; }
+  .logo-row { display: flex; align-items: flex-end; gap: 0.1rem; }
+  .feather { width: 1.2rem; height: 2.35rem; flex-shrink: 0; margin-bottom: 0; }
   .feather .quill-body { fill: var(--ink); }
   .feather .quill-squiggle { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; }
   .wordmark {
     font-family: var(--font-display);
-    font-size: var(--type-title); line-height: var(--line-title);
+    font-size: 1.6rem;
     font-weight: 700;
     letter-spacing: 0.01em;
     margin: 0;
   }
-  .tagline { color: var(--ink-soft); font-size: var(--type-label); line-height: var(--line-label); margin: var(--half) 0 0; }
+  .tagline { color: var(--ink-soft); font-size: 0.9rem; margin: 0.1rem 0 0; }
   .whoami {
     text-align: right;
-    font-size: var(--type-label); line-height: var(--line-label);
+    font-size: 0.85rem;
     color: var(--ink-soft);
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: var(--s1);
+    gap: 0.6rem;
   }
   .count {
     font-family: var(--font-mono);
-    font-size: var(--type-label); line-height: var(--line-label);
+    font-size: 0.8rem;
     color: var(--ink-soft);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
@@ -222,14 +216,14 @@
 
   .account { position: relative; }
   .avatar {
-    width: var(--s5);
-    height: var(--s5);
+    width: 2rem;
+    height: 2rem;
     border-radius: 50%;
     background: var(--accent);
     color: var(--accent-ink);
     border: none;
     font-weight: 700;
-    font-size: var(--type-label); line-height: var(--line-label);
+    font-size: 0.9rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -274,14 +268,14 @@
   .account-menu button:hover { background: var(--paper); }
 
   /* Boot / connecting screen card */
-  .boot-card {
+  .hero {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--s1);
     padding: var(--s4) var(--s4) var(--s3);
     position: relative;
   }
-  .boot-card .mark {
+  .hero .mark {
     font-family: Georgia, serif;
     font-size: var(--s8);
     line-height: 1;
@@ -291,37 +285,6 @@
     left: var(--s2);
     user-select: none;
   }
-  /* The top of the main page, colored from edge to edge. The page itself loses
-     its side padding here; everything in it but the hero gets it back. */
-  #app-view { max-width: none; padding-top: 0; padding-left: 0; padding-right: 0; }
-  #app-view > :not(.hero), .hero-inner { width: 100%; max-width: 42rem; margin-inline: auto; padding-inline: var(--s2); }
-  .hero {
-    position: relative;
-    background: var(--hero);
-    color: var(--hero-ink);
-    /* The iPhone app draws under the clock. */
-    padding: calc(var(--s2) + env(safe-area-inset-top)) 0 var(--s5);
-  }
-  /* Pulling the page down past its top shows more of the hero, not a gap. */
-  .hero::before { content: ""; position: absolute; inset: auto 0 100%; height: 100vh; background: inherit; }
-  .hero .feather .quill-body { fill: currentColor; }
-  .hero .feather .quill-squiggle { stroke: currentColor; }
-  .hero .count { color: var(--hero-soft); }
-  .hero .nav-toggle-btn { background: none; border-color: transparent; color: inherit; margin-left: calc(-1 * var(--s1)); }
-  .hero .avatar { background: var(--hero-ink); color: #2C55D9; }
-  .hero button:focus-visible { outline-color: var(--hero-ink); }
-  .hero .account-menu button:focus-visible { outline-color: var(--accent); }
-  .hero-quote { margin: var(--s5) 0 0; }
-  .hero-text {
-    margin: 0;
-    font-family: var(--font-display);
-    font-size: var(--type-hero); line-height: var(--line-hero);
-    font-weight: 700;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
-  }
-  .hero-text.long { font-size: var(--type-title); line-height: var(--line-title); }
-  .hero-by { margin: var(--s2) 0 0; font-size: var(--type-body); line-height: var(--line-body); color: var(--hero-soft); }
   .login-intro {
     font-family: var(--font-display);
     font-size: var(--type-title); line-height: var(--line-title);
@@ -989,7 +952,7 @@
       </div>
     </div>
   </header>
-  <section class="boot-card">
+  <section class="hero">
     <span class="mark" aria-hidden="true">&ldquo;</span>
     <p class="login-intro" id="boot-message">Connecting&hellip;</p>
   </section>
@@ -1065,7 +1028,6 @@
 
 <!-- ============ App page (#/app) ============ -->
 <div class="wrap" id="app-view" hidden>
-  <div class="hero"><div class="hero-inner">
   <header>
     <div class="header-left">
       <button class="icon-btn nav-toggle-btn" id="nav-toggle" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
@@ -1090,11 +1052,6 @@
       </div>
     </div>
   </header>
-  <figure class="hero-quote">
-    <blockquote class="hero-text" id="hero-text">That’s going in the quotebook.</blockquote>
-    <figcaption class="hero-by" id="hero-by" hidden></figcaption>
-  </figure>
-  </div></div>
 
   <div id="notes" hidden>
     <div class="note-card" id="privacy-note" hidden>
@@ -4059,23 +4016,6 @@
     return true;
   }
 
-  /* The top of the page shows one of the person's own quotes, a different one
-     each day. Conversations and long quotes don't fit there, so they're left
-     out. */
-  function renderHero() {
-    const pool = quotes
-      .filter((q) => !q.sharedBy && !partsOf(q) && q.text.length <= 140)
-      .sort((a, b) => (a.id < b.id ? -1 : 1));
-    const now = new Date();
-    const day = Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
-    const q = pool[day % pool.length];
-    const text = q ? '“' + q.text + '”' : 'That’s going in the quotebook.';
-    $('hero-text').textContent = text;
-    $('hero-text').classList.toggle('long', text.length > 72);
-    $('hero-by').textContent = q ? q.by || '' : '';
-    $('hero-by').hidden = !q || !q.by;
-  }
-
   function renderList() {
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
@@ -4409,7 +4349,6 @@
       list.appendChild(li);
     });
 
-    renderHero();
     const total = quotes.filter(matchesOwner).length;
     $('count').textContent = total === 1 ? '1 quote' : total + ' quotes';
     if (selectMode) {
