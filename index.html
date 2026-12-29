@@ -38,6 +38,48 @@
     const font = localStorage.getItem('quill.font');
     if (font) document.documentElement.dataset.font = font;
   } catch (e) { /* private browsing */ }
+
+  /* The background, picked in the same place and also kept on this device. A
+     photo is too big for localStorage, so it has a small database of its own. */
+  window.quillPhoto = {
+    run(mode, action) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('quill-background', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('files');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('files', mode);
+          const request = action(tx.objectStore('files'));
+          tx.oncomplete = () => { db.close(); resolve(request.result); };
+          tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+      });
+    },
+    load() { return this.run('readonly', (files) => files.get('photo')); },
+    save(blob) { return this.run('readwrite', (files) => files.put(blob, 'photo')); },
+    clear() { return this.run('readwrite', (files) => files.delete('photo')); },
+    show(blob) {
+      const old = this.url;
+      this.url = blob ? URL.createObjectURL(blob) : '';
+      if (blob) document.documentElement.style.setProperty('--photo', 'url("' + this.url + '")');
+      else document.documentElement.style.removeProperty('--photo');
+      if (old) URL.revokeObjectURL(old);
+    }
+  };
+  try {
+    const bg = localStorage.getItem('quill.background');
+    if (bg) document.documentElement.dataset.bg = bg;
+  } catch (e) { /* private browsing */ }
+  /* Loaded even when another background is on, so it can be picked again. */
+  window.quillPhoto.ready = (async () => {
+    try {
+      const blob = await window.quillPhoto.load();
+      if (blob) window.quillPhoto.show(blob);
+    } catch (e) { /* private browsing */ }
+    const root = document.documentElement;
+    if (root.dataset.bg === 'photo' && !window.quillPhoto.url) delete root.dataset.bg;
+  })();
 </script>
 </head>
 <body>
@@ -69,6 +111,13 @@
     --glass-shadow: rgba(60, 48, 24, 0.14);
     --glow-blue: rgba(44, 85, 217, 0.2);
     --glow-gold: rgba(232, 169, 60, 0.3);
+
+    /* Behind the page when a background is picked: a wash of the page colour
+       over it, and the sturdier sheets that words need on top of a photo. */
+    --bg-wash: rgba(253, 249, 240, 0.7);
+    --photo-wash: rgba(253, 249, 240, 0.25);
+    --photo-tile: rgba(255, 255, 255, 0.9);
+    --photo-plate: rgba(253, 249, 240, 0.86);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -96,6 +145,11 @@
       --glass-shadow: rgba(0, 0, 0, 0.3);
       --glow-blue: rgba(143, 169, 242, 0.2);
       --glow-gold: rgba(217, 167, 65, 0.17);
+
+      --bg-wash: rgba(24, 21, 16, 0.82);
+      --photo-wash: rgba(24, 21, 16, 0.35);
+      --photo-tile: rgba(41, 37, 30, 0.9);
+      --photo-plate: rgba(31, 28, 22, 0.86);
     }
   }
   :root[data-theme="dark"] {
@@ -123,6 +177,11 @@
     --glass-shadow: rgba(0, 0, 0, 0.3);
     --glow-blue: rgba(143, 169, 242, 0.2);
     --glow-gold: rgba(217, 167, 65, 0.17);
+
+    --bg-wash: rgba(24, 21, 16, 0.82);
+    --photo-wash: rgba(24, 21, 16, 0.35);
+    --photo-tile: rgba(41, 37, 30, 0.9);
+    --photo-plate: rgba(31, 28, 22, 0.86);
   }
 
   /* Every font in Quill comes from these three, so a choice under Account &
@@ -968,6 +1027,26 @@
   .font-choices label + label { padding-top: var(--in1); border-top: 1px solid var(--line); }
   .font-choices input { margin: 0; }
   .font-choices span { font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); color: var(--ink); }
+  .bg-choices { border: none; margin: 0; padding: 0; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr)); gap: var(--s2) var(--s1); }
+  .bg-choices label { position: relative; align-items: center; text-align: center; color: var(--ink); cursor: pointer; }
+  .bg-choices label[hidden] { display: none; }
+  .bg-choices input { position: absolute; opacity: 0; pointer-events: none; }
+  .bg-swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 6rem;
+    border: 1px solid var(--line);
+    border-radius: var(--s1);
+    color: var(--accent);
+    font-size: var(--type-title); line-height: var(--line-title);
+  }
+  .bg-choices input:checked + .bg-swatch { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .bg-choices input:focus-visible + .bg-swatch { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .bg-choices input:checked ~ .bg-name { font-weight: 600; }
+  #bg-photo-actions[hidden] { display: none; }
+  .bg-choices .bg-add .bg-swatch { border-style: dashed; }
   .reminder-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
   .reminder-row input[type="time"] { width: auto !important; }
   #offline-note {
@@ -1066,6 +1145,44 @@
   }
   ul.quotes li.open { border-color: var(--accent); }
 
+  /* Backgrounds. Each one is a --bg, used by the layer behind every page and
+     by its own swatch under Account & settings. The wash over it keeps words
+     readable and makes one set of colours work in light and dark. */
+  [data-bg] { --wash: var(--bg-wash); }
+  [data-bg="default"] { --wash: transparent; --bg: radial-gradient(circle at 100% 15%, var(--glow-gold), transparent 70%), radial-gradient(circle at 0 80%, var(--glow-blue), transparent 70%); }
+  [data-bg="sunrise"] { --bg: linear-gradient(170deg, #F9A56B, #F58CA0 50%, #B48BE0); }
+  [data-bg="ocean"] { --bg: linear-gradient(170deg, #6FD0D8, #4FA3E3 55%, #5B78DB); }
+  [data-bg="meadow"] { --bg: linear-gradient(170deg, #E3DB6E, #86CB7C 50%, #3FA38C); }
+  [data-bg="lavender"] { --bg: linear-gradient(170deg, #D5B3F5, #9D92EC 55%, #7FA9EE); }
+  [data-bg="blossom"] { --bg: linear-gradient(170deg, #FBC3D4, #F391B4 55%, #F7B58F); }
+  [data-bg="notebook"] { --bg: radial-gradient(circle, #8E7F60 1.5px, transparent 2px) 0 0 / 1.5rem 1.5rem; }
+  [data-bg="photo"] { --wash: var(--photo-wash); --bg: var(--photo, none) center / cover no-repeat; }
+  #backdrop, .bg-swatch { background: linear-gradient(var(--wash), var(--wash)), var(--bg), var(--paper); }
+  #backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
+  html:not([data-bg]) #backdrop { display: none; }
+  /* The sign-in page may be seen by someone else, so it never shows a photo. */
+  html[data-bg="photo"]:has(#login-view:not([hidden])) #backdrop { display: none; }
+  /* Doubled so these also win over the dark colours at the top. */
+  :root[data-bg][data-bg] { --ink-soft: var(--glass-soft); }
+  html[data-bg] #app-view::before, html[data-bg] #collection-view::before { display: none; }
+
+  /* On a photo, words that sit straight on the page get a sheet of their own,
+     and the tiles let less through. */
+  :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); }
+  html[data-bg="photo"] .wrap > header,
+  html[data-bg="photo"] .wrap:not(#import-view) > section > h2,
+  html[data-bg="photo"] .section-head h2,
+  html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty),
+  html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions:has(> :not([hidden])),
+  html[data-bg="photo"] .empty {
+    background: var(--photo-plate);
+    border-radius: var(--s2);
+  }
+  html[data-bg="photo"] .wrap > header { padding: var(--s1) var(--s2); }
+  html[data-bg="photo"] .wrap:not(#import-view) > section > h2, html[data-bg="photo"] .section-head h2 { width: fit-content; padding: var(--half) var(--s2); }
+  html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
+  html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
+
   /* A small initial in each speaker's colour, for anyone who turns it on under
      Account & settings. nameWithInitial sets --hue; without one it's grey. */
   .initial {
@@ -1104,9 +1221,11 @@
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     #app-view::before, #collection-view::before { display: none; }
     dialog.glass, dialog.glass .who-menu { background: var(--glass-solid); }
+    :root[data-bg][data-bg="photo"] { --photo-tile: var(--card); --photo-plate: var(--glass-solid); }
   }
 </style>
 
+<div id="backdrop" aria-hidden="true"></div>
 <p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
 
 <!-- ============ Loading ============ -->
@@ -1704,6 +1823,29 @@
         <label data-font="typewriter"><input type="radio" name="font" value="typewriter"> <span>Typewriter</span></label>
         <label data-font="handwritten"><input type="radio" name="font" value="handwritten"> <span>Handwritten</span></label>
       </fieldset>
+    </div>
+  </section>
+
+  <section>
+    <h2>Background</h2>
+    <div class="panel">
+      <p class="form-hint">Changes what’s behind your quotes, on this device only. A photo you pick stays on this device and isn’t uploaded.</p>
+      <fieldset class="bg-choices" id="bg-choices" aria-label="Background">
+        <label data-bg="default"><input type="radio" name="background" value="default"> <span class="bg-swatch"></span> <span class="bg-name">Quill</span></label>
+        <label data-bg="sunrise"><input type="radio" name="background" value="sunrise"> <span class="bg-swatch"></span> <span class="bg-name">Sunrise</span></label>
+        <label data-bg="ocean"><input type="radio" name="background" value="ocean"> <span class="bg-swatch"></span> <span class="bg-name">Ocean</span></label>
+        <label data-bg="meadow"><input type="radio" name="background" value="meadow"> <span class="bg-swatch"></span> <span class="bg-name">Meadow</span></label>
+        <label data-bg="lavender"><input type="radio" name="background" value="lavender"> <span class="bg-swatch"></span> <span class="bg-name">Lavender</span></label>
+        <label data-bg="blossom"><input type="radio" name="background" value="blossom"> <span class="bg-swatch"></span> <span class="bg-name">Blossom</span></label>
+        <label data-bg="notebook"><input type="radio" name="background" value="notebook"> <span class="bg-swatch"></span> <span class="bg-name">Notebook</span></label>
+        <label data-bg="photo" id="bg-photo-choice" hidden><input type="radio" name="background" value="photo"> <span class="bg-swatch"></span> <span class="bg-name">Your photo</span></label>
+        <label class="bg-add" id="bg-add"><input type="file" id="bg-file" accept="image/*"> <span class="bg-swatch" aria-hidden="true">+</span> <span class="bg-name">Add photo</span></label>
+      </fieldset>
+      <div class="form-actions" id="bg-photo-actions" hidden>
+        <button type="button" id="bg-change">Change photo</button>
+        <button type="button" class="quiet danger" id="bg-remove">Remove photo</button>
+      </div>
+      <p class="status" id="bg-status" role="status"></p>
     </div>
   </section>
 
@@ -5783,9 +5925,10 @@
     $('recovery-form').reset();
     const font = document.querySelector('#font-choices [value="' + (document.documentElement.dataset.font || 'classic') + '"]');
     if (font) font.checked = true;
+    renderBackground();
     $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
-    ['rec-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
+    ['rec-status', 'bg-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
     $('delete-form').reset();
     renderBlocked();
@@ -5801,6 +5944,81 @@
     document.documentElement.dataset.font = e.target.value;
     try { localStorage.setItem('quill.font', e.target.value); } catch (err) { /* this visit only */ }
   });
+
+  function renderBackground() {
+    const bg = document.documentElement.dataset.bg || 'default';
+    const choice = document.querySelector('#bg-choices [value="' + bg + '"]');
+    if (choice) choice.checked = true;
+    const photo = !!window.quillPhoto.url;
+    $('bg-photo-choice').hidden = !photo;
+    $('bg-photo-actions').hidden = !photo;
+    $('bg-add').hidden = photo;
+  }
+  function setBackground(name) {
+    if (name === 'default') delete document.documentElement.dataset.bg;
+    else document.documentElement.dataset.bg = name;
+    try {
+      if (name === 'default') localStorage.removeItem('quill.background');
+      else localStorage.setItem('quill.background', name);
+    } catch (err) { /* this visit only */ }
+    renderBackground();
+  }
+  /* A phone photo is far bigger than the screen, so keep a smaller copy.
+     Drawing it again also leaves out details such as where it was taken. */
+  async function shrinkPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const draw = canvas.getContext('2d');
+      draw.fillStyle = '#fff';
+      draw.fillRect(0, 0, canvas.width, canvas.height);
+      draw.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      if (!blob) throw new Error('no picture');
+      return blob;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  $('bg-choices').addEventListener('change', (e) => {
+    if (e.target.name !== 'background') return;
+    $('bg-status').textContent = '';
+    setBackground(e.target.value);
+  });
+  $('bg-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    const status = $('bg-status');
+    status.textContent = 'Getting your photo ready…';
+    let blob;
+    try {
+      blob = await shrinkPhoto(file);
+    } catch (err) {
+      status.textContent = 'Couldn’t open that photo. Try a different one.';
+      return;
+    }
+    let kept = true;
+    try { await window.quillPhoto.save(blob); } catch (err) { kept = false; }
+    window.quillPhoto.show(blob);
+    setBackground('photo');
+    status.textContent = kept ? '' : 'This browser can’t keep the photo, so it will be gone the next time you open Quill.';
+  });
+  $('bg-change').addEventListener('click', () => $('bg-file').click());
+  async function forgetPhoto() {
+    if (document.documentElement.dataset.bg === 'photo') setBackground('default');
+    window.quillPhoto.show(null);
+    try { await window.quillPhoto.clear(); } catch (err) { /* nothing stored */ }
+    renderBackground();
+  }
+  $('bg-remove').addEventListener('click', forgetPhoto);
+  window.quillPhoto.ready.then(renderBackground);
 
   /* The collection page draws itself again whenever it's opened. */
   $('initials-on').addEventListener('change', (e) => {
@@ -5945,6 +6163,7 @@
       await deleteEverything();
       await deleteUser(user);
       try { localStorage.removeItem(LAST_USERNAME_KEY); } catch (e2) { /* nothing stored */ }
+      forgetPhoto();
       $('si-username').value = '';
       alert('Your account and quotes have been deleted.');
     } catch (e2) {
