@@ -32,6 +32,24 @@
 </script>
 <link rel="stylesheet" href="fonts/fonts.css">
 <script>
+  /* Light or dark, picked under Account & settings and kept on this device.
+     With nothing picked, Quill matches the device. data-theme switches the
+     colours, and the two theme-color tags are the browser's own bars. */
+  window.quillTheme = {
+    get: () => document.documentElement.dataset.theme || 'auto',
+    set(theme) {
+      const root = document.documentElement;
+      const picked = theme === 'light' || theme === 'dark';
+      if (picked) root.dataset.theme = theme;
+      else delete root.dataset.theme;
+      const bars = { light: '#FDF9F0', dark: '#1F1C16' };
+      document.querySelectorAll('meta[name="theme-color"]').forEach((tag) => {
+        tag.content = bars[picked ? theme : tag.media.includes('dark') ? 'dark' : 'light'];
+      });
+    }
+  };
+  try { window.quillTheme.set(localStorage.getItem('quill.theme')); } catch (e) { /* private browsing */ }
+
   /* The font picked under Account & settings, remembered on this device. Set
      here, before anything is drawn, so the page never flashes the old one. */
   try {
@@ -85,6 +103,7 @@
 <body>
 <style>
   :root {
+    color-scheme: light;
     --paper: #FDF9F0;
     --card: #FFFFFF;
     --ink: #26221C;
@@ -122,6 +141,7 @@
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --paper: #1F1C16;
       --card: #29251E;
       --ink: #F1EADB;
@@ -155,6 +175,7 @@
     }
   }
   :root[data-theme="dark"] {
+    color-scheme: dark;
     --paper: #1F1C16;
     --card: #29251E;
     --ink: #F1EADB;
@@ -432,8 +453,8 @@
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
   .add-status { margin: var(--s2) 0 0; }
   .add-status:empty { display: none; }
-  p.collections-status { margin: 0 0 var(--s2); }
-  .collections-status:empty { display: none; }
+  p.page-status { margin: 0 0 var(--s2); }
+  .page-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
@@ -669,8 +690,7 @@
   }
   .filter-menu[hidden] { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
-  #collections-add-menu, #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
-  #collections-add-menu { top: auto; bottom: calc(100% + var(--s1)); }
+  #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   .filter-menu-label {
@@ -815,13 +835,10 @@
     cursor: pointer;
   }
 
-  .code-row { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; margin-top: var(--s1); }
-  .code-row[hidden] { display: none; }
-  .code-row strong {
-    font-family: var(--font-mono);
-    letter-spacing: 0.08em;
-    color: var(--ink);
-  }
+  #mg-invite { margin-top: var(--s2); }
+  .role-choice .option-group { margin: 0; }
+  .role-choice .option-group label { flex-direction: row; min-height: var(--s4); }
+  .role-choice input { flex: none; margin: 0; }
   #mg-name { margin-bottom: var(--half); }
   .back-btn {
     display: inline-flex;
@@ -916,6 +933,23 @@
     color: var(--ink);
     margin: 0;
   }
+  #share-title { overflow-wrap: anywhere; }
+  #share-title:focus { outline: none; }
+  #share-dialog form { display: flex; flex-direction: column; gap: var(--s2); }
+  #share-body { display: flex; flex-direction: column; gap: var(--s2); }
+  #share-dialog .share-row button { max-width: 100%; overflow-wrap: anywhere; }
+  #share-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  #share-preview[hidden] { display: none; }
+  #share-status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+  #share-status:empty { display: none; }
   .check-pill {
     display: flex;
     flex-direction: row;
@@ -1142,18 +1176,23 @@
   /* The title stays in sight and gets smaller as the page scrolls. --shrink
      goes from 0 to 1 (see fitHeader). The header's own size never changes, so
      nothing below it moves. */
+  :root { --bar-top: max(env(safe-area-inset-top), var(--offline-height, 0px)); }
   header {
     position: sticky;
-    top: max(env(safe-area-inset-top), var(--offline-height, 0px));
-    z-index: 6;
+    top: var(--bar-top);
+    z-index: 7;
     align-items: center;
     min-height: 2.5rem;
   }
-  header::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(-1 * var(--s4) - env(safe-area-inset-top)) calc(50% - 50vw) calc(-1 * var(--half));
+  /* The glass behind the title, and behind the search row once that has
+     stuck under it (--stuck, its height). One bar for both, as each blur costs
+     work on every frame. At the top of the page it reaches a little lower,
+     because the header hasn't moved up yet. */
+  #top-bar {
+    position: fixed;
+    z-index: 5;
+    inset: 0 0 auto;
+    height: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--half) + max(0px, var(--s4) - 40px * var(--shrink, 0)) + var(--stuck, 0px));
     background: var(--glass-bar);
     border-bottom: 1px solid var(--glass-line);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
@@ -1161,8 +1200,19 @@
     opacity: var(--shrink, 0);
     pointer-events: none;
   }
+  html.at-top:not([data-bg="photo"]) #top-bar { visibility: hidden; }
+  /* The search row, and the selection buttons under it, stop below the title. */
+  .list-top {
+    position: sticky;
+    top: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--s1));
+    z-index: 6;
+    margin-bottom: var(--s2);
+  }
+  .list-top:has(.filter-menu:not([hidden])) { z-index: 9; }
+  .list-top > :last-child, .list-top > :not([hidden]):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
+  .list-top .share-panel { max-height: 40vh; overflow-y: auto; }
   header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
-  #offline-note { z-index: 7; }
+  #offline-note { z-index: 8; }
   .avatar { position: relative; }
   .avatar[data-waiting]::after {
     content: "";
@@ -1256,7 +1306,7 @@
     border-radius: 50%;
   }
   .dock-add .icon { width: 1.5rem; height: 1.5rem; }
-  .dock-add[hidden], #collections-add-wrap[hidden] { display: none; }
+  .dock-add[hidden] { display: none; }
 
   /* Collection covers. --cover is the collection's colour. */
   .cover {
@@ -1316,19 +1366,19 @@
 
   /* Motion. Quote tiles growing and arriving are in the script (see
      playMotions). */
-  .quotes li:has(> .sides) { touch-action: pan-y pinch-zoom; }
+  #list li, #cd-list li, #lesson-list li { touch-action: pan-y pinch-zoom; }
   /* A quote's two sides share one spot. The card is as tall as its front, and
      grows as it turns only if the back needs more room. */
   .sides { position: relative; display: grid; }
   .side { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
   ul.quotes .side .meta { margin-top: auto; padding-top: var(--s1); }
   .side.back, li.flipped .side.front { visibility: hidden; }
-  .side.back { position: absolute; top: 0; left: 0; right: 0; }
-  li.flipped .side.back { position: static; visibility: visible; }
-  li.turning .sides { overflow: clip; }
+  li.flipped .side.back { visibility: visible; }
   /* The exclamation point on a flagged quote. The words make room for it. */
   .side.front, .qbody { position: relative; }
   ul.quotes blockquote.flagged { padding-right: var(--s4); }
+  /* Nothing in the star's column but the star, and a flagged quote's mark. */
+  #list blockquote { padding-right: var(--s4); }
   .flag-mark {
     position: absolute;
     top: 0;
@@ -1342,18 +1392,47 @@
     font-weight: 800;
     text-align: center;
   }
-  .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
+  /* Both sides take up room, so the card is one height the whole way round:
+     changing it mid-turn redraws the list and stutters. Only a long context
+     needs more, and gets it (.roomy) once the card has landed. */
+  li:not(.roomy) > .sides .back-context { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
   ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
   ul.quotes .side.back .flip-btn { margin-right: calc(-1 * var(--s1)); }
+  /* Out of sight, since swiping turns a card, but still there for VoiceOver
+     and the keyboard. */
+  ul.quotes .meta .flip-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
   ul.quotes li.turning { z-index: 1; will-change: transform; user-select: none; -webkit-user-select: none; }
+  /* The swipe lesson. A fingertip slides across the sample card until someone
+     touches it. */
+  #swipe-lesson h2 { margin: 0 0 var(--s1); outline: none; }
+  #swipe-lesson > p { margin: 0 0 var(--s2); font-size: var(--type-body); line-height: var(--line-body); min-height: calc(2 * var(--line-body)); }
+  #lesson-card { position: relative; margin-bottom: var(--s3); }
+  #lesson-finger {
+    position: absolute;
+    left: calc(50% - var(--s3));
+    bottom: var(--s2);
+    width: var(--s6);
+    height: var(--s6);
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #swipe-lesson.touched #lesson-finger { display: none; }
+  @keyframes swipe-hint {
+    0%, 15% { opacity: 0; transform: translateX(5rem) scale(1.3); }
+    30% { opacity: 0.55; transform: translateX(5rem); }
+    65% { opacity: 0.55; transform: translateX(-5rem); }
+    80%, 100% { opacity: 0; transform: translateX(-5rem) scale(1.3); }
+  }
   @media (prefers-reduced-motion: no-preference) {
+    #lesson-finger { animation: swipe-hint 2.4s ease-in-out infinite; }
     .wrap { animation: appear 0.2s ease-out; }
     dialog.add-dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
     .filter-menu, .account-menu, .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
-    #collections-add-menu { transform-origin: bottom right; }
     button { transition: transform 0.15s, background-color 0.15s; }
     .dock-add:active, .icon-btn:active, .tab:active, .col-card:active { transform: scale(0.94); }
   }
@@ -1388,7 +1467,7 @@
   /* On a photo, words that sit straight on the page get a sheet of their own,
      and the tiles let less through. */
   :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); --glass-bar: var(--photo-plate); }
-  html[data-bg="photo"] header::before { opacity: 1; }
+  html[data-bg="photo"] #top-bar { opacity: 1; }
   html[data-bg="photo"] .wrap:not(#import-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
@@ -1448,6 +1527,42 @@
     }
     :root[data-bg][data-bg="photo"] { --photo-tile: var(--card); --photo-plate: var(--glass-solid); }
   }
+  /* The title in cursive, for accounts that opensWithAnimation() picks. The
+     drawing is --title-art, set by window.quillOpening. */
+  html[data-title="cursive"] .wordmark {
+    position: relative;
+    width: calc(4.2rem * var(--k, 1));
+    height: calc(2.75rem * var(--k, 1));
+    margin: calc(-0.3rem * var(--k, 1)) 0 calc(-0.05rem * var(--k, 1));
+    overflow: hidden;
+    white-space: nowrap;
+    color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html[data-title="cursive"] .wordmark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    -webkit-mask: var(--title-art) center / 100% 100% no-repeat;
+    mask: var(--title-art) center / 100% 100% no-repeat;
+  }
+
+  /* The opening: a quill writes the title in the middle of the screen, then it
+     lands on the real one. See the script beside #opening. */
+  #opening { display: none; }
+  html.opening #opening { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; line-height: 1.5; touch-action: none; }
+  html.opening .wrap .logo-row { visibility: hidden; }
+  #opening-paper { position: absolute; inset: 0; background: var(--paper); will-change: opacity; }
+  /* The same proportions as .logo-row, --k times the size. */
+  #opening-title { position: absolute; left: 50%; top: 42%; display: flex; align-items: flex-end; gap: calc(0.1rem * var(--k, 3)); transform-origin: 0 0; will-change: transform; opacity: 0; }
+  #opening-title .wordmark { opacity: 0; font-size: calc(1.6rem * var(--k, 3)); white-space: nowrap; }
+  #opening-title .nib { position: relative; width: calc(1.2rem * var(--k, 3)); height: calc(2.35rem * var(--k, 3)); flex-shrink: 0; }
+  #opening-title .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
+  #opening-title .flourish, #opening-title .flourish > div { position: absolute; inset: 0; overflow: hidden; }
+  #opening-title .flourish { visibility: hidden; }
+  #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1470,6 +1585,7 @@
 <p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
 
 <!-- ============ Loading ============ -->
+<div id="top-bar"></div>
 <div class="wrap" id="boot-view">
   <header>
     <div>
@@ -1487,6 +1603,277 @@
     <p class="login-intro" id="boot-message">Connecting&hellip;</p>
   </section>
 </div>
+
+<!-- ============ The opening, over everything while Quill starts ============ -->
+<div id="opening" aria-hidden="true">
+  <div id="opening-paper"></div>
+  <div id="opening-title">
+    <div id="opening-ink"></div>
+    <div class="wordmark">Quill</div>
+    <div class="nib"><div class="flourish"><div></div></div></div>
+  </div>
+</div>
+<script>
+  /* The page loads as usual underneath. Everything here moves by transform and
+     opacity alone, which the phone animates on its own, so it stays smooth
+     while hundreds of quotes load. That is why the word is cut into small
+     pieces that appear one by one, instead of one shape being uncovered.
+
+     Only for accounts that opensWithAnimation() picks, further down. That isn't
+     known until sign-in is, so it's remembered on this device. */
+  window.quillOpening = (() => {
+    const KEY = 'quill.opening';
+    const root = document.documentElement;
+    const byId = (id) => document.getElementById(id);
+    let done = Promise.resolve();
+    let played = false;
+
+    /* "Quill" in cursive: its outline, from the font Great Vibes (license in
+       fonts/), and the strokes a pen would make, in order. Each point is
+       x,y,width, where width is how wide a brush uncovers the ink there. */
+    const ART = 'M466 963Q404 963 350 932Q297 902 269 832Q257 803 252 772Q246 740 246 709Q246 642 268 574Q289 507 326 447Q364 387 410 340Q457 294 508 267Q560 240 609 240Q648 240 682 259Q690 264 690 268Q690 271 685 273Q680 275 674 273Q662 269 644 269Q601 269 554 298Q507 327 462 376Q418 426 382 488Q346 550 324 616Q303 683 303 746Q303 784 312 819Q331 885 372 914Q412 943 464 943Q509 943 559 923Q609 903 655 868Q728 813 776 746Q823 680 846 608Q870 537 870 468Q870 402 848 342Q827 283 784 237Q742 191 680 164Q617 138 536 138Q520 138 503 140Q486 141 468 143Q371 156 321 216Q271 276 271 365Q271 384 274 404Q276 425 281 446Q282 449 282 455Q282 467 274 467Q266 467 257 451Q245 427 240 403Q234 379 234 356Q234 298 264 248Q294 199 346 165Q398 131 464 120Q496 115 526 112Q555 109 582 109Q701 109 776 152Q852 196 888 269Q924 342 924 429Q924 515 892 604Q859 693 800 770Q740 848 659 902Q615 931 564 947Q513 963 466 963ZM819 1271Q731 1271 666 1251Q600 1231 552 1199Q503 1167 466 1132Q428 1096 395 1064Q362 1032 328 1012Q295 992 254 992Q244 992 230 997Q217 1002 206 1012Q196 1022 196 1039Q196 1046 193 1048Q190 1051 188 1051Q179 1051 179 1036Q179 1005 203 984Q227 962 261 962Q315 962 360 985Q404 1008 448 1044Q491 1079 543 1117Q590 1151 646 1180Q701 1210 758 1228Q816 1246 867 1246Q892 1246 914 1240Q936 1234 950 1218Q965 1202 965 1174Q965 1145 946 1114Q926 1084 889 1060Q852 1037 800 1029Q792 1027 788 1023Q784 1019 784 1015Q784 1007 797 1008Q860 1018 904 1044Q947 1069 970 1102Q993 1134 993 1166Q993 1208 951 1240Q909 1271 819 1271ZM969 900Q958 900 942 895Q927 890 916 876Q904 863 904 836Q904 810 921 776Q938 742 951 716Q940 716 940 707Q941 704 949 688Q957 672 968 650Q979 628 990 608Q1000 587 1006 576Q1018 554 1044 554H1106Q1089 567 1076 582Q1062 598 1042 639Q1042 639 1035 653Q1028 667 1018 688Q1007 710 996 732Q986 754 979 769Q966 797 962 814Q958 830 958 844Q958 877 980 877Q1004 877 1038 838Q1066 805 1093 759Q1120 713 1144 664Q1169 615 1188 576Q1199 554 1227 554H1282Q1260 572 1238 608Q1215 644 1188 700Q1181 715 1170 738Q1159 761 1150 787Q1142 813 1142 839Q1142 874 1167 874Q1201 874 1233 827Q1265 780 1296 707Q1304 707 1306 708Q1307 709 1308 716Q1297 743 1282 774Q1266 806 1246 835Q1227 864 1204 882Q1180 900 1152 900Q1127 900 1111 882Q1095 863 1095 829Q1095 802 1105 771Q1088 801 1066 831Q1044 861 1019 880Q994 900 969 900ZM1324 900Q1287 900 1272 878Q1257 857 1257 829Q1257 814 1260 798Q1264 783 1269 770L1336 599Q1339 591 1339 585Q1339 575 1334 568Q1329 560 1327 557L1382 555Q1397 554 1404 558Q1410 563 1410 569Q1410 575 1403 591Q1393 615 1376 651Q1359 687 1342 725Q1326 763 1314 796Q1303 829 1303 847Q1303 860 1310 869Q1316 878 1332 878Q1353 878 1374 862Q1394 845 1412 819Q1430 793 1446 763Q1461 733 1472 707Q1484 707 1484 716Q1474 741 1458 773Q1442 805 1422 834Q1401 862 1376 881Q1352 900 1324 900ZM1413 493Q1400 493 1390 483Q1381 473 1381 459Q1381 442 1395 428Q1409 415 1426 415Q1440 415 1450 424Q1460 433 1460 447Q1460 465 1446 479Q1432 493 1413 493ZM1519 903Q1482 903 1464 880Q1447 858 1447 827Q1447 795 1456 761Q1465 727 1472 704Q1488 648 1512 584Q1537 521 1566 460Q1596 398 1625 349Q1648 310 1674 290Q1701 271 1721 271Q1737 271 1746 282Q1756 294 1756 317Q1756 333 1750 355Q1745 377 1732 405Q1697 483 1648 561Q1600 639 1526 707Q1514 735 1506 767Q1498 799 1498 819Q1498 881 1540 881Q1572 881 1611 834Q1650 788 1685 707Q1689 707 1693 708Q1697 710 1697 716Q1686 743 1670 776Q1653 808 1632 837Q1610 866 1582 884Q1554 903 1519 903ZM1534 675Q1570 638 1604 590Q1638 541 1668 488Q1697 436 1717 389Q1724 374 1728 356Q1733 338 1733 326Q1733 312 1726 312Q1722 312 1714 320Q1706 327 1693 345Q1674 370 1652 413Q1629 456 1606 505Q1583 554 1564 600Q1545 645 1534 675ZM1732 903Q1695 903 1678 880Q1660 858 1660 827Q1660 795 1669 761Q1678 727 1685 704Q1701 648 1726 584Q1750 521 1780 460Q1809 398 1838 349Q1861 310 1888 290Q1914 271 1934 271Q1950 271 1960 282Q1969 294 1969 317Q1969 333 1964 355Q1958 377 1945 405Q1910 483 1862 561Q1813 639 1739 707Q1727 735 1719 767Q1711 799 1711 819Q1711 881 1753 881Q1785 881 1824 834Q1863 788 1898 707Q1902 707 1906 708Q1910 710 1910 716Q1899 743 1882 776Q1866 808 1844 837Q1823 866 1795 884Q1767 903 1732 903ZM1747 675Q1783 638 1817 590Q1851 541 1880 488Q1910 436 1930 389Q1937 374 1942 356Q1946 338 1946 326Q1946 312 1939 312Q1935 312 1927 320Q1919 327 1906 345Q1887 370 1864 413Q1842 456 1819 505Q1796 554 1777 600Q1758 645 1747 675Z';
+    const STROKES = [
+      '685,267,27 638,257,44 591,258,54 546,274,63 505,299,71 467,328,76 433,362,80 402,398,84 374,436,86 348,477,87 326,519,88 307,563,87 291,608,86 281,654,84 275,701,80 277,749,76 283,796,72 297,842,66 321,884,61 354,918,55 396,940,45 442,951,40 490,951,38 537,942,40 582,926,44 624,905,46 664,879,48 702,849,50 737,816,51 769,781,51 798,743,52 823,703,53 845,661,55 864,617,57 878,571,60 888,525,63 893,477,66 896,430,73 890,382,77 879,336,81 861,291,83 837,250,84 807,214,84 770,183,82 729,158,77 685,141,70 639,130,61 591,124,54 544,124,48 496,127,46 449,134,42 403,147,41 360,168,40 322,197,41 291,233,46 268,275,52 256,321,55 253,368,56 260,415,54 275,460,50',
+      '187,1040,34 206,997,42 250,978,48 298,981,50 343,998,56 384,1024,62 421,1054,68 458,1087,72 495,1118,77 533,1148,80 573,1175,81 615,1199,81 659,1219,80 704,1235,75 751,1248,68 799,1255,59 847,1257,50 895,1252,41 940,1236,36 971,1199,37 976,1152,46 957,1108,46 924,1072,45 884,1045,42 839,1027,40 793,1015,38',
+      '1105,554,18 1057,570,50 1024,606,80 1001,650,80 979,695,79 964,742,79 943,788,69 933,836,71 953,881,68 1001,880,49 1039,848,36 1070,809,35 1097,768,35',
+      '1281,554,18 1235,571,52 1203,607,77 1181,650,74 1160,694,73 1138,737,76 1124,783,78 1120,832,66 1136,877,64 1181,881,52 1221,853,36 1250,815,34',
+      '1391,572,130 1361,606,130 1345,650,74 1326,694,72 1308,739,70 1290,783,72 1281,829,75 1294,875,66 1338,886,50 1381,865,36 1413,830,35 1440,789,34 1472,753,58 1505,719,60 1537,684,48 1569,649,37 1599,612,39 1627,573,39 1652,533,39 1677,491,39 1699,449,39 1720,406,38 1737,361,38 1742,314,40 1723,295,54 1682,317,68 1653,354,73 1629,396,73 1607,438,73 1586,481,73 1566,525,73 1547,569,73 1529,613,72 1513,658,70 1498,703,73 1483,749,72 1473,795,75 1476,843,69 1500,883,66 1546,888,53 1589,867,35 1622,833,36 1649,794,35 1682,757,54 1714,722,60 1748,687,53 1778,653,36 1809,616,38 1837,577,39 1863,537,39 1887,496,39 1910,453,39 1931,410,39 1948,366,38 1956,319,38 1941,296,54 1899,313,68 1869,351,72 1844,391,73 1822,434,73 1801,477,73 1781,520,73 1762,564,73 1744,608,72 1728,653,70 1713,698,73 1698,744,71 1686,790,75 1688,838,69 1709,880,66 1754,889,55 1798,871,36 1832,837,35 1859,798,36 1883,756,35 1902,713,33'
+    ];
+    const DOT = { x: 1420, y: 453 };   /* of the i, which comes last */
+    const VIEW = { x: 165, y: 95, w: 1818, h: 1190 };
+    const BOLD = 12;            /* thickens the hairlines, so they show when small */
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="' +
+      [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' ') + '"><path stroke="#000" stroke-linejoin="round" stroke-width="' + BOLD + '" d="' + ART + '"/></svg>';
+    function cursive(yes) {
+      if (yes) {
+        root.style.setProperty('--title-art', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+        root.dataset.title = 'cursive';
+      } else delete root.dataset.title;
+    }
+
+    /* Draws the pieces, works out when each one appears, and returns the
+       animations, all the same length so they can't drift apart. */
+    function write(title, word, nib, feather) {
+      const at = title.getBoundingClientRect();
+      const ink = getComputedStyle(root).getPropertyValue('--ink');
+      const wordBox = word.getBoundingClientRect();
+      const unit = wordBox.width / VIEW.w;      /* pixels for one unit of the drawing */
+      const left = wordBox.left - at.left, top = wordBox.top - at.top;
+      const size = wordBox.height;
+      const outline = new Path2D(ART);
+      const nibBox = nib.getBoundingClientRect();
+      const rest = { x: nibBox.left - at.left + nibBox.width * 0.08, y: nibBox.top - at.top + nibBox.height * 0.97 };
+      const density = Math.min(3, window.devicePixelRatio || 1);
+
+      const LIFT = 55;
+      const SPEED = 5;            /* units a millisecond */
+      let now = 0;
+      const moves = [];           /* where the nib is, and when */
+      const pieces = [];
+      const go = (x, y, lean) => moves.push({ at: now, x: x - rest.x, y: y - rest.y, lean });
+      const lift = (to) => {
+        const from = moves[moves.length - 1];
+        now += LIFT / 2;
+        go((from.x + rest.x + to.x) / 2, Math.min(from.y + rest.y, to.y) - size * 0.04, 4);
+        now += LIFT / 2;
+      };
+
+      STROKES.forEach((stroke) => {
+        const points = stroke.split(' ').map((p) => {
+          const [x, y, wide] = p.split(',').map(Number);
+          return { ux: x, uy: y, wide, x: left + (x - VIEW.x) * unit, y: top + (y - VIEW.y) * unit };
+        });
+        if (moves.length) lift(points[0]);
+        else {
+          go(points[0].x + size * 0.3, points[0].y - size * 0.25, 14);
+          now += 200;
+        }
+        go(points[0].x, points[0].y, 0);
+        let from = 0;
+        for (let p = 1; p < points.length; p++) {
+          const a = points[p - 1], b = points[p];
+          now += Math.hypot(b.ux - a.ux, b.uy - a.uy) / SPEED;
+          go(b.x, b.y, 8 * ((b.uy - VIEW.y) / VIEW.h - 0.5));
+          /* Two steps of the pen to a piece, or one if it's the last. */
+          if (p - from < 2 && p < points.length - 1) continue;
+          const part = points.slice(from, p + 1);
+          from = p;
+          const wide = Math.max(...part.slice(1).map((q) => q.wide));
+          const reach = wide * unit / 2 + 1;
+          const l = Math.floor(Math.min(...part.map((q) => q.x)) - reach), r = Math.ceil(Math.max(...part.map((q) => q.x)) + reach);
+          const t = Math.floor(Math.min(...part.map((q) => q.y)) - reach), m = Math.ceil(Math.max(...part.map((q) => q.y)) + reach);
+          const canvas = document.createElement('canvas');
+          canvas.width = (r - l) * density;
+          canvas.height = (m - t) * density;
+          canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
+          const ctx = canvas.getContext('2d');
+          ctx.scale(density, density);
+          ctx.translate(left - l, top - t);
+          ctx.scale(unit, unit);
+          ctx.translate(-VIEW.x, -VIEW.y);
+          ctx.lineCap = ctx.lineJoin = 'round';
+          ctx.strokeStyle = ctx.fillStyle = ink;
+          ctx.lineWidth = BOLD;
+          ctx.fill(outline);
+          ctx.stroke(outline);
+          ctx.globalCompositeOperation = 'destination-in';
+          ctx.lineWidth = wide;
+          ctx.beginPath();
+          part.forEach((q) => ctx.lineTo(q.ux, q.uy));
+          ctx.stroke();
+          pieces.push({ canvas, at: now });
+        }
+      });
+      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
+
+      /* Up to wait over the i. */
+      const dot = { x: left + (DOT.x - VIEW.x) * unit, y: top + (DOT.y - VIEW.y) * unit };
+      now += 200;
+      go(dot.x + size * 0.05, dot.y - size * 0.24, 10);
+      now += 60;
+
+      const total = now;
+      const run = (el, frames) => el.animate(frames, { duration: total, fill: 'both' });
+      const step = (when) => [
+        { opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, when - 40) / total },
+        { opacity: 1, offset: when / total }, { opacity: 1, offset: 1 }
+      ];
+      const pose = (m) => 'translate(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px) rotate(' + m.lean.toFixed(2) + 'deg)';
+      const hover = pose(moves[moves.length - 1]);
+      const onDot = pose({ x: dot.x - rest.x, y: dot.y - rest.y, lean: 0 });
+      const writing = [
+        run(feather, moves.map((m) => ({ transform: pose(m), offset: m.at / total })).concat({ transform: hover, offset: 1 })),
+        run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
+        ...pieces.map((p) => run(p.canvas, step(p.at)))
+      ];
+      return { writing, hover, onDot };
+    }
+
+    /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
+       page. If that takes long, that page shows after all, to say so. */
+    function pageReady() {
+      const boot = byId('boot-view');
+      return new Promise((resolve) => {
+        if (boot.hidden) return resolve();
+        new MutationObserver(resolve).observe(boot, { attributes: true, attributeFilter: ['hidden'] });
+        setTimeout(resolve, 2500);
+      });
+    }
+
+    /* Shrinks and fades from the middle of the screen into the title of
+       whichever page is open. */
+    function land(title, word, nib, feather, onDot) {
+      const real = document.querySelector('.wrap:not([hidden]) .logo-row');
+      const fade = { duration: 350, easing: 'ease-out', fill: 'both' };
+      const moves = [byId('opening-paper').animate([{ opacity: 1 }, { opacity: 0 }], fade)];
+      if (!real) return moves.concat(title.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      if (!real.querySelector('.feather')) moves.push(nib.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      const from = word.getBoundingClientRect(), to = real.querySelector('.wordmark').getBoundingClientRect();
+      const box = title.getBoundingClientRect();
+      const scale = to.width / from.width;
+      const pose = (s) => 'translate(' + (to.left - box.left - (from.left - box.left) * s) + 'px,' +
+        (to.top + to.height / 2 - box.top - (from.top + from.height / 2 - box.top) * s) + 'px) scale(' + s + ')';
+      return moves.concat(
+        title.animate([{ transform: 'none' }, { transform: pose(scale) }], { duration: 600, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' }),
+        title.animate([{ opacity: 1 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }], { duration: 600, fill: 'both' }),
+        /* The feather goes back to its own spot on the way. */
+        feather.animate([{ transform: onDot }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out', fill: 'both' })
+      );
+    }
+
+    /* Once the title is in its corner, the feather goes back and draws the line
+       under itself. The page can already be used, so scrolling ends it. */
+    async function underline(feather, flourish) {
+      byId('opening').style.pointerEvents = 'none';
+      const timing = { duration: 600, fill: 'both' };
+      const STARTS = 0.15, ENDS = 0.7;
+      const at = (x, y, lean, offset) => ({ transform: 'translate(' + x + '%,' + y + '%) rotate(' + lean + 'deg)', offset });
+      const wipe = (from) => [
+        { transform: 'translateX(' + from + '%)', offset: 0 }, { transform: 'translateX(' + from + '%)', offset: STARTS },
+        { transform: 'none', offset: ENDS }, { transform: 'none', offset: 1 }
+      ];
+      const moves = [
+        feather.animate([
+          at(0, 0, 0, 0), at(10, 0, 0, STARTS), at(30, -4, 5, 0.29), at(52, -3, 5, 0.43), at(72, -8, 5, 0.56), at(88, -9, 5, ENDS),
+          at(40, -14, 4, 0.85), at(0, 0, 0, 1)
+        ], timing),
+        flourish.animate(wipe(-100), timing),
+        flourish.firstElementChild.animate(wipe(100), timing)
+      ];
+      flourish.style.visibility = 'visible';
+      window.addEventListener('scroll', () => moves.forEach((a) => a.finish()), { once: true, passive: true });
+      await Promise.all(moves.map((a) => a.finished));
+    }
+
+    async function perform() {
+      const title = byId('opening-title');
+      const word = title.querySelector('.wordmark');
+      const nib = title.querySelector('.nib');
+      const flourish = nib.querySelector('.flourish');
+      const feather = document.querySelector('#boot-view .feather').cloneNode(true);
+      const squiggle = feather.cloneNode(true);
+      feather.querySelector('.quill-squiggle').remove();
+      squiggle.querySelector('.quill-body').remove();
+      flourish.firstElementChild.replaceChildren(squiggle);
+      nib.appendChild(feather);
+
+      const rem = parseFloat(getComputedStyle(root).fontSize);
+      title.style.setProperty('--k', '1');
+      const small = title.getBoundingClientRect().width;
+      title.style.setProperty('--k', Math.min(window.innerWidth * 0.68, 20 * rem) / small);
+      const box = title.getBoundingClientRect();
+      title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
+      title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
+
+      const { writing, hover, onDot } = write(title, word, nib, feather);
+      title.style.opacity = '1';
+      /* A tap goes straight to the end. */
+      byId('opening').addEventListener('pointerdown', () => writing.forEach((a) => a.finish()), { once: true });
+      await Promise.all(writing.map((a) => a.finished));
+      await pageReady();
+      /* The tap that dots the i sets off the rest. */
+      await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
+      word.style.opacity = '1';
+      byId('opening-ink').remove();
+      await Promise.all(land(title, word, nib, feather, onDot).map((a) => a.finished));
+      const real = document.querySelector('.wrap:not([hidden]) .logo-row');
+      if (real && real.querySelector('.feather')) await underline(feather, flourish);
+    }
+
+    function play() {
+      if (played || !Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      played = true;
+      root.classList.add('opening');
+      /* Whatever goes wrong, never leave it covering the page. */
+      const giveUp = new Promise((resolve) => setTimeout(resolve, 8000));
+      done = Promise.race([perform().catch((e) => console.error(e)), giveUp]).then(() => {
+        root.classList.remove('opening');
+        byId('opening').remove();
+      });
+    }
+
+    try {
+      const saved = localStorage.getItem(KEY);
+      /* Nothing saved yet: go by who signed in here last. */
+      const zach = (localStorage.getItem('quill.lastUsername') || '').toLowerCase() === 'zreid';
+      if (saved ? saved === 'on' : zach) { cursive(true); play(); }
+    } catch (e) { /* private browsing */ }
+
+    return {
+      /* Resolves once it's over, or right away if it isn't playing. */
+      get done() { return done; },
+      /* Called when sign-in is known. On a new device that is also the first
+         chance to play it. */
+      allow(yes, opening) {
+        try {
+          localStorage.setItem(KEY, yes ? 'on' : 'off');
+        } catch (e) { /* private browsing */ }
+        cursive(yes);
+        if (yes && opening) play();
+      }
+    };
+  })();
+</script>
 
 <!-- ============ Sign-in page (#/login) ============ -->
 <div class="wrap" id="login-view" hidden>
@@ -1599,6 +1986,7 @@
   </div>
 
   <section aria-label="Quotes">
+    <div class="list-top">
     <div class="list-tools">
       <input id="search" type="search" placeholder="Search quotes" aria-label="Search quotes">
       <div class="filter-wrap">
@@ -1627,12 +2015,12 @@
       <div class="select-bar-actions">
         <button class="chip" type="button" id="select-all">Select all</button>
         <button class="chip" type="button" id="select-add-collection">Add to collection</button>
-        <button class="chip" type="button" id="select-share">Share</button>
+        <button class="chip" type="button" id="select-share" aria-haspopup="dialog">Share</button>
         <button class="chip danger" type="button" id="select-delete">Delete</button>
       </div>
     </div>
     <div id="select-collection-panel" class="share-panel" hidden></div>
-    <div id="select-share-panel" class="share-panel" hidden></div>
+    </div>
     <dialog class="add-dialog glass" id="add-section" aria-labelledby="form-title">
       <h2 id="form-title">Add a quote</h2>
       <form class="add" id="add-form">
@@ -1814,9 +2202,9 @@
         </div>
       </div>
     </div>
-    <p class="form-hint collections-status" id="collections-status" role="status"></p>
+    <p class="form-hint page-status" id="collections-status" role="status"></p>
     <ul class="collections" id="collection-list"></ul>
-    <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one, or join one with a code.</div>
+    <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one.</div>
   </section>
 
   <section id="sent-join-section" hidden>
@@ -1833,27 +2221,11 @@
         </label>
         <div class="cover-picker" id="new-cover"></div>
       </div>
-      <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
+      <p class="form-hint">A collection is shared. Once it’s made, open it and tap Manage to invite people.</p>
       <div class="form-actions">
         <button class="primary" type="submit" id="collection-submit">Create collection</button>
         <button type="button" id="collection-cancel">Cancel</button>
         <p class="form-error" id="collection-error" role="alert"></p>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog class="add-dialog glass" id="collection-join-dialog" aria-labelledby="collection-join-title">
-    <h2 id="collection-join-title">Join a collection</h2>
-    <form class="add" id="join-form">
-      <div class="glass-pane">
-        <label>Join code
-          <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the code you were given">
-        </label>
-      </div>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="join-submit">Join</button>
-        <button type="button" id="join-cancel">Cancel</button>
-        <p class="form-error" id="join-error" role="alert"></p>
       </div>
     </form>
   </dialog>
@@ -1876,6 +2248,7 @@
   <section>
     <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
     <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2></div>
+    <div class="list-top">
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
       <div class="filter-wrap" id="cd-filter-wrap">
@@ -1889,6 +2262,7 @@
           <div class="filter-people" id="cd-filter-people"></div>
         </div>
       </div>
+    </div>
     </div>
     <dialog class="add-dialog glass" id="cd-add-section" aria-labelledby="cd-form-title">
       <h2 id="cd-form-title">Add a quote</h2>
@@ -1937,6 +2311,7 @@
     <button type="button" class="back-btn" id="mg-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back to quotes</button>
     <h2 id="mg-name"></h2>
     <p class="form-hint" id="mg-owner"></p>
+    <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" hidden>Invite people</button>
   </section>
 
   <section id="mg-cover-section" hidden>
@@ -1958,33 +2333,6 @@
     <p class="form-hint add-status" id="mg-members-status" role="status"></p>
   </section>
 
-  <section id="cd-manage-section" hidden>
-    <h2>Add people</h2>
-
-    <div id="cd-invite-wrap" class="people-block">
-      <p class="share-title">From your friends</p>
-      <div class="share-row" id="cd-friend-picker"></div>
-      <p class="form-hint" id="cd-no-friends" hidden>You haven't added any friends yet — add them on the <a href="#/friends">Friends page</a>, or add by username below.</p>
-    </div>
-
-    <form class="add" id="cd-invite-username-form">
-      <label>Add by username
-        <input id="cd-invite-username" autocapitalize="none" spellcheck="false" placeholder="their username">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="cd-invite-username-submit">Add to collection</button>
-        <p class="form-error" id="cd-invite-username-error"></p>
-      </div>
-    </form>
-
-    <div class="people-block code-row" id="cd-code-wrap" hidden>
-      <span class="form-hint">Or share the join code: <strong id="cd-code"></strong></span>
-      <button type="button" class="quiet" id="cd-copy-code">Copy code</button>
-    </div>
-
-    <p class="status" id="cd-invite-status"></p>
-  </section>
-
   <section>
     <div class="backup-actions">
       <button type="button" class="quiet" id="cd-report" hidden>Report collection</button>
@@ -1992,6 +2340,35 @@
       <button type="button" class="quiet danger" id="cd-delete" hidden>Delete for everyone</button>
     </div>
   </section>
+
+  <dialog class="add-dialog glass" id="invite-dialog" aria-labelledby="invite-title">
+    <h2 id="invite-title">Invite people</h2>
+    <form class="add" id="cd-invite-username-form">
+      <div class="glass-pane role-choice" id="cd-role">
+        <p class="share-title" id="cd-role-label">Invite them as</p>
+        <div class="option-group" role="radiogroup" aria-labelledby="cd-role-label">
+          <label><input type="radio" name="cd-role" value="member" checked> <span><strong>Member</strong>: sees the quotes and adds their own</span></label>
+          <label><input type="radio" name="cd-role" value="admin"> <span><strong>Admin</strong>: can also invite people, remove members and remove anyone’s quotes</span></label>
+        </div>
+      </div>
+      <div class="glass-pane">
+        <p class="share-title">From your friends</p>
+        <div class="share-row" id="cd-friend-picker"></div>
+        <p class="form-hint" id="cd-no-friends" hidden>You haven’t added any friends yet. Add them on the <a href="#/friends">Friends page</a>, or invite by username below.</p>
+      </div>
+      <div class="glass-pane">
+        <label>Or by username
+          <input id="cd-invite-username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="their username">
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="cd-invite-username-submit">Invite</button>
+        <button type="button" id="invite-done">Done</button>
+        <p class="form-error" id="cd-invite-username-error" role="alert"></p>
+      </div>
+      <p class="status" id="cd-invite-status" aria-live="polite"></p>
+    </form>
+  </dialog>
 </div>
 
 <div class="wrap" id="friends-view" hidden>
@@ -2008,19 +2385,7 @@
     <div class="whoami"></div>
   </header>
 
-  <section>
-    <h2>Add a friend</h2>
-    <form class="add" id="friend-form">
-      <label>Username
-        <input id="friend-username" required autocapitalize="none" spellcheck="false" placeholder="their username">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="friend-submit">Send request</button>
-        <p class="form-error" id="friend-error"></p>
-      </div>
-      <p class="status" id="friend-status" aria-live="polite"></p>
-    </form>
-  </section>
+  <p class="form-hint page-status" id="friends-status" role="status"></p>
 
   <section id="requests-section" hidden>
     <h2>Friend requests</h2>
@@ -2035,8 +2400,26 @@
   <section>
     <h2>Your friends</h2>
     <ul class="friends" id="friend-list"></ul>
-    <div class="empty" id="friends-empty" hidden>No friends added yet.</div>
+    <div class="empty" id="friends-empty" hidden>No friends added yet. Tap + to send a friend request.</div>
   </section>
+
+  <dialog class="add-dialog glass" id="friend-dialog" aria-labelledby="friend-title">
+    <h2 id="friend-title">Add a friend</h2>
+    <form class="add" id="friend-form">
+      <div class="glass-pane">
+        <label>Username
+          <input id="friend-username" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="their username">
+        </label>
+      </div>
+      <p class="form-hint">They’ll get a request to accept.</p>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="friend-submit">Send request</button>
+        <button type="button" id="friend-cancel">Cancel</button>
+        <p class="form-error" id="friend-error" role="alert"></p>
+      </div>
+      <p class="status" id="friend-status" aria-live="polite"></p>
+    </form>
+  </dialog>
 </div>
 
 <!-- ============ Account & settings (#/account) ============ -->
@@ -2053,6 +2436,18 @@
     <button type="button" class="back-btn" id="account-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
     <h2>Account</h2>
     <div class="panel"><p>Signed in as <strong id="ac-name"></strong></p></div>
+  </section>
+
+  <section>
+    <h2>Light or dark</h2>
+    <div class="panel">
+      <p class="form-hint">Changes Quill’s colors on this device only.</p>
+      <fieldset class="font-choices" id="theme-choices" aria-label="Light or dark">
+        <label><input type="radio" name="theme" value="auto"> <span>Match my device</span></label>
+        <label><input type="radio" name="theme" value="light"> <span>Light</span></label>
+        <label><input type="radio" name="theme" value="dark"> <span>Dark</span></label>
+      </fieldset>
+    </div>
   </section>
 
   <section>
@@ -2173,7 +2568,8 @@
       </details>
       <details>
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>On the back of the card. Swipe the card sideways, or tap the small turn button on it. Do it again to turn it back.</p>
+        <p>On the back of the card. Swipe the card sideways, or drag it with a mouse, and do it again to turn it back. In a collection, you can also tap the quote.</p>
+        <p><button type="button" id="help-lesson">Show me how to swipe</button></p>
       </details>
       <details>
         <summary>How do I edit or delete a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2199,19 +2595,23 @@
       </details>
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Friends tab and type their exact username. They’ll get a request to accept.</p>
+        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept.</p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap the quote, then <strong>Share</strong>, and pick a friend. They’ll find it by tapping the filter button and choosing <strong>Shared with me</strong>.</p>
+        <p>Tap the quote, then <strong>Share</strong>. A window opens where you can pick a friend, send it with another app or copy it. Friends find it by tapping the filter button and choosing <strong>Shared with me</strong>.</p>
       </details>
       <details>
         <summary>How do I start or join a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Collections tab and tap the + button. Choose <strong>Create new</strong>, or <strong>Join with a code</strong> if someone gave you one.</p>
+        <p>Open the Collections tab and tap the + button. Give it a name and a cover. To join someone else’s, ask its owner or an admin to invite you.</p>
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong>. Add a friend, or give someone the join code. People who aren’t your friends yet get an invite to accept.</p>
+        <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept.</p>
+      </details>
+      <details>
+        <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Members see the quotes, add their own, and can remove the ones they added. Admins can also invite people, remove members and remove anyone’s quotes. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2228,8 +2628,8 @@
     <h2>How Quill looks</h2>
     <div class="panel help-list">
       <details>
-        <summary>How do I change the font or background?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Both are in <a href="#/account">Account &amp; settings</a>. You can use your own photo as the background. It stays on your device.</p>
+        <summary>How do I change the font, background or dark mode?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>They’re all in <a href="#/account">Account &amp; settings</a>. Quill matches your device’s light or dark mode unless you pick one. You can use your own photo as the background. It stays on your device.</p>
       </details>
       <details>
         <summary>How do I give each person a color?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2311,6 +2711,17 @@
   </section>
 </div>
 
+<!-- ============ Share one quote, or the selected ones ============ -->
+<dialog class="add-dialog glass" id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title" tabindex="-1" autofocus>Share this quote</h2>
+  <form method="dialog">
+    <p id="share-preview"></p>
+    <div id="share-body"></div>
+    <p class="status" id="share-status" role="status"></p>
+    <div class="form-actions"><button type="submit" id="share-done">Done</button></div>
+  </form>
+</dialog>
+
 <!-- ============ Report or block ============ -->
 <dialog class="add-dialog glass" id="report-dialog" aria-labelledby="report-title">
   <h2 id="report-title">Report</h2>
@@ -2341,6 +2752,17 @@
   </form>
 </dialog>
 
+<!-- ============ How to swipe a quote, the first time Quill is opened ============ -->
+<dialog class="add-dialog glass" id="swipe-lesson" aria-labelledby="lesson-title">
+  <h2 id="lesson-title" tabindex="-1" autofocus>Every quote has a back</h2>
+  <p id="lesson-text" aria-live="polite"></p>
+  <div id="lesson-card">
+    <ul class="quotes" id="lesson-list"></ul>
+    <div id="lesson-finger" aria-hidden="true"></div>
+  </div>
+  <div class="form-actions"><button type="button" id="lesson-done">Skip</button></div>
+</dialog>
+
 <!-- ============ Tabs and the + button, over the bottom of every page ============ -->
 <div id="dock" hidden>
   <nav id="tab-bar" aria-label="Main navigation">
@@ -2350,13 +2772,8 @@
   </nav>
   <button class="primary dock-add" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="cd-add-quote-toggle" type="button" aria-label="Add a quote to this collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
-  <div class="filter-wrap" id="collections-add-wrap" hidden>
-    <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
-    <div class="filter-menu" id="collections-add-menu" hidden>
-      <button type="button" class="filter-option" id="collections-add-create">Create new</button>
-      <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
-    </div>
-  </div>
+  <button class="primary dock-add" id="friend-add-toggle" type="button" aria-label="Add a friend" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+  <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create a collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
 </div>
 
 <script type="module">
@@ -2368,7 +2785,7 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get, serverTimestamp
+    getDatabase, ref, push, set, update, remove, onValue, get
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
@@ -2434,13 +2851,14 @@
   let unsubscribeCollectionQuotes = null;
   const collectionUnsubs = new Map(); /* cid -> [unsub, ...] for meta/members/joinRequests */
   let unsubscribeSentJoinRequests = null;
-  let sentJoinRequests = []; /* my own outgoing "let me join" requests, awaiting an owner */
+  let sentJoinRequests = []; /* my requests to join, from when join codes made them; no new ones */
   let unsubscribeCollectionInvites = null;
   let collectionInvites = []; /* invites sent to me, awaiting my answer */
   let editingId = null;
   let editPlace = null; /* where the list was when an edit began */
   let openId = null;
-  let sharingId = null; /* the open quote, while its Share panel shows */
+  let sharingIds = [];  /* the quotes the Share window is about */
+  let sharingBusy = false; /* while they're on their way to a friend */
   let favOnly = false;
   let ownerFilter = 'mine'; /* 'mine' | 'others' (shared with me) | 'all' */
   let selectMode = false;
@@ -2459,7 +2877,10 @@
     if (name !== 'app') closeAddSection();
     if (name !== 'collection') closeCollectionAddSection();
     if (name !== 'collection') closeCollectionFilterMenu();
-    if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
+    if (name !== 'collections') { closeCollectionsSortMenu(); closeCollectionDialog(); }
+    if (name !== 'friends') $('friend-dialog').close();
+    if (name !== 'manage') $('invite-dialog').close();
+    if (name !== 'app') $('share-dialog').close();
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -2476,8 +2897,11 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
+    if (name !== currentPage) $('swipe-lesson').close();
     currentPage = name;
     fitHeader();
+    extendLists();
+    if (name === 'app') offerSwipeLesson();
   }
 
   /* The list is hidden while the edit page shows, which loses its scroll
@@ -2548,7 +2972,8 @@
     $('dock').hidden = ['boot', 'login', 'edit'].includes(name);
     $('add-quote-toggle').hidden = name !== 'app';
     $('cd-add-quote-toggle').hidden = name !== 'collection';
-    $('collections-add-wrap').hidden = name !== 'collections';
+    $('collections-add-toggle').hidden = name !== 'collections';
+    $('friend-add-toggle').hidden = name !== 'friends';
     const tab = PAGE_TAB[name];
     document.querySelectorAll('.tab').forEach((b) => {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
@@ -2577,8 +3002,22 @@
     const shrink = Math.min(1, Math.max(0, window.scrollY / 40)).toFixed(3);
     const root = document.documentElement.style;
     if (root.getPropertyValue('--shrink') !== shrink) root.setProperty('--shrink', shrink);
+    /* An unseen blur still costs the phone work on every frame. */
+    document.documentElement.classList.toggle('at-top', shrink === '0.000');
+    const page = document.querySelector('.wrap:not([hidden])');
+    const header = page.querySelector('header');
+    const row = page.querySelector('.list-top');
+    const height = header.offsetHeight + 'px';
+    if (root.getPropertyValue('--header-height') !== height) root.setProperty('--header-height', height);
+    const isStuck = row && window.scrollY > 0 && row.getBoundingClientRect().top - parseFloat(getComputedStyle(row).top) < 1;
+    const stuck = isStuck ? row.offsetHeight + 12 + 'px' : '0px';
+    if (root.getPropertyValue('--stuck') !== stuck) root.setProperty('--stuck', stuck);
   }
   window.addEventListener('scroll', fitHeader, { passive: true });
+  window.addEventListener('resize', fitHeader);
+  /* The selection buttons open and close inside the search row's block. */
+  const rowWatcher = new ResizeObserver(fitHeader);
+  document.querySelectorAll('.list-top').forEach((row) => rowWatcher.observe(row));
 
   /* ---- Collections (shared) ----
      users/$uid/collections is an index: cid -> true for shared collections,
@@ -2604,6 +3043,7 @@
       if (!wanted.has(cid)) {
         collectionUnsubs.get(cid).forEach((fn) => fn());
         collectionUnsubs.delete(cid);
+        stopWatchingInvites(cid);
         collections = collections.filter((c) => c.id !== cid);
       }
     }
@@ -2622,15 +3062,12 @@
       const onJoinReqs = onValue(ref(db, 'collections/' + cid + '/joinRequests'), (s) => {
         upsertCollection(cid, { joinRequests: s.val() || {} });
       }, () => upsertCollection(cid, { joinRequests: {} }));
-      const onInvites = onValue(ref(db, 'collections/' + cid + '/invites'), (s) => {
-        upsertCollection(cid, { invites: s.val() || {} });
-      }, () => upsertCollection(cid, { invites: {} }));
       /* Quotes are watched for every collection, not just the open one, so the
          main list can mark which quotes already live in a collection. */
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
       }, () => upsertCollection(cid, { quotes: {} }));
-      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onInvites, onQuotes]);
+      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes]);
     });
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) {
@@ -2650,18 +3087,37 @@
       c.name = (patch.meta && patch.meta.name) || c.name || 'Untitled';
       c.ownerUid = patch.meta && patch.meta.ownerUid;
       c.ownerName = patch.meta && patch.meta.ownerName;
-      c.code = patch.meta && patch.meta.code;
     }
     if ('members' in patch) c.members = patch.members || {};
     if ('joinRequests' in patch) c.joinRequests = patch.joinRequests || {};
     if ('invites' in patch) c.invites = patch.invites || {};
     if ('quotes' in patch) c.quotes = patch.quotes || {};
     c.memberCount = Object.keys(c.members || {}).length;
+    if ('meta' in patch || 'members' in patch) watchInvites(c);
     collections.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     refreshCollectionViews();
     updateRequestBadges();
     /* The main list shows which collections a quote is already in. */
     if ('quotes' in patch) renderList();
+  }
+
+  /* Only the owner and admins can read who is invited, and that changes while
+     the app is open when someone is made an admin or a member. */
+  const inviteWatchers = new Map(); /* cid -> unsub */
+  function stopWatchingInvites(cid) {
+    if (inviteWatchers.has(cid)) inviteWatchers.get(cid)();
+    inviteWatchers.delete(cid);
+  }
+  function watchInvites(c) {
+    if (!canManage(c)) {
+      stopWatchingInvites(c.id);
+      c.invites = {};
+    } else if (!inviteWatchers.has(c.id)) {
+      inviteWatchers.set(c.id, () => {}); /* the first answer can come at once */
+      inviteWatchers.set(c.id, onValue(ref(db, 'collections/' + c.id + '/invites'), (s) => {
+        upsertCollection(c.id, { invites: s.val() || {} });
+      }, () => {}));
+    }
   }
 
   function refreshCollectionViews() {
@@ -2683,59 +3139,17 @@
 
   function joinRequestCount(c) { return isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0; }
 
-  function makeJoinCode() {
-    /* No 0/O/1/I — these get read aloud and typed by hand. */
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % alphabet.length]).join('');
+  /* Everyone in a collection is its owner, an admin or a member. The owner is
+     named in meta; admins have role: 'admin' in members, and nothing there
+     means member. database.rules.json is what enforces all of this. */
+  function roleOf(c, uid) {
+    if (c.ownerUid === uid) return 'owner';
+    return ((c.members || {})[uid] || {}).role === 'admin' ? 'admin' : 'member';
   }
-
-  /* Looks up a join code. The database only answers for the code in my
-     joinAttempts entry, and its rules allow MAX_CODE_TRIES changes to that a
-     day, so nobody can run through codes until one works. Making a new code
-     uses a try too, or taken codes could be found that way instead. */
-  const MAX_CODE_TRIES = 30;
-  const TOO_MANY_CODES = 'too-many-codes';
-  const NO_NEW_CODES = 'This needs a new join code, and you’ve used all your code tries for today. Try again tomorrow.';
-  async function lookUpCode(code) {
-    const mine = ref(db, 'joinAttempts/' + me.uid);
-    const fresh = { code, n: 1, start: serverTimestamp() };
-    try {
-      const last = (await get(mine)).val();
-      if (!last) await set(mine, fresh);
-      else if (last.code !== code) {
-        if (last.n < MAX_CODE_TRIES) await set(mine, { code, n: last.n + 1, start: last.start });
-        else await set(mine, fresh); /* refused until a day after the first */
-      }
-    } catch (e) {
-      /* Out of tries, or the published rules have no limit yet. The lookup
-         itself tells which: only the first refuses it. */
-      if (!isDenied(e)) throw e;
-    }
-    try {
-      return (await get(ref(db, 'collectionCodes/' + code))).val();
-    } catch (e) {
-      if (!isDenied(e)) throw e;
-      const err = new Error('You’ve used all your join code tries for today. Try again tomorrow, or ask the owner to add you.');
-      err.code = TOO_MANY_CODES;
-      throw err;
-    }
-  }
-
-  /* Looks each code up first: the rules stop me taking someone else's code,
-     but would let me overwrite one from another collection of mine. */
-  async function unusedJoinCode() {
-    for (let i = 0; i < 5; i++) {
-      const code = makeJoinCode();
-      if (!(await lookUpCode(code))) return code;
-    }
-    throw new Error('no free join code');
-  }
-
-  /* Codes are stored in capitals; accept any case, and ignore spaces, dashes
-     or anything else that comes along when a code is typed or pasted. */
-  function normalizeJoinCode(raw) {
-    return (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  }
+  function canManage(c) { return !!me && roleOf(c, me.uid) !== 'member'; }
+  /* How a role is saved: null leaves it out. */
+  const savedRole = (role) => (role === 'admin' ? 'admin' : null);
+  const asRole = (role) => (role === 'admin' ? 'an admin' : 'a member');
 
   function setActiveCollection(id) {
     activeCollectionId = id;
@@ -3036,7 +3450,7 @@
   async function respondToCollectionInvite(inv, accept) {
     if (accept) {
       await set(ref(db, 'collections/' + inv.cid + '/members/' + me.uid), {
-        name: me.name, joined: new Date().toISOString(), code: ''
+        name: me.name, joined: new Date().toISOString(), role: savedRole(inv.role)
       });
       await set(ref(db, 'users/' + me.uid + '/collections/' + inv.cid), true);
     }
@@ -3061,7 +3475,7 @@
 
       const from = document.createElement('span');
       from.className = 'col-count';
-      from.textContent = 'from ' + inv.ownerName;
+      from.textContent = 'from ' + inv.ownerName + (inv.role === 'admin' ? ', as an admin' : '');
       li.appendChild(from);
       if (inv.ownerUid) {
         li.appendChild(reportButton({
@@ -3116,70 +3530,48 @@
   }
 
   function openManage() {
-    $('cd-invite-username-form').reset();
     manageCover.clear();
-    ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status', 'mg-cover-status'].forEach((id) => { $(id).textContent = ''; });
+    ['mg-members-status', 'mg-cover-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
   }
 
-  /* Create a shared collection: claim the code, write meta, add self as member,
-     then index it. Order matters — the members rule reads meta.ownerUid. */
+  $('mg-invite').addEventListener('click', () => {
+    $('cd-invite-username-form').reset(); /* back to inviting members */
+    ['cd-invite-username-error', 'cd-invite-status'].forEach((id) => { $(id).textContent = ''; });
+    $('invite-dialog').showModal();
+  });
+  $('invite-done').addEventListener('click', () => $('invite-dialog').close());
+
+  /* Create a shared collection: write meta, add self as member, then index it.
+     Order matters — the members rule reads meta.ownerUid. */
   async function createCollection(name, cover = null) {
     const cid = push(ref(db, 'collections')).key;
-    const code = await unusedJoinCode();
-    await set(ref(db, 'collectionCodes/' + code), { cid, name });
     await set(ref(db, 'collections/' + cid + '/meta'), {
-      name, ownerUid: me.uid, ownerName: me.name, code, created: new Date().toISOString(), cover
+      name, ownerUid: me.uid, ownerName: me.name, created: new Date().toISOString(), cover
     });
     await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
-      name: me.name, joined: new Date().toISOString(), code
+      name: me.name, joined: new Date().toISOString()
     });
     await set(ref(db, 'users/' + me.uid + '/collections/' + cid), true);
     return cid;
   }
 
-  /* The + on the Collections page offers two choices, each its own pop-up. */
-  function closeCollectionsAddMenu() {
-    $('collections-add-menu').hidden = true;
-    $('collections-add-toggle').setAttribute('aria-expanded', 'false');
-  }
-
-  function closeCollectionDialogs() {
-    ['collection-create-dialog', 'collection-join-dialog'].forEach((id) => {
-      if ($(id).open) $(id).close();
-    });
-  }
-
-  function openCollectionDialog(dialogId, formId, errorId) {
-    closeCollectionsAddMenu();
-    $(formId).reset();
-    $(errorId).textContent = '';
-    if (!$(dialogId).open) $(dialogId).showModal();
+  function closeCollectionDialog() {
+    if ($('collection-create-dialog').open) $('collection-create-dialog').close();
   }
 
   $('collections-add-toggle').addEventListener('click', () => {
-    const willOpen = $('collections-add-menu').hidden;
-    $('collections-add-menu').hidden = !willOpen;
-    $('collections-add-toggle').setAttribute('aria-expanded', String(willOpen));
-  });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#collections-add-wrap')) closeCollectionsAddMenu();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeCollectionsAddMenu();
-  });
-  $('collections-add-create').addEventListener('click', () => {
     /* Starts on whichever colour is used least so far. */
     const used = collections.map((c) => coverOf(c).colour);
     const times = (colour) => used.filter((x) => x === colour).length;
     const colour = Object.keys(COVER_COLOURS).reduce((a, b) => (times(b) < times(a) ? b : a));
     newCover.show({ colour, emoji: '' }, '');
     newCover.clear();
-    openCollectionDialog('collection-create-dialog', 'collection-form', 'collection-error');
+    $('collection-form').reset();
+    $('collection-error').textContent = '';
+    $('collection-create-dialog').showModal();
   });
-  $('collections-add-join').addEventListener('click', () => openCollectionDialog('collection-join-dialog', 'join-form', 'join-error'));
-  $('collection-cancel').addEventListener('click', closeCollectionDialogs);
-  $('join-cancel').addEventListener('click', closeCollectionDialogs);
+  $('collection-cancel').addEventListener('click', closeCollectionDialog);
 
   $('collection-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3195,82 +3587,20 @@
     $('collection-submit').disabled = true;
     try {
       await createCollection(name, newCover.get());
-      closeCollectionDialogs();
-      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to add people or get its join code.', 6000);
+      closeCollectionDialog();
+      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to invite people.', 6000);
     } catch (e2) {
-      err.textContent = e2.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
+      err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('collection-submit').disabled = false;
     }
   });
 
-  /* Returns false if the rules refuse it. Membership goes first and on its own:
-     the index entry makes the app open the collection, which only members can. */
-  async function joinWithCode(cid, code) {
-    try {
-      await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
-        name: me.name, joined: new Date().toISOString(), code
-      });
-    } catch (e) {
-      if (/permission.denied/i.test((e.code || '') + ' ' + (e.message || ''))) return false;
-      throw e;
-    }
-    /* Also settles any request or invite left from before. */
-    await update(ref(db), {
-      ['users/' + me.uid + '/collections/' + cid]: true,
-      ['collections/' + cid + '/joinRequests/' + me.uid]: null,
-      ['users/' + me.uid + '/sentJoinRequests/' + cid]: null,
-      ['collections/' + cid + '/invites/' + me.uid]: null,
-      ['users/' + me.uid + '/collectionInvites/' + cid]: null
-    });
-    return true;
-  }
+  const chosenRole = () => document.querySelector('#cd-role input:checked').value;
 
-  /* Join by code: look up the code, then add ourselves. The database rules
-     check that the code we send really is this collection's. */
-  $('join-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const err = $('join-error');
-    err.textContent = '';
-    const code = normalizeJoinCode($('join-code').value);
-    if (!code) { err.textContent = 'Enter a join code.'; return; }
-    $('join-submit').disabled = true;
-    try {
-      /* Collections made before join requests existed stored just the id here. */
-      const val = await lookUpCode(code);
-      const info = typeof val === 'string' ? { cid: val } : val;
-      if (!info || !info.cid) { err.textContent = 'No collection has that code.'; return; }
-      const cid = info.cid;
-      const name = info.name || 'this collection';
-      if (collections.some((c) => c.id === cid)) {
-        err.textContent = 'You’re already in that collection.';
-        return;
-      }
-      if (await joinWithCode(cid, code)) {
-        closeCollectionDialogs();
-        openCollection(cid);
-        return;
-      }
-      /* The published rules don't allow joining by code yet: ask the owner. */
-      if (sentJoinRequests.some((r) => r.cid === cid)) {
-        err.textContent = 'You already asked to join “' + name + '” — waiting on the owner.';
-        return;
-      }
-      const now = new Date().toISOString();
-      await set(ref(db, 'collections/' + cid + '/joinRequests/' + me.uid), { name: me.name, sentAt: now });
-      await set(ref(db, 'users/' + me.uid + '/sentJoinRequests/' + cid), { name, sentAt: now });
-      closeCollectionDialogs();
-      alert('Request sent — you’ll see “' + name + '” once the owner accepts.');
-    } catch (e2) {
-      err.textContent = e2.code === TOO_MANY_CODES ? e2.message : 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
-    } finally {
-      $('join-submit').disabled = false;
-    }
-  });
-
-  /* The owner adds people straight in — there's nothing for them to accept.
+  /* The owner and admins add friends straight in, with nothing to accept.
      Any older invite or join request between the two is settled by it. */
-  async function addToCollection(c, person, statusEl) {
+  async function addToCollection(c, person, statusEl, role) {
     if (c.members && c.members[person.uid]) {
       statusEl.textContent = person.name + ' is already in this collection.';
       return;
@@ -3278,7 +3608,7 @@
     /* Friends go straight in. Anyone else gets an invite to accept, so a
        stranger can't put people in a collection they never agreed to. */
     if (!friends.some((f) => f.uid === person.uid) && !(c.joinRequests && c.joinRequests[person.uid])) {
-      await inviteToCollection(c, person, statusEl);
+      await inviteToCollection(c, person, statusEl, role);
       return;
     }
     statusEl.textContent = 'Adding ' + person.name + '…';
@@ -3287,7 +3617,7 @@
     const base = 'collections/' + c.id + '/';
     const theirs = 'users/' + person.uid + '/';
     const changes = {
-      [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), code: c.code || '' },
+      [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), role: savedRole(role) },
       [theirs + 'collections/' + c.id]: 'new'
     };
     if (c.invites && c.invites[person.uid]) {
@@ -3300,22 +3630,22 @@
     }
     try {
       await update(ref(db), changes);
-      statusEl.textContent = '✓ Added ' + person.name + '.';
+      statusEl.textContent = '✓ Added ' + person.name + ' as ' + asRole(role) + '.';
     } catch (e) {
       /* Refused when only I have them as a friend; see confirmFriend(). */
-      if (isDenied(e)) { await inviteToCollection(c, person, statusEl); return; }
+      if (isDenied(e)) { await inviteToCollection(c, person, statusEl, role); return; }
       statusEl.textContent = 'Couldn’t add ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
   }
 
-  async function inviteToCollection(c, person, statusEl) {
+  async function inviteToCollection(c, person, statusEl, role) {
     try {
       const sentAt = new Date().toISOString();
       await update(ref(db), {
-        ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, sentAt },
-        ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, sentAt }
+        ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, role: savedRole(role), sentAt },
+        ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, role: savedRole(role), sentAt }
       });
-      statusEl.textContent = '✓ Invited ' + person.name + '. They’ll be in once they accept.';
+      statusEl.textContent = '✓ Invited ' + person.name + ' as ' + asRole(role) + '. They’ll be in once they accept.';
     } catch (e) {
       statusEl.textContent = 'Couldn’t invite ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
@@ -3336,7 +3666,7 @@
         b.title = f.name + ' is already in this collection';
       } else {
         b.textContent = f.name;
-        b.addEventListener('click', () => addToCollection(c, f, $('cd-invite-status')));
+        b.addEventListener('click', () => addToCollection(c, f, $('cd-invite-status'), chosenRole()));
       }
       wrap.appendChild(b);
     });
@@ -3345,7 +3675,7 @@
   async function respondToJoinRequest(c, r, accept) {
     if (accept) {
       await set(ref(db, 'collections/' + c.id + '/members/' + r.uid), {
-        name: r.name, joined: new Date().toISOString(), code: c.code || ''
+        name: r.name, joined: new Date().toISOString()
       });
       await set(ref(db, 'users/' + r.uid + '/collections/' + c.id), 'new');
     }
@@ -3434,34 +3764,52 @@
     return li;
   }
 
-  function removeButton(label, onClick) {
+  function personButton(label, onClick, danger) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'quiet danger';
+    b.className = danger ? 'quiet danger' : 'quiet';
     b.textContent = label;
     b.addEventListener('click', () => onClick(b));
     return b;
   }
 
+  /* An invite left behind would let them back in, or back to admin. */
+  function clearInvite(c, uid) {
+    return c.invites && c.invites[uid] ? {
+      ['users/' + uid + '/collectionInvites/' + c.id]: null,
+      ['collections/' + c.id + '/invites/' + uid]: null
+    } : {};
+  }
+
   async function removeMember(c, uid, name, btn) {
-    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay. The join code will change, so the old one stops working for everyone.')) return;
+    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay.')) return;
     btn.disabled = true;
     try {
-      /* Together, so their app never lists a collection it can't open, and the
-         code they know stops working the moment they're out. */
-      const code = await unusedJoinCode();
-      const changes = {
+      /* Together, so their app never lists a collection it can't open. */
+      await update(ref(db), {
         ['users/' + uid + '/collections/' + c.id]: null,
         ['collections/' + c.id + '/members/' + uid]: null,
-        ['collections/' + c.id + '/meta/code']: code,
-        ['collectionCodes/' + code]: { cid: c.id, name: c.name }
-      };
-      if (c.code) changes['collectionCodes/' + c.code] = null;
-      await update(ref(db), changes);
-      flashStatus('mg-members-status', 'Removed ' + name + '. The new join code is ' + code + '.', 8000);
+        ...clearInvite(c, uid)
+      });
+      flashStatus('mg-members-status', 'Removed ' + name + '.', 6000);
     } catch (e) {
       btn.disabled = false;
-      alert(e.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+      alert('Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+    }
+  }
+
+  async function changeRole(c, uid, name, role, btn) {
+    if (role === 'admin' && !confirm('Make ' + name + ' an admin of “' + c.name + '”? They’ll be able to invite people, remove members and remove anyone’s quotes.')) return;
+    btn.disabled = true;
+    try {
+      await update(ref(db), {
+        ['collections/' + c.id + '/members/' + uid + '/role']: savedRole(role),
+        ...clearInvite(c, uid)
+      });
+      flashStatus('mg-members-status', name + ' is now ' + asRole(role) + '.', 6000);
+    } catch (e) {
+      btn.disabled = false;
+      alert('Couldn’t change that (' + (e.code || e.message || 'error') + ').');
     }
   }
 
@@ -3478,39 +3826,51 @@
     }
   }
 
-  /* The manage page: who's in the collection, and for its owner the controls
-     to add, invite and remove people. Everyone else can leave or report it. */
+  /* The manage page: who's in the collection and what they are. The owner and
+     admins can invite and remove people, and the owner can change roles.
+     Everyone but the owner can leave or report it. */
   function renderCollectionManage(c) {
     const owner = isOwner(c);
+    const manage = canManage(c);
+    const ownerName = c.ownerName || 'the owner';
     $('mg-name').textContent = 'Manage ' + c.name;
-    $('mg-owner').textContent = owner ? '' : 'Only ' + (c.ownerName || 'the owner') + ' can add or remove people.';
+    $('mg-owner').textContent = owner ? ''
+      : manage ? 'You’re an admin. You can invite people, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
+      : 'You’re a member. Only ' + ownerName + ' and admins can invite or remove people.';
 
     $('mg-cover-section').hidden = !owner;
     if (owner) manageCover.show(coverOf(c), c.name);
 
     const list = $('mg-members');
     list.textContent = '';
-    Object.keys(c.members || {}).forEach((uid) => {
-      const name = (c.members[uid] || {}).name || 'Someone';
-      const li = personLine(name, uid === me.uid ? 'you' : '');
-      if (uid !== me.uid) {
-        if (owner) li.appendChild(removeButton('Remove', (b) => removeMember(c, uid, name, b)));
-      }
-      list.appendChild(li);
-    });
-    if (owner) {
+    const order = ['owner', 'admin', 'member'];
+    Object.keys(c.members || {})
+      .map((uid) => ({ uid, name: (c.members[uid] || {}).name || 'Someone', role: roleOf(c, uid) }))
+      .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.name.localeCompare(b.name))
+      .forEach(({ uid, name, role }) => {
+        const li = personLine(name, (uid === me.uid ? 'you, ' : '') + role);
+        if (owner && role !== 'owner') {
+          const other = role === 'admin' ? 'member' : 'admin';
+          li.appendChild(personButton('Make ' + other, (b) => changeRole(c, uid, name, other, b)));
+        }
+        if (uid !== me.uid && (owner || (manage && role === 'member'))) {
+          li.appendChild(personButton('Remove', (b) => removeMember(c, uid, name, b), true));
+        }
+        list.appendChild(li);
+      });
+    if (manage) {
       Object.keys(c.invites || {}).filter((uid) => !(c.members && c.members[uid])).forEach((uid) => {
-        const li = personLine((c.invites[uid] || {}).name || 'Someone', 'invited');
-        li.appendChild(removeButton('Cancel invite', (b) => cancelInvite(c, uid, b)));
+        const invite = c.invites[uid] || {};
+        const li = personLine(invite.name || 'Someone', 'invited as ' + asRole(invite.role));
+        li.appendChild(personButton('Cancel invite', (b) => cancelInvite(c, uid, b), true));
         list.appendChild(li);
       });
     }
 
-    $('cd-manage-section').hidden = !owner;
-    if (owner) renderFriendPicker(c);
+    $('mg-invite').hidden = !manage;
+    if (manage) renderFriendPicker(c);
+    else $('invite-dialog').close();
     renderJoinRequests(c);
-    $('cd-code-wrap').hidden = !c.code;
-    if (c.code) $('cd-code').textContent = c.code;
     $('cd-delete').hidden = !owner;
     $('cd-leave').hidden = owner;
     $('cd-report').hidden = owner;
@@ -3587,7 +3947,6 @@
     const shown = matching.filter((q) => !hiddenByFlag(q));
 
     const list = $('cd-list');
-    list.textContent = '';
     const empty = $('cd-empty');
     empty.hidden = shown.length > 0;
     if (collectionQuotes.length === 0) {
@@ -3601,7 +3960,7 @@
         ? 'Nothing matches “' + $('cd-search').value.trim() + '”' + (adder ? ' in quotes added by ' + adder : '') + '.'
         : 'No quotes added by ' + adder + ' yet.';
     }
-    shown.forEach((q) => {
+    fillList(list, [c.id, query, collectionAdder, hideFlagged].join('|'), shown, (q) => {
       const li = document.createElement('li');
       li.dataset.id = q.id;
       li.dataset.list = 'cd-list';
@@ -3631,8 +3990,8 @@
           text: q.text, path: 'collections/' + c.id + '/quotes/' + q.id
         }));
       }
-      /* Anyone can add; only the person who added it, or the owner, can remove. */
-      if (q.addedByUid === me.uid || isOwner(c)) {
+      /* Anyone can add; only the person who added it, the owner or an admin can remove. */
+      if (q.addedByUid === me.uid || canManage(c)) {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'quiet danger';
@@ -3650,11 +4009,10 @@
       front.appendChild(meta);
       addSides(li, q, front);
       li.addEventListener('click', (e) => {
-        if (flipped.has(q.id) && !e.target.closest('button')) turnOver(list, q.id);
+        if (!e.target.closest('button')) turnOver(list, q.id);
       });
-      list.appendChild(li);
+      return li;
     });
-    playMotions(list);
     $('cd-count').textContent = collectionQuotes.length === 1 ? '1 quote' : collectionQuotes.length + ' quotes';
   }
 
@@ -3683,12 +4041,13 @@
     const input = normalizeUsername($('cd-invite-username').value);
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
+    const role = chosenRole(); /* as it was when they tapped Invite */
     $('cd-invite-username-submit').disabled = true;
     try {
       const match = await findPerson(input);
       if (!match) { err.textContent = 'No account found with that username.'; return; }
-      await addToCollection(c, match, $('cd-invite-status'));
-      $('cd-invite-username-form').reset();
+      await addToCollection(c, match, $('cd-invite-status'), role);
+      $('cd-invite-username').value = '';
     } catch (e2) {
       err.textContent = 'Couldn’t look up that username — check your connection and try again.';
     } finally {
@@ -3722,16 +4081,6 @@
     } finally {
       $('cd-submit').disabled = false;
     }
-  });
-
-  $('cd-copy-code').addEventListener('click', () => {
-    const c = collections.find((x) => x.id === activeCollectionId);
-    if (!c || !c.code) return;
-    copyToClipboard(c.code, () => {
-      $('cd-invite-status').textContent = 'Code copied — anyone with it can join.';
-    }, () => {
-      $('cd-invite-status').textContent = 'Join code: ' + c.code;
-    });
   });
 
   $('cd-back').addEventListener('click', () => {
@@ -3835,7 +4184,9 @@
       await remove(ref(db, 'users/' + uid + '/collectionInvites/' + c.id));
       await remove(ref(db, 'collections/' + c.id + '/invites/' + uid));
     }
-    if (c.code) await remove(ref(db, 'collectionCodes/' + c.code));
+    /* Collections made while there were join codes still have one. */
+    const oldCode = c.meta && c.meta.code;
+    if (oldCode) await remove(ref(db, 'collectionCodes/' + oldCode));
     await remove(ref(db, 'collections/' + c.id + '/meta'));
   }
 
@@ -3856,6 +4207,12 @@
   function isAdmin() {
     return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
+
+  /* The cursive title, and the quill that writes it when Quill is opened
+     (window.quillOpening).
+     Zach is trying it out first; to give it to everyone, make this return true
+     and drop the zreid check in the script beside #opening. */
+  function opensWithAnimation() { return isAdmin(); }
 
   /* Friends added before August 24, 2026 were saved on one side only, and the
      database now lets someone send quotes only to people who have them as a
@@ -4014,6 +4371,18 @@
      button looks broken. */
   const SLOW_MS = 6000;
 
+  $('friend-add-toggle').addEventListener('click', () => {
+    $('friend-form').reset();
+    $('friend-error').textContent = '';
+    if (!$('friend-submit').disabled) $('friend-status').textContent = '';
+    $('friend-dialog').showModal();
+  });
+  $('friend-cancel').addEventListener('click', () => $('friend-dialog').close());
+  /* Closing the window while the username is still being looked up calls the
+     request off, even if the window has been opened again since. */
+  let friendTry = 0;
+  $('friend-dialog').addEventListener('close', () => { friendTry += 1; });
+
   $('friend-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('friend-error');
@@ -4024,6 +4393,7 @@
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
     let match;
+    const thisTry = friendTry;
     $('friend-submit').disabled = true;
     status.textContent = 'Looking for ' + input + '…';
     const slow = setTimeout(() => {
@@ -4032,18 +4402,19 @@
     try {
       match = await findPerson(input);
     } catch (e2) {
-      err.textContent = 'Couldn’t look up that username — check your connection and try again.';
+      if (thisTry === friendTry) err.textContent = 'Couldn’t look up that username — check your connection and try again.';
       return;
     } finally {
       clearTimeout(slow);
       status.textContent = '';
       $('friend-submit').disabled = false;
     }
+    if (thisTry !== friendTry) return;
     if (!match) { err.textContent = 'No account found with that username.'; return; }
     if (friends.some((f) => f.uid === match.uid)) { err.textContent = 'You’re already friends with ' + match.name + '.'; return; }
     if (blocks[match.uid]) { err.textContent = 'You’ve blocked ' + match.name + '. Unblock them in Account & settings first.'; return; }
     if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request.'; return; }
-    if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request — check below.'; return; }
+    if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request. Close this to accept it.'; return; }
     $('friend-submit').disabled = true;
     status.textContent = 'Sending…';
     const slowSend = setTimeout(() => {
@@ -4051,11 +4422,14 @@
     }, SLOW_MS);
     try {
       await sendFriendRequest(match);
-      $('friend-form').reset();
-      status.textContent = 'Request sent to ' + match.name + '. They need to accept it on their Friends page.';
+      status.textContent = '';
+      if (thisTry === friendTry) $('friend-dialog').close();
+      flashStatus('friends-status', 'Request sent to ' + match.name + '. They need to accept it on their Friends page.', 6000);
     } catch (e2) {
       status.textContent = '';
-      err.textContent = 'Couldn’t send a request (' + (e2.code || e2.message || 'error') + ').';
+      const problem = 'Couldn’t send a request (' + (e2.code || e2.message || 'error') + ').';
+      if (thisTry === friendTry) err.textContent = problem;
+      else flashStatus('friends-status', problem, 6000);
     } finally {
       clearTimeout(slowSend);
       $('friend-submit').disabled = false;
@@ -4158,12 +4532,15 @@
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      window.quillOpening.allow(false);
+      $('swipe-lesson').close();
       tabScroll = {};
       allQuotes = [];
       quotes = [];
       quotesLoaded = false;
       collectionUnsubs.forEach((fns) => fns.forEach((fn) => fn()));
       collectionUnsubs.clear();
+      Array.from(inviteWatchers.keys()).forEach(stopWatchingInvites);
       setActiveCollection(null);
       collections = [];
       populateCollectionPicker();
@@ -4185,6 +4562,7 @@
     }
 
     me = { uid: user.uid, name: user.displayName || usernameOf(user) };
+    window.quillOpening.allow(opensWithAnimation(), currentPage === 'boot');
     setAccountName(me.name);
     rememberUsername(usernameOf(user));
     if (hasRecoveryEmail(user)) rememberLoginEmail(usernameOf(user), user.email);
@@ -4257,6 +4635,7 @@
           cid, name: (val[cid] || {}).name || 'a collection',
           ownerName: (val[cid] || {}).ownerName || 'someone',
           ownerUid: (val[cid] || {}).ownerUid || '',
+          role: (val[cid] || {}).role || '',
           sentAt: (val[cid] || {}).sentAt || ''
         }))
         .filter((r) => r && typeof r.name === 'string' && r.name && !blocks[r.ownerUid]);
@@ -4904,18 +5283,25 @@
     return (text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
+  const collectionIndexes = new WeakMap(); /* made once each time a collection's quotes change */
+
   /* Copies made from the main list carry a sourceId, but quotes typed straight
      into a collection (or copied before sourceId existed) don't — so fall back
      to matching the wording itself. */
   function collectionHasQuote(c, q) {
-    const key = quoteKey(q.text);
     const cqs = c.quotes || {};
-    return Object.keys(cqs).some((qid) => {
-      const cq = cqs[qid];
-      if (!cq) return false;
-      if (cq.sourceId && cq.sourceId === q.id) return true;
-      return !!key && quoteKey(cq.text) === key;
-    });
+    let index = collectionIndexes.get(cqs);
+    if (!index) {
+      index = { ids: new Set(), keys: new Set() };
+      Object.values(cqs).forEach((cq) => {
+        if (!cq) return;
+        if (cq.sourceId) index.ids.add(cq.sourceId);
+        index.keys.add(quoteKey(cq.text));
+      });
+      collectionIndexes.set(cqs, index);
+    }
+    const key = quoteKey(q.text);
+    return index.ids.has(q.id) || (!!key && index.keys.has(key));
   }
 
   function collectionsContaining(q) {
@@ -5061,6 +5447,46 @@
     });
   }
 
+  /* ---- Long lists ----
+     Only the cards near the screen are made, and more are added while
+     scrolling. Hundreds of cards at once made every tap and swipe slow. */
+  const PAGE = 30;
+  const longLists = {};   /* list id -> {view, count, quotes, makeCard} */
+
+  /* view names what's being shown. While it stays the same, a redrawn list
+     keeps its length, so nobody loses their place. */
+  function fillList(list, view, quotes, makeCard) {
+    const old = longLists[list.id];
+    const count = old && old.view === view ? old.count : PAGE;
+    longLists[list.id] = { view, count, quotes, makeCard };
+    list.textContent = '';
+    list.append(...quotes.slice(0, count).map(makeCard));
+    playMotions(list);
+    resumeTurn(list);
+    extendList(list);
+    if (old && old.view !== view) showListStart(list);
+  }
+
+  /* A new search or filter made from down the list starts at its first match. */
+  function showListStart(list) {
+    if (!list.offsetParent) return;
+    const row = list.closest('section').querySelector('.list-top').getBoundingClientRect();
+    const hidden = row.bottom + 16 - list.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy(0, -hidden);
+  }
+
+  function extendList(list) {
+    const long = longLists[list.id];
+    if (!long || !list.offsetParent) return;
+    while (long.count < long.quotes.length && list.getBoundingClientRect().bottom < window.innerHeight + 2000) {
+      list.append(...long.quotes.slice(long.count, long.count + PAGE).map(long.makeCard));
+      long.count += PAGE;
+    }
+  }
+  const extendLists = () => ['list', 'cd-list'].forEach((id) => extendList($(id)));
+  window.addEventListener('scroll', extendLists, { passive: true });
+  window.addEventListener('resize', extendLists);
+
   /* Opens one quote and closes any other, both gently. */
   function openQuote(id) {
     [openId, id].forEach((x) => {
@@ -5068,7 +5494,6 @@
       if (li) motions.set(x, { from: li.offsetHeight, isNew: false, began: performance.now() });
     });
     openId = id;
-    sharingId = null;
     renderList();
   }
 
@@ -5095,59 +5520,123 @@
 
   /* ---- Turning a quote over ----
      The back has the context and the date. Swiping either way turns the card
-     with the finger; its turn button does the same for anyone who can't or
-     doesn't swipe. turn goes from 0 to 180 degrees, and at 90, with the card
+     with the finger, or the
+     mouse. Each side also has a turn button that stays out of sight, for
+     VoiceOver and the keyboard, and a tap turns a card in a collection. turn goes from 0 to 180 degrees, and at 90, with the card
      edge on, the sides swap. From there it's drawn 180 degrees back, so the
      words on the new side aren't mirrored. */
   const FLIP_MS = 620;
   const flipped = new Set();   /* ids of quotes showing their back */
   let turning = null;          /* the card being turned */
 
-  /* The list can be redrawn at any moment, so look the card up each time. */
-  function drawTurn(t) {
-    const li = t.list.querySelector('li[data-id="' + CSS.escape(t.id) + '"]');
-    if (!li) return;
-    const past = t.turn >= 90;
-    const showBack = past !== t.startedOnBack;
-    if (showBack) flipped.add(t.id); else flipped.delete(t.id);
-    li.classList.toggle('flipped', showBack);
-    const flat = t.turn <= 0 || t.turn >= 180;
-    li.classList.toggle('turning', !flat);
-    li.querySelector('.sides').style.height = flat ? '' : t.height + (t.otherHeight - t.height) * t.turn / 180 + 'px';
-    const angle = t.way * (past ? t.turn - 180 : t.turn);
-    const lift = 1 - 0.08 * Math.sin(t.turn * Math.PI / 180);
-    li.style.transform = flat ? '' : 'perspective(1000px) scale(' + lift + ') rotateY(' + angle + 'deg)';
+  /* Redrawing the list replaces the card, so look it up again if it's gone. */
+  function turningCard(t) {
+    if (!t.li || !t.li.isConnected) t.li = t.list.querySelector('li[data-id="' + CSS.escape(t.id) + '"]');
+    return t.li;
   }
 
-  /* Carries the card on from wherever it is, all the way over or back again. */
+  function turnTransform(way, turn, past) {
+    const lift = 1 - 0.08 * Math.sin(turn * Math.PI / 180);
+    return 'perspective(1000px) scale(' + lift.toFixed(4) + ') rotateY(' + (way * (past ? turn - 180 : turn)).toFixed(2) + 'deg)';
+  }
+
+  function showSide(t, back) {
+    if (back) flipped.add(t.id); else flipped.delete(t.id);
+    const li = turningCard(t);
+    if (li) li.classList.toggle('flipped', back);
+  }
+
+  /* Makes room for a long context, or takes it back. The cards below slide to
+     their new places. */
+  function setRoomy(li, on) {
+    if (li.classList.contains('roomy') === on) return;
+    const before = li.offsetHeight;
+    li.classList.toggle('roomy', on);
+    const grew = li.offsetHeight - before;
+    if (!grew || calm.matches) return;
+    for (let next = li.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next.getBoundingClientRect().top - Math.max(0, grew) > window.innerHeight) break;
+      next.animate([{ transform: 'translateY(' + -grew + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  /* Follows the finger. Only the card's transform changes, which the phone
+     can redraw without laying out or painting the list again. */
+  function drawTurn(t) {
+    const past = t.turn >= 90;
+    showSide(t, past !== t.startedOnBack);
+    const li = turningCard(t);
+    if (li) li.style.transform = turnTransform(t.way, t.turn, past);
+  }
+
+  function endTurn(t) {
+    clearTimeout(t.swap);
+    clearTimeout(t.end);
+    showSide(t, t.turn >= 90 !== t.startedOnBack);
+    const li = turningCard(t);
+    if (li) {
+      if (t.move) t.move.cancel();
+      li.classList.remove('turning');
+      li.style.transform = '';
+      setRoomy(li, flipped.has(t.id));
+    }
+    if (turning === t) turning = null;
+  }
+
+  /* Carries the card on from wherever it is, all the way over or back again.
+     Handed to the browser as one animation, so it stays smooth even when the
+     page is busy. */
   function settleTurn(t, to) {
     const from = t.turn;
     const byHand = from > 0;   /* already moving, so only slow down */
-    const ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
-    const began = performance.now();
-    t.settling = true;
-    const step = (now) => {
-      if (turning !== t) return;
-      const p = ms ? Math.min(1, Math.max(0, (now - began) / ms)) : 1;
-      const eased = byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
-      t.turn = from + (to - from) * eased;
-      drawTurn(t);
-      if (p < 1) requestAnimationFrame(step);
-      else turning = null;
-    };
-    requestAnimationFrame(step);
+    t.ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
+    t.turn = to;
+    if (!t.ms || from === to) { endTurn(t); return; }
+    const ease = (p) => (byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+    const steps = 40;
+    t.frames = [];
+    let crossing = null;
+    let last = from;
+    for (let i = 0; i <= steps; i++) {
+      const turn = from + (to - from) * ease(i / steps);
+      if (turn >= 90 !== last >= 90) {
+        /* Edge on, where the sides swap: the same view drawn both ways. */
+        crossing = (i - (turn - 90) / (turn - last)) / steps;
+        t.frames.push({ offset: crossing, transform: turnTransform(t.way, 90, last >= 90) });
+        t.frames.push({ offset: crossing, transform: turnTransform(t.way, 90, turn >= 90) });
+      }
+      t.frames.push({ offset: i / steps, transform: turnTransform(t.way, turn, turn >= 90) });
+      last = turn;
+    }
+    t.began = performance.now();
+    playTurn(t);
+    if (crossing !== null) t.swap = setTimeout(() => showSide(t, to >= 90 !== t.startedOnBack), crossing * t.ms);
+    t.end = setTimeout(() => endTurn(t), t.ms);
+  }
+
+  function playTurn(t) {
+    const li = turningCard(t);
+    if (!li) return;
+    li.classList.add('turning');
+    li.style.transform = '';
+    t.move = li.animate(t.frames, { duration: t.ms, fill: 'forwards' });
+    const elapsed = performance.now() - t.began;
+    if (elapsed > 1) t.move.currentTime = elapsed;
+  }
+
+  /* After the list is redrawn, the new card carries on where the old one was. */
+  function resumeTurn(list) {
+    if (!turning || turning.list !== list || !turningCard(turning)) return;
+    if (turning.frames) { playTurn(turning); return; }
+    turning.li.classList.add('turning');
+    drawTurn(turning);
   }
 
   function startTurn(list, id, way) {
     /* One at a time: whatever was still turning lands now. */
-    if (turning) { turning.turn = turning.turn >= 90 ? 180 : 0; drawTurn(turning); }
+    if (turning) endTurn(turning);
     turning = { list, id, way, turn: 0, startedOnBack: flipped.has(id) };
-    const li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
-    const sides = li.querySelector('.sides');
-    turning.height = sides.offsetHeight;
-    li.classList.toggle('flipped');
-    turning.otherHeight = sides.offsetHeight;
-    li.classList.toggle('flipped');
+    turningCard(turning).classList.add('turning');
     return turning;
   }
 
@@ -5159,23 +5648,26 @@
   function setUpFlip(list) {
     let s = null;
     let lastSwipe = 0;
+    let frame = 0;
 
     list.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      if (e.button || !e.isPrimary) return;
       const li = e.target.closest('li[data-id]');
       /* Leave the screen's edge to the phone's own back swipe. */
-      if (!li || !li.querySelector('.side.back') || li.classList.contains('open') || e.clientX < 24) return;
+      if (!li || !li.querySelector('.side.back') || li.classList.contains('open') || (e.pointerType !== 'mouse' && e.clientX < 24)) return;
       s = { id: li.dataset.id, width: li.offsetWidth, x: e.clientX, y: e.clientY, lastX: e.clientX, lastAt: e.timeStamp, speed: 0, t: null };
     });
 
     list.addEventListener('pointermove', (e) => {
       if (!s) return;
+      if (!e.buttons && !s.t) { s = null; return; }   /* let go outside the window */
       const dx = e.clientX - s.x;
       const dy = e.clientY - s.y;
       if (!s.t) {
         if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
         if (Math.abs(dx) < 10) return;
         list.setPointerCapture(e.pointerId);
+        getSelection().removeAllRanges();   /* a mouse starts selecting words */
         s.t = startTurn(list, s.id, Math.sign(dx));
         s.x += Math.sign(dx) * 10;   /* so the card doesn't jump as it starts */
       }
@@ -5188,7 +5680,9 @@
       const pull = (e.clientX - s.x) * s.t.way;
       s.t.turn = Math.max(0, Math.min(180, pull / (s.width * 0.75) * 180));
       if (s.t.turn >= 90 !== pastBefore) buzz();
-      drawTurn(s.t);
+      /* Fingers report more often than the screen redraws. */
+      const t = s.t;
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (turning === t && !t.frames) drawTurn(t); });
     });
 
     const finish = (e) => {
@@ -5196,6 +5690,8 @@
       s = null;
       if (!done || !done.t || turning !== done.t) return;
       lastSwipe = performance.now();
+      cancelAnimationFrame(frame);
+      frame = 0;
       const t = done.t;
       const far = (e.clientX - done.x) * t.way;
       const flick = e.timeStamp - done.lastAt < 80 ? done.speed * t.way : 0;   /* px per ms */
@@ -5233,12 +5729,9 @@
 
     const back = document.createElement('div');
     back.className = 'side back';
-    const label = document.createElement('p');
-    label.className = 'back-label';
-    label.textContent = 'Context';
     const context = document.createElement('p');
     context.className = 'back-context' + (q.note ? '' : ' none');
-    context.textContent = q.note || 'None added';
+    context.textContent = q.note || 'No context added';
     const meta = document.createElement('div');
     meta.className = 'meta';
     const date = document.createElement('span');
@@ -5247,14 +5740,81 @@
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.append(date, spacer, flipButton('Show the quote'));
-    back.append(label, context, meta);
+    back.append(context, meta);
 
     const sides = document.createElement('div');
     sides.className = 'sides';
     sides.append(front, back);
     li.appendChild(sides);
     li.classList.toggle('flipped', flipped.has(q.id));
+    li.classList.toggle('roomy', turning && turning.id === q.id ? turning.startedOnBack : flipped.has(q.id));
   }
+
+  /* ---- The swipe lesson ----
+     A sample card to try it on, the first time someone opens Quill on this
+     device. Help & support can show it again. */
+  const SWIPE_LESSON_KEY = 'quill.swipeLesson.';
+  const swipeWord = window.matchMedia('(any-pointer: coarse)').matches ? 'Swipe' : 'Drag';
+  let lessonSeenBy = '';   /* for when nothing can be saved */
+  setUpFlip($('lesson-list'));
+
+  function offerSwipeLesson() {
+    if (lessonSeenBy === me.uid) return;
+    try { if (localStorage.getItem(SWIPE_LESSON_KEY + me.uid)) return; } catch (e) { /* private browsing */ }
+    /* Let the opening finish and the page settle first. */
+    window.quillOpening.done.then(() => setTimeout(() => {
+      if (me && lessonSeenBy !== me.uid && currentPage === 'app' && !document.querySelector('dialog[open]')) openSwipeLesson();
+    }, 700));
+  }
+
+  function openSwipeLesson() {
+    const q = {
+      id: 'swipe-lesson',
+      text: 'I’m not lost. I’m just early for somewhere else.',
+      by: 'Grandpa',
+      note: 'Driving around the block for the third time.',
+      added: new Date().toISOString()
+    };
+    flipped.delete(q.id);
+    const li = document.createElement('li');
+    li.dataset.id = q.id;
+    li.dataset.list = 'lesson-list';
+    const front = document.createElement('div');
+    front.appendChild(quoteBlock(q));
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const by = document.createElement('span');
+    by.className = 'by';
+    by.textContent = q.by;
+    const spacer = document.createElement('span');
+    spacer.className = 'spacer';
+    meta.append(by, spacer);
+    front.appendChild(meta);
+    addSides(li, q, front);
+    $('lesson-list').replaceChildren(li);
+    $('swipe-lesson').classList.remove('touched');
+    $('lesson-text').textContent = swipeWord + ' this one sideways to see its context and date.';
+    $('lesson-done').textContent = 'Skip';
+    $('lesson-done').classList.remove('primary');
+    new MutationObserver((changes, watcher) => {
+      if (!li.classList.contains('flipped') || li.classList.contains('turning')) return;
+      watcher.disconnect();
+      $('swipe-lesson').classList.add('touched');
+      $('lesson-text').textContent = 'That’s it! ' + swipeWord + ' again to turn it back. It works on all your quotes.';
+      $('lesson-done').textContent = 'Got it';
+      $('lesson-done').classList.add('primary');
+    }).observe(li, { attributes: true, attributeFilter: ['class'] });
+    $('swipe-lesson').showModal();
+  }
+
+  $('lesson-list').addEventListener('pointerdown', () => $('swipe-lesson').classList.add('touched'));
+  $('lesson-done').addEventListener('click', () => $('swipe-lesson').close());
+  $('swipe-lesson').addEventListener('close', () => {
+    if (!me) return;
+    lessonSeenBy = me.uid;
+    try { localStorage.setItem(SWIPE_LESSON_KEY + me.uid, '1'); } catch (e) { /* this visit only */ }
+  });
+  $('help-lesson').addEventListener('click', openSwipeLesson);
 
   /* ---- List ---- */
   function matchesOwner(q) {
@@ -5265,10 +5825,10 @@
 
   function renderList() {
     assignPersonHues();
+    if ($('share-dialog').open) renderShareDialog();
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     const empty = $('empty');
-    list.textContent = '';
 
     const matching = quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
@@ -5313,7 +5873,7 @@
       }
     }
 
-    shown.forEach((q) => {
+    fillList(list, [query, favOnly, ownerFilter, hideFlagged].join('|'), shown, (q) => {
       const li = document.createElement('li');
       li.dataset.id = q.id;
       const isOpen = !selectMode && openId === q.id;
@@ -5397,6 +5957,8 @@
         shareBtn.type = 'button';
         shareBtn.className = 'quiet';
         shareBtn.textContent = 'Share';
+        shareBtn.setAttribute('aria-haspopup', 'dialog');
+        shareBtn.addEventListener('click', () => openShareDialog([q.id]));
         actions.appendChild(shareBtn);
 
         const collectionBtn = document.createElement('button');
@@ -5460,69 +6022,6 @@
         li.appendChild(sharedRow);
         li.appendChild(sharedStatus);
 
-        const sharePanel = document.createElement('div');
-        sharePanel.className = 'share-panel';
-        sharePanel.hidden = sharingId !== q.id;
-
-        const shareStatus = document.createElement('p');
-        shareStatus.className = 'status';
-
-        if (friends.length > 0) {
-          const t1 = document.createElement('p');
-          t1.className = 'share-title';
-          t1.textContent = 'Send it straight to:';
-          sharePanel.appendChild(t1);
-          const row1 = document.createElement('div');
-          row1.className = 'share-row';
-          friends.forEach((person) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            if (alreadyShared(q.id, person.uid)) {
-              b.textContent = '✓ ' + person.name;
-              b.className = 'shared-already';
-              b.disabled = true;
-              b.title = person.name + ' already has this quote';
-            } else {
-              b.textContent = person.name;
-              b.addEventListener('click', () => sendCopyTo(person, q, shareStatus));
-            }
-            row1.appendChild(b);
-          });
-          sharePanel.appendChild(row1);
-        } else {
-          const t1 = document.createElement('p');
-          t1.className = 'share-title';
-          t1.textContent = 'You haven’t added any friends yet — add them on the Friends page to share quotes directly.';
-          sharePanel.appendChild(t1);
-        }
-
-        const t2 = document.createElement('p');
-        t2.className = 'share-title';
-        t2.textContent = 'Or send it in a message:';
-        sharePanel.appendChild(t2);
-        const row2 = document.createElement('div');
-        row2.className = 'share-row';
-        if (canShareText()) row2.appendChild(shareTextButton(() => shareAsText(q)));
-        const copyTxt = document.createElement('button');
-        copyTxt.type = 'button';
-        copyTxt.textContent = 'Copy as text';
-        copyTxt.addEventListener('click', () => {
-          copyToClipboard(shareAsText(q), () => {
-            shareStatus.textContent = 'Copied — paste it anywhere.';
-          }, () => {
-            shareStatus.textContent = shareAsText(q);
-          });
-        });
-        row2.appendChild(copyTxt);
-        sharePanel.appendChild(row2);
-        sharePanel.appendChild(shareStatus);
-        li.appendChild(sharePanel);
-
-        shareBtn.addEventListener('click', () => {
-          sharePanel.hidden = !sharePanel.hidden;
-          sharingId = sharePanel.hidden ? null : q.id;
-        });
-
         const collectionPanel = document.createElement('div');
         collectionPanel.className = 'share-panel';
         collectionPanel.hidden = true;
@@ -5562,7 +6061,7 @@
           } else {
             const t1 = document.createElement('p');
             t1.className = 'share-title';
-            t1.textContent = 'You’re not in any collections yet — create or join one from the Collections tab.';
+            t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
             collectionPanel.appendChild(t1);
           }
           collectionPanel.appendChild(status);
@@ -5592,9 +6091,8 @@
         });
       }
 
-      list.appendChild(li);
+      return li;
     });
-    playMotions(list);
 
     const total = quotes.filter(matchesOwner).length;
     $('count').textContent = total === 1 ? '1 quote' : total + ' quotes';
@@ -5657,7 +6155,6 @@
     openId = null;
     $('select-toggle').setAttribute('aria-pressed', String(on));
     $('select-bar').hidden = !on;
-    $('select-share-panel').hidden = true;
     $('select-collection-panel').hidden = true;
     renderList();
   }
@@ -5676,72 +6173,94 @@
     return quotes.filter((q) => selectedIds.has(q.id));
   }
 
-  function renderSelectSharePanel(keepMessage) {
-    const panel = $('select-share-panel');
-    panel.textContent = '';
-    const status = document.createElement('p');
-    status.className = 'status';
-    if (keepMessage) status.textContent = keepMessage;
+  /* ---- The Share window ----
+     One window for a single quote and for the selected ones. Its status line
+     sits outside the part that's drawn again, so a message stays put when the
+     list behind it changes. */
+  function openShareDialog(ids) {
+    sharingIds = ids;
+    $('share-status').textContent = '';
+    renderShareDialog();
+    if (!$('share-dialog').open) $('share-dialog').showModal();
+  }
+
+  function getSharingQuotes() {
+    return quotes.filter((q) => sharingIds.includes(q.id));
+  }
+
+  function shareSection(title) {
+    const pane = document.createElement('div');
+    pane.className = 'glass-pane';
+    const heading = document.createElement('p');
+    heading.className = 'share-title';
+    heading.textContent = title;
+    const row = document.createElement('div');
+    row.className = 'share-row';
+    pane.append(heading, row);
+    $('share-body').appendChild(pane);
+    return row;
+  }
+
+  function renderShareDialog() {
+    const qs = getSharingQuotes();
+    if (qs.length === 0) { $('share-dialog').close(); return; }
+    const one = qs.length === 1;
+    const status = $('share-status');
+    $('share-title').textContent = one ? 'Share this quote' : 'Share ' + qs.length + ' quotes';
+    $('share-preview').hidden = !one;
+    $('share-preview').textContent = one ? shareAsText(qs[0]) : '';
+    $('share-body').textContent = '';
 
     if (friends.length > 0) {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'Send the selected quotes straight to:';
-      panel.appendChild(t1);
-      const row1 = document.createElement('div');
-      row1.className = 'share-row';
-      const selected = getSelectedQuotes();
+      const row = shareSection('Send to a friend in Quill');
       friends.forEach((person) => {
         const b = document.createElement('button');
         b.type = 'button';
-        const fresh = selected.filter((q) => !alreadyShared(q.id, person.uid)).length;
-        if (fresh === 0 && selected.length > 0) {
+        const fresh = qs.filter((q) => !alreadyShared(q.id, person.uid)).length;
+        if (fresh === 0) {
           b.textContent = '✓ ' + person.name;
           b.className = 'shared-already';
           b.disabled = true;
-          b.title = person.name + ' already has every selected quote';
+          b.title = person.name + ' already has ' + (one ? 'this quote' : 'all of these quotes');
         } else {
-          b.textContent = person.name + (fresh < selected.length ? ' (' + fresh + ' new)' : '');
+          b.textContent = person.name + (fresh < qs.length ? ' (' + fresh + ' new)' : '');
+          b.disabled = sharingBusy;
           b.addEventListener('click', async () => {
-            const qs = getSelectedQuotes();
-            if (qs.length === 0) return;
-            await sendCopiesTo(person, qs, status);
-            renderSelectSharePanel(status.textContent);
+            if (sharingBusy) return;
+            sharingBusy = true;
+            /* If the window has moved on to another quote by the time this
+               arrives, its message is dropped. */
+            const ids = sharingIds;
+            const progress = { set textContent(words) { if (sharingIds === ids) status.textContent = words; } };
+            const sending = one ? sendCopyTo(person, qs[0], progress) : sendCopiesTo(person, qs, progress);
+            renderShareDialog();
+            try { await sending; } finally {
+              sharingBusy = false;
+              if ($('share-dialog').open) renderShareDialog();
+            }
           });
         }
-        row1.appendChild(b);
+        row.appendChild(b);
       });
-      panel.appendChild(row1);
     } else {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'You haven’t added any friends yet — add them on the Friends page to share quotes directly.';
-      panel.appendChild(t1);
+      const noOne = shareSection('You haven’t added any friends yet. Add them on the Friends tab to send quotes straight to them.');
+      noOne.remove();
     }
 
-    const t2 = document.createElement('p');
-    t2.className = 'share-title';
-    t2.textContent = 'Or send them in a message:';
-    panel.appendChild(t2);
-    const row2 = document.createElement('div');
-    row2.className = 'share-row';
-    if (canShareText()) row2.appendChild(shareTextButton(() => getSelectedQuotes().map(shareAsText).join('\n\n')));
-    const copyTxt = document.createElement('button');
-    copyTxt.type = 'button';
-    copyTxt.textContent = 'Copy as text';
-    copyTxt.addEventListener('click', () => {
-      const qs = getSelectedQuotes();
-      if (qs.length === 0) return;
-      const text = qs.map(shareAsText).join('\n\n');
-      copyToClipboard(text, () => {
-        status.textContent = 'Copied ' + qs.length + ' quote' + (qs.length === 1 ? '' : 's') + ' — paste them anywhere.';
+    const row = shareSection('Send in a message');
+    const text = () => getSharingQuotes().map(shareAsText).join('\n\n');
+    if (canShareText()) row.appendChild(shareTextButton(text));
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy as text';
+    copy.addEventListener('click', () => {
+      copyToClipboard(text(), () => {
+        status.textContent = one ? 'Copied. Paste it anywhere.' : 'Copied ' + qs.length + ' quotes. Paste them anywhere.';
       }, () => {
-        status.textContent = text;
+        status.textContent = text();
       });
     });
-    row2.appendChild(copyTxt);
-    panel.appendChild(row2);
-    panel.appendChild(status);
+    row.appendChild(copy);
   }
 
   async function addQuotesToCollection(qs, c, statusEl) {
@@ -5816,7 +6335,7 @@
     } else {
       const t1 = document.createElement('p');
       t1.className = 'share-title';
-      t1.textContent = 'You’re not in any collections yet — create or join one from the Collections tab.';
+      t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
       panel.appendChild(t1);
     }
     panel.appendChild(status);
@@ -5837,9 +6356,7 @@
       alert('Select at least one quote first.');
       return;
     }
-    const panel = $('select-share-panel');
-    if (panel.hidden) renderSelectSharePanel();
-    panel.hidden = !panel.hidden;
+    openShareDialog(getSelectedQuotes().map((q) => q.id));
   });
 
   $('select-delete').addEventListener('click', async () => {
@@ -6577,7 +7094,7 @@
   function shareTextButton(getText) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Share…';
+    b.textContent = 'Another app…';
     b.addEventListener('click', () => {
       const text = getText();
       if (!text) return;
@@ -6812,6 +7329,7 @@
       ? 'Your recovery email is ' + auth.currentUser.email + '. You sign in with it.'
       : 'You haven’t added one.';
     $('recovery-form').reset();
+    document.querySelector('#theme-choices [value="' + window.quillTheme.get() + '"]').checked = true;
     const font = document.querySelector('#font-choices [value="' + (document.documentElement.dataset.font || 'classic') + '"]');
     if (font) font.checked = true;
     renderBackground();
@@ -6829,6 +7347,16 @@
     }
   }
   $('account-back').addEventListener('click', backToTab);
+
+  $('theme-choices').addEventListener('change', (e) => {
+    const theme = e.target.value;
+    window.quillTheme.set(theme);
+    if (native) native.setTheme(theme);
+    try {
+      if (theme === 'auto') localStorage.removeItem('quill.theme');
+      else localStorage.setItem('quill.theme', theme);
+    } catch (err) { /* this visit only */ }
+  });
 
   $('font-choices').addEventListener('change', (e) => {
     document.documentElement.dataset.font = e.target.value;
@@ -6998,10 +7526,10 @@
       const meta = await read('meta');
       const members = await read('members');
       const others = Object.keys(members).filter((m) => m !== uid)
-        .sort((a, b) => (members[a].joined || '').localeCompare(members[b].joined || ''));
+        .sort((a, b) => (members[b].role === 'admin') - (members[a].role === 'admin') || (members[a].joined || '').localeCompare(members[b].joined || ''));
       if (meta.ownerUid === uid && others.length === 0) {
         await destroyCollection({
-          id: cid, code: meta.code, members,
+          id: cid, meta, members,
           joinRequests: await read('joinRequests'), invites: await read('invites')
         });
         continue;
