@@ -967,6 +967,18 @@
   .link-row { display: flex; gap: var(--s2); flex-wrap: wrap; font-size: var(--type-label); line-height: var(--line-label); }
   .link-row a, .form-hint a, label a { color: var(--accent); }
   #account-view .panel p { margin: 0; }
+  .help-list { gap: 0; padding-block: var(--s1); }
+  .help-list details + details { border-top: 1px solid var(--line); }
+  .help-list summary {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s2);
+    padding: var(--s2) 0; cursor: pointer; list-style: none;
+    font-size: var(--type-body); line-height: var(--line-body); color: var(--ink);
+  }
+  .help-list summary::-webkit-details-marker { display: none; }
+  .help-list summary .icon { width: 1rem; height: 1rem; flex-shrink: 0; color: var(--ink-soft); transform: rotate(-90deg); }
+  .help-list details[open] summary .icon { transform: rotate(90deg); }
+  .help-list details p { margin: 0; padding-bottom: var(--s2); font-size: var(--type-body); line-height: var(--line-body); color: var(--ink-soft); }
+  .help-list a { color: var(--accent); }
   .font-choices { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
   .font-choices label { flex-direction: row; align-items: center; gap: var(--s2); padding: var(--s1) 0; cursor: pointer; }
   .font-choices label + label { padding-top: var(--in1); border-top: 1px solid var(--line); }
@@ -1563,6 +1575,7 @@
           <button type="button" id="menu-account">Account &amp; settings</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
           <button type="button" id="menu-reports" hidden>Reports <span class="badge" id="reports-badge" hidden></span></button>
+          <button type="button" id="menu-help">Help &amp; support</button>
           <button type="button" id="menu-signout">Sign out</button>
         </div>
       </div>
@@ -2123,27 +2136,6 @@
   </section>
 
   <section>
-    <h2>Help</h2>
-    <form class="panel" id="contact-form">
-      <label>Message the person who runs Quill
-        <textarea id="contact-text" required maxlength="1900" placeholder="A problem, a question, or something that worries you&hellip;"></textarea>
-      </label>
-      <label><span>Email for a reply <span style="text-transform:none;">(optional)</span></span>
-        <input id="contact-email" type="email" maxlength="200" autocomplete="email">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="contact-submit">Send</button>
-        <p class="form-hint" id="contact-status" role="status"></p>
-      </div>
-    </form>
-    <p class="link-row" style="margin-top:1rem;">
-      <a href="https://zacharyreid53-byte.github.io/Quill/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
-      <a href="https://zacharyreid53-byte.github.io/Quill/terms.html" target="_blank" rel="noopener">Terms</a>
-      <a href="https://zacharyreid53-byte.github.io/Quill/support.html" target="_blank" rel="noopener">Support</a>
-    </p>
-  </section>
-
-  <section>
     <h2>Delete account</h2>
     <form class="panel" id="delete-form">
       <p class="form-hint">This permanently deletes your account, your quotes, the copies you sent to friends, and the quotes you added to shared collections. Collections you own pass to another member, or are deleted if it’s just you. You can <a href="#/import">download your quotes</a> first.</p>
@@ -2155,6 +2147,142 @@
         <p class="form-error" id="delete-error" role="status"></p>
       </div>
     </form>
+  </section>
+</div>
+
+<!-- ============ Help & support (#/help) ============ -->
+<div class="wrap" id="help-view" hidden>
+  <header>
+    <div class="header-left">
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+      </div>
+    </div>
+  </header>
+
+  <section>
+    <button type="button" class="back-btn" id="help-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
+    <h2>Quotes</h2>
+    <div class="panel help-list">
+      <details>
+        <summary>How do I add a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>On the Quotes tab, tap the + button. Write the quote, choose who said it, and tap <strong>Save quote</strong>. For a back-and-forth, tap <strong>+ Add a reply</strong>.</p>
+      </details>
+      <details>
+        <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>On the back of the card. Swipe the card sideways, or tap the small turn button on it. Do it again to turn it back.</p>
+      </details>
+      <details>
+        <summary>How do I edit or delete a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Tap the quote to open it, then choose <strong>Edit</strong> or <strong>Delete</strong>.</p>
+      </details>
+      <details>
+        <summary>How do I find a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, or the quotes friends have shared with you.</p>
+      </details>
+      <details>
+        <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Quill thinks it may be overly sexual or racist. It checks the words on your device, so it can miss some and flag others by mistake. To hide them, tap the filter button and choose <strong>Hide flagged quotes</strong>.</p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Friends and collections</h2>
+    <div class="panel help-list">
+      <details>
+        <summary>Who can see my quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Only you, unless you share a quote with a friend or add it to a collection. Everyone in a collection can see the quotes in it.</p>
+      </details>
+      <details>
+        <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open the Friends tab and type their exact username. They’ll get a request to accept.</p>
+      </details>
+      <details>
+        <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Tap the quote, then <strong>Share</strong>, and pick a friend. They’ll find it by tapping the filter button and choosing <strong>Shared with me</strong>.</p>
+      </details>
+      <details>
+        <summary>How do I start or join a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open the Collections tab and tap the + button. Choose <strong>Create new</strong>, or <strong>Join with a code</strong> if someone gave you one.</p>
+      </details>
+      <details>
+        <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open it and tap <strong>Manage</strong>. Add a friend, or give someone the join code. People who aren’t your friends yet get an invite to accept.</p>
+      </details>
+      <details>
+        <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>If you own the collection, open it and tap <strong>Manage</strong>, then pick a color and an emoji. Everyone in the collection sees it.</p>
+      </details>
+      <details>
+        <summary>How do I report or block someone?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Tap <strong>Report</strong> next to their name, or on a quote they shared or added to a collection. To report a whole collection, open it and tap <strong>Manage</strong>. You can unblock people in <a href="#/account">Account &amp; settings</a>.</p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>How Quill looks</h2>
+    <div class="panel help-list">
+      <details>
+        <summary>How do I change the font or background?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Both are in <a href="#/account">Account &amp; settings</a>. You can use your own photo as the background. It stays on your device.</p>
+      </details>
+      <details>
+        <summary>How do I give each person a color?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>In <a href="#/account">Account &amp; settings</a>, turn on <strong>Show a color for each person</strong>. A colored initial appears beside each name.</p>
+      </details>
+      <details id="help-reminder" hidden>
+        <summary>How do I get a quote every day?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>In <a href="#/account">Account &amp; settings</a>, turn on <strong>Daily quote</strong> and pick a time.</p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Your account</h2>
+    <div class="panel help-list">
+      <details>
+        <summary>What if I forget my password?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>With a confirmed recovery email, choose <strong>Forgot password?</strong> on the sign-in page. Without one, look in your phone’s saved passwords. You can add a recovery email in <a href="#/account">Account &amp; settings</a>.</p>
+      </details>
+      <details>
+        <summary>Why did my username stop working?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Once you confirm a recovery email, you sign in with that email instead. Your password stays the same.</p>
+      </details>
+      <details>
+        <summary>How do I save a copy of my quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open <a href="#/import">Bulk import &amp; export</a> and choose <strong>Download as a file</strong>.</p>
+      </details>
+      <details>
+        <summary>How do I delete my account?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open <a href="#/account">Account &amp; settings</a> and scroll to <strong>Delete account</strong>. You may want to <a href="#/import">download your quotes</a> first.</p>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>Send a message</h2>
+    <form class="panel" id="contact-form">
+      <p class="form-hint">Can’t find your answer? Write to the person who runs Quill.</p>
+      <label>Your message
+        <textarea id="contact-text" required maxlength="1900" placeholder="A problem, a question, or something that worries you&hellip;"></textarea>
+      </label>
+      <label><span>Email, if you’d like a reply <span style="text-transform:none;">(optional)</span></span>
+        <input id="contact-email" type="email" maxlength="200" autocomplete="email">
+      </label>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="contact-submit">Send</button>
+        <p class="form-hint" id="contact-status" role="status"></p>
+      </div>
+    </form>
+  </section>
+
+  <section>
+    <p class="link-row">
+      <a href="https://zacharyreid53-byte.github.io/Quill/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+      <a href="https://zacharyreid53-byte.github.io/Quill/terms.html" target="_blank" rel="noopener">Terms</a>
+    </p>
   </section>
 </div>
 
@@ -2339,6 +2467,7 @@
     $('friends-view').hidden = name !== 'friends';
     $('edit-view').hidden = name !== 'edit';
     $('account-view').hidden = name !== 'account';
+    $('help-view').hidden = name !== 'help';
     $('reports-view').hidden = name !== 'reports';
     showDock(name);
     if (name === 'app' && editPlace) returnToEditPlace();
@@ -2388,6 +2517,9 @@
       else location.replace('#/login');
     } else if (location.hash === '#/account') {
       if (me) showPage('account');
+      else location.replace('#/login');
+    } else if (location.hash === '#/help') {
+      if (me) { $('contact-status').textContent = ''; showPage('help'); }
       else location.replace('#/login');
     } else if (location.hash === '#/reports') {
       if (isAdmin()) showPage('reports');
@@ -4445,6 +4577,11 @@
     closeAccountMenu();
     location.hash = '#/reports';
   });
+  $('menu-help').addEventListener('click', () => {
+    closeAccountMenu();
+    location.hash = '#/help';
+  });
+  $('help-back').addEventListener('click', backToTab);
   $('reports-back').addEventListener('click', backToTab);
   $('import-back').addEventListener('click', backToTab);
 
@@ -6667,6 +6804,7 @@
     renderBackground();
     $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
+    $('help-reminder').hidden = !native;
     ['rec-status', 'bg-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
     $('delete-form').reset();
