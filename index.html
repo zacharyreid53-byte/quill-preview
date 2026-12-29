@@ -1685,6 +1685,7 @@
     ];
     const DOT = { x: 1420, y: 453 };   /* of the i, which comes last */
     const VIEW = { x: 139, y: 186, w: 1844, h: 929 };
+    const DOTTED = 550;         /* milliseconds between the dot and the title moving off */
     const BOLD = 12;            /* thickens the hairlines, so they show when small */
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="' +
       [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' ') + '"><path stroke="#000" stroke-linejoin="round" stroke-width="' + BOLD + '" d="' + ART + '"/></svg>';
@@ -1806,7 +1807,7 @@
 
     /* Shrinks and fades from the middle of the screen into the title of
        whichever page is open. */
-    function land(title, word, nib, feather, onDot) {
+    function land(title, word, nib, feather, start) {
       const real = document.querySelector('.wrap:not([hidden]) .logo-row');
       const fade = { duration: 350, easing: 'ease-out', fill: 'both' };
       const moves = [byId('opening-paper').animate([{ opacity: 1 }, { opacity: 0 }], fade)];
@@ -1821,7 +1822,7 @@
         title.animate([{ transform: 'none' }, { transform: pose(scale) }], { duration: 600, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' }),
         title.animate([{ opacity: 1 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }], { duration: 600, fill: 'both' }),
         /* The feather goes back to its own spot on the way. */
-        feather.animate([{ transform: onDot }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out', fill: 'both' })
+        feather.animate([{ transform: start }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out', fill: 'both' })
       );
     }
 
@@ -1872,14 +1873,19 @@
       const { writing, hover, onDot } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
-      byId('opening').addEventListener('pointerdown', () => writing.forEach((a) => a.finish()), { once: true });
+      let skipped = false;
+      byId('opening').addEventListener('pointerdown', () => { skipped = true; writing.forEach((a) => a.finish()); }, { once: true });
       await Promise.all(writing.map((a) => a.finished));
       await pageReady();
-      /* The tap that dots the i sets off the rest. */
+      /* Dot the i. */
       await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
       word.style.opacity = '1';
       byId('opening-ink').remove();
-      await Promise.all(land(title, word, nib, feather, onDot).map((a) => a.finished));
+      /* A moment to see the finished word, with the feather lifted off it. */
+      const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
+      if (skipped) lift.finish();
+      await lift.finished;
+      await Promise.all(land(title, word, nib, feather, hover).map((a) => a.finished));
       const real = document.querySelector('.wrap:not([hidden]) .logo-row');
       if (real && real.querySelector('.feather')) await underline(feather, flourish);
     }
