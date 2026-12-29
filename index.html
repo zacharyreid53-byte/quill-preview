@@ -52,6 +52,23 @@
     --accent-ink: #FFFFFF;
     --mark: #E8A93C;
     --danger: #B4372F;
+
+    /* Layered glass: the sheet itself, a pane on it, a field in a pane, and
+       the light that catches the edges. Glows are the colour behind it. */
+    --glass-solid: #FDF9F0;
+    --glass-sheet: rgba(253, 249, 240, 0.66);
+    --glass-pane: rgba(255, 255, 255, 0.5);
+    --glass-field: rgba(255, 255, 255, 0.62);
+    --glass-menu: rgba(255, 253, 248, 0.86);
+    --glass-tile: rgba(255, 255, 255, 0.62);
+    --glass-under: rgba(255, 255, 255, 0.45);
+    --glass-edge: rgba(255, 255, 255, 0.9);
+    --glass-line: rgba(96, 80, 48, 0.2);
+    --glass-soft: #59523F;
+    --glass-dim: rgba(38, 34, 28, 0.2);
+    --glass-shadow: rgba(60, 48, 24, 0.14);
+    --glow-blue: rgba(44, 85, 217, 0.2);
+    --glow-gold: rgba(232, 169, 60, 0.3);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -64,6 +81,21 @@
       --accent-ink: #141B33;
       --mark: #D9A741;
       --danger: #E58077;
+
+      --glass-solid: #29251E;
+    --glass-sheet: rgba(41, 37, 30, 0.66);
+      --glass-pane: rgba(255, 255, 255, 0.06);
+      --glass-field: rgba(0, 0, 0, 0.24);
+      --glass-menu: rgba(48, 43, 35, 0.9);
+      --glass-tile: rgba(255, 255, 255, 0.075);
+      --glass-under: rgba(255, 255, 255, 0.035);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-line: rgba(255, 255, 255, 0.13);
+      --glass-soft: #C2B8A4;
+      --glass-dim: rgba(0, 0, 0, 0.45);
+      --glass-shadow: rgba(0, 0, 0, 0.3);
+      --glow-blue: rgba(143, 169, 242, 0.2);
+      --glow-gold: rgba(217, 167, 65, 0.17);
     }
   }
   :root[data-theme="dark"] {
@@ -76,6 +108,21 @@
     --accent-ink: #141B33;
     --mark: #D9A741;
     --danger: #E58077;
+
+    --glass-solid: #29251E;
+    --glass-sheet: rgba(41, 37, 30, 0.66);
+    --glass-pane: rgba(255, 255, 255, 0.06);
+    --glass-field: rgba(0, 0, 0, 0.24);
+    --glass-menu: rgba(48, 43, 35, 0.9);
+    --glass-tile: rgba(255, 255, 255, 0.075);
+    --glass-under: rgba(255, 255, 255, 0.035);
+    --glass-edge: rgba(255, 255, 255, 0.16);
+    --glass-line: rgba(255, 255, 255, 0.13);
+    --glass-soft: #C2B8A4;
+    --glass-dim: rgba(0, 0, 0, 0.45);
+    --glass-shadow: rgba(0, 0, 0, 0.3);
+    --glow-blue: rgba(143, 169, 242, 0.2);
+    --glow-gold: rgba(217, 167, 65, 0.17);
   }
 
   /* Every font in Quill comes from these three, so a choice under Account &
@@ -935,6 +982,95 @@
     color: var(--paper);
   }
   #offline-note[hidden] { display: none; }
+
+  /* Layered glass. The add-a-quote window is a frosted sheet over the page,
+     with panes on it that hold the fields. Quote tiles are clear sheets, each
+     with a second one showing below it. Parts inside pick up the see-through
+     colours because --paper, --card and --line change here. */
+  #app-view::before, #collection-view::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(26rem 24rem at 100% 12%, var(--glow-gold), transparent 100%),
+      radial-gradient(28rem 28rem at 0% 48%, var(--glow-blue), transparent 100%),
+      radial-gradient(26rem 24rem at 100% 92%, var(--glow-gold), transparent 100%);
+  }
+  dialog.glass {
+    --paper: var(--glass-field);
+    --card: var(--glass-pane);
+    --line: var(--glass-line);
+    --ink-soft: var(--glass-soft);
+    background: var(--glass-sheet);
+    border-color: var(--glass-edge);
+    border-radius: var(--s3);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 64px rgba(0, 0, 0, 0.3);
+  }
+  dialog.glass::backdrop {
+    background:
+      radial-gradient(24rem 24rem at 95% 15%, var(--glow-gold, transparent), transparent 100%),
+      radial-gradient(24rem 24rem at 5% 80%, var(--glow-blue, transparent), transparent 100%),
+      var(--glass-dim, rgba(0, 0, 0, 0.4));
+    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(3px);
+  }
+  dialog.glass form.add { background: none; }
+  dialog.glass ::placeholder { color: var(--ink-soft); opacity: 0.85; }
+  .glass-pane {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--in2);
+    background: var(--glass-pane);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--s2);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+  }
+  /* The name list floats above the panes, so it is a sheet of its own. */
+  dialog.glass .who-menu {
+    background: var(--glass-menu);
+    border-radius: var(--s2);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+  dialog.glass .who-option.new, dialog.glass .who-option.new:hover, dialog.glass .who-option.new.active { background: var(--glass-solid); }
+
+  ul.quotes { isolation: isolate; gap: var(--s2); padding-bottom: var(--s1); }
+  ul.quotes li {
+    --paper: var(--glass-field);
+    --card: var(--glass-pane);
+    --line: var(--glass-line);
+    --ink-soft: var(--glass-soft);
+    position: relative;
+    background: var(--glass-tile);
+    border-radius: var(--s2);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+  }
+  /* No blur on the tiles: a long list of blurred ones scrolls badly on a
+     phone, and there is only soft colour behind them. */
+  ul.quotes li::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--s2) var(--s1) calc(-1 * var(--s1));
+    background: var(--glass-under);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--s2);
+    /* Only the part below the tile, so its outline doesn't cross the words. */
+    clip-path: inset(calc(100% - var(--s1)) 0 0);
+    pointer-events: none;
+  }
+  ul.quotes li.open { border-color: var(--accent); }
+
+  /* Solid again for anyone who has asked their device for less see-through. */
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    #app-view::before, #collection-view::before { display: none; }
+    dialog.glass, dialog.glass .who-menu { background: var(--glass-solid); }
+  }
 </style>
 
 <p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
@@ -1102,29 +1238,33 @@
     </div>
     <div id="select-collection-panel" class="share-panel" hidden></div>
     <div id="select-share-panel" class="share-panel" hidden></div>
-    <dialog class="add-dialog" id="add-section" aria-labelledby="form-title">
+    <dialog class="add-dialog glass" id="add-section" aria-labelledby="form-title">
       <h2 id="form-title">Add a quote</h2>
       <form class="add" id="add-form">
-        <label>The quote
-          <span class="grow"><textarea id="f-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
-        </label>
-        <div class="who">
-          <label>Who said it
-            <input class="who-value" id="f-by" readonly placeholder="Choose a name&hellip;">
+        <div class="glass-pane">
+          <label>The quote
+            <span class="grow"><textarea id="f-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
           </label>
+          <div class="who">
+            <label>Who said it
+              <input class="who-value" id="f-by" readonly placeholder="Choose a name&hellip;">
+            </label>
+          </div>
+          <div class="replies" id="f-replies"></div>
+          <button type="button" class="quiet add-reply" id="f-add-reply">+ Add a reply</button>
         </div>
-        <div class="replies" id="f-replies"></div>
-        <button type="button" class="quiet add-reply" id="f-add-reply">+ Add a reply</button>
-        <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
-          <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
-        </label>
-        <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
-          <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
-          <div class="share-row" id="f-collections"></div>
-        </div>
-        <div id="f-share-field" hidden>
-          <p class="share-title">Share with <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
-          <div class="share-row" id="f-share-with"></div>
+        <div class="glass-pane">
+          <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
+            <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
+          </label>
+          <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
+            <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
+            <div class="share-row" id="f-collections"></div>
+          </div>
+          <div id="f-share-field" hidden>
+            <p class="share-title">Share with <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
+            <div class="share-row" id="f-share-with"></div>
+          </div>
         </div>
         <div class="form-actions">
           <button class="primary" type="submit" id="f-submit">Save quote</button>
@@ -1359,22 +1499,26 @@
       </div>
       <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
     </div>
-    <dialog class="add-dialog" id="cd-add-section" aria-labelledby="cd-form-title">
+    <dialog class="add-dialog glass" id="cd-add-section" aria-labelledby="cd-form-title">
       <h2 id="cd-form-title">Add a quote</h2>
       <form class="add" id="cd-add-form">
-        <label>The quote
-          <span class="grow"><textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
-        </label>
-        <div class="who">
-          <label>Who said it
-            <input class="who-value" id="cd-by" readonly placeholder="Choose a name&hellip;">
+        <div class="glass-pane">
+          <label>The quote
+            <span class="grow"><textarea id="cd-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
+          </label>
+          <div class="who">
+            <label>Who said it
+              <input class="who-value" id="cd-by" readonly placeholder="Choose a name&hellip;">
+            </label>
+          </div>
+          <div class="replies" id="cd-replies"></div>
+          <button type="button" class="quiet add-reply" id="cd-add-reply">+ Add a reply</button>
+        </div>
+        <div class="glass-pane">
+          <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
+            <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
         </div>
-        <div class="replies" id="cd-replies"></div>
-        <button type="button" class="quiet add-reply" id="cd-add-reply">+ Add a reply</button>
-        <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
-          <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
-        </label>
         <div class="form-actions">
           <button class="primary" type="submit" id="cd-submit">Save quote</button>
           <button type="button" id="cd-cancel">Cancel</button>
