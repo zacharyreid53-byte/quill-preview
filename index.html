@@ -4549,7 +4549,7 @@
       const when = document.createElement('span');
       when.className = 'request-when';
       const ago = Date.now() - Date.parse(p.sentAt);
-      when.textContent = wait > 0 ? 'You can resend in ' + daysText(wait, Math.ceil)
+      when.textContent = wait > 0 ? 'Resend in ' + daysText(wait, Math.ceil)
         : ago ? 'Sent ' + daysText(ago, Math.floor) + ' ago' : 'Not answered yet';
       name.appendChild(when);
       li.appendChild(name);
