@@ -1306,20 +1306,21 @@
   .dock-add .icon { width: 1.5rem; height: 1.5rem; }
   .dock-add[hidden] { display: none; }
 
-  /* Collection covers. --cover is the collection's colour. */
+  /* Collection covers. --cover is the collection's colour and --cover-ink the
+     letter's. They look the same in light and dark. */
   .cover {
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    color: #fff;
+    color: var(--cover-ink);
     font-family: var(--font-display);
     font-weight: 700;
     background:
-      radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.38), transparent 60%),
-      linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.2)),
+      radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.5), transparent 60%),
+      linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.07)),
       var(--cover);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   }
   ul.collections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s2); }
   ul.collections li { position: relative; min-width: 0; display: flex; flex-direction: column; }
@@ -1343,8 +1344,9 @@
   .col-card .col-count { margin: 0 var(--s1) var(--half); }
   .col-badges { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--half); }
   .collection-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
-  .collection-title h2 { margin: 0; min-width: 0; }
-  .collection-title .cover { width: var(--s6); height: var(--s6); border-radius: var(--s2); font-size: var(--type-title); line-height: 1; }
+  .collection-title h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .collection-title .manage-btn { flex: none; margin-left: auto; }
+  .collection-title .cover { flex: none; width: var(--s6); height: var(--s6); border-radius: var(--s2); font-size: var(--type-title); line-height: 1; }
 
   .cover-picker { display: flex; flex-direction: column; gap: var(--s2); }
   .cover-top { display: flex; align-items: flex-end; gap: var(--s2); }
@@ -1359,7 +1361,7 @@
     font-size: 1.25rem;
     line-height: 1;
   }
-  .cover-options button.colour { background: var(--cover); border: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  .cover-options button.colour { background: var(--cover); border: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
   .cover-options button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* Motion. Quote tiles growing and arriving are in the script (see
@@ -1475,7 +1477,7 @@
     background: var(--photo-plate);
     border-radius: var(--s2);
   }
-  html[data-bg="photo"] .collection-title { width: fit-content; padding: var(--s1) var(--s2) var(--s1) var(--s1); }
+  html[data-bg="photo"] .collection-title { padding: var(--s1); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > h2, html[data-bg="photo"] .section-head h2 { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
@@ -2239,13 +2241,12 @@
     </div>
     <div class="whoami">
       <span class="count" id="cd-count"></span>
-      <button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button>
     </div>
   </header>
 
   <section>
     <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
-    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2></div>
+    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2><button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button></div>
     <div class="list-top">
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
@@ -3235,9 +3236,16 @@
      cover in the collection's meta, which only its owner can change. One
      without a cover gets a colour from its id, so it looks the same to
      everyone. */
+  /* The pastel, and a deep shade of it for the letter on top. */
   const COVER_COLOURS = {
-    blue: '#2C55D9', teal: '#17786F', green: '#4A7A2C', gold: '#AD7410',
-    orange: '#C2541D', red: '#B4372F', pink: '#B23A76', purple: '#6D49BA'
+    blue: ['#A9C3F5', '#1F3F9E'],
+    teal: ['#9EDBD3', '#0F544E'],
+    green: ['#B9DDA0', '#33561D'],
+    gold: ['#F5DC93', '#6E4A06'],
+    orange: ['#F8C4A0', '#83360F'],
+    red: ['#F4AAA6', '#86241E'],
+    pink: ['#F5B5D3', '#842653'],
+    purple: ['#CDB8F0', '#4B2F8A']
   };
   const COVER_EMOJI = ['😂', '❤️', '🏠', '👶', '👵', '🎓', '💼', '✈️', '🏕️', '🏖️', '🎄', '🦃', '🎉', '🍕', '🐶', '🐱', '⚽'];
 
@@ -3262,7 +3270,9 @@
   }
 
   function paintCover(el, cover, name) {
-    el.style.setProperty('--cover', COVER_COLOURS[cover.colour]);
+    const [pastel, ink] = COVER_COLOURS[cover.colour];
+    el.style.setProperty('--cover', pastel);
+    el.style.setProperty('--cover-ink', ink);
     el.textContent = cover.emoji || (characters((name || '').trim())[0] || '?').toUpperCase();
   }
 
@@ -3299,7 +3309,7 @@
     const colours = Object.keys(COVER_COLOURS).map((colour) => {
       const b = choice(colour, { colour });
       b.className = 'colour';
-      b.style.setProperty('--cover', COVER_COLOURS[colour]);
+      b.style.setProperty('--cover', COVER_COLOURS[colour][0]);
       b.dataset.colour = colour;
       return b;
     });
