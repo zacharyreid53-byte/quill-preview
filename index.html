@@ -1322,8 +1322,7 @@
   .side { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
   ul.quotes .side .meta { margin-top: auto; padding-top: var(--s1); }
   .side.back, li.flipped .side.front { visibility: hidden; }
-  .side.back { position: absolute; top: 0; left: 0; right: 0; }
-  li.flipped .side.back { position: static; visibility: visible; }
+  li.flipped .side.back { visibility: visible; }
   /* The exclamation point on a flagged quote. The words make room for it. */
   .side.front, .qbody { position: relative; }
   ul.quotes blockquote.flagged { padding-right: var(--s4); }
@@ -1343,6 +1342,10 @@
     text-align: center;
   }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
+  /* Both sides take up room, so the card is one height the whole way round:
+     changing it mid-turn redraws the list and stutters. Only a long context
+     needs more, and gets it (.roomy) once the card has landed. */
+  li:not(.roomy) > .sides .back-context { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
   ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
   ul.quotes .side.back .flip-btn { margin-right: calc(-1 * var(--s1)); }
@@ -5222,16 +5225,19 @@
   function showSide(t, back) {
     if (back) flipped.add(t.id); else flipped.delete(t.id);
     const li = turningCard(t);
-    if (!li || li.classList.contains('flipped') === back) return;
+    if (li) li.classList.toggle('flipped', back);
+  }
+
+  /* Makes room for a long context, or takes it back. The cards below slide to
+     their new places. */
+  function setRoomy(li, on) {
+    if (li.classList.contains('roomy') === on) return;
     const before = li.offsetHeight;
-    li.classList.toggle('flipped', back);
+    li.classList.toggle('roomy', on);
     const grew = li.offsetHeight - before;
     if (!grew || calm.matches) return;
-    /* One side is taller. The card changes height once, edge on, and the cards
-       below slide to their new places. Changing the height bit by bit would
-       repaint the whole list on every frame. */
     for (let next = li.nextElementSibling; next; next = next.nextElementSibling) {
-      if (next.getBoundingClientRect().top - grew > window.innerHeight) break;
+      if (next.getBoundingClientRect().top - Math.max(0, grew) > window.innerHeight) break;
       next.animate([{ transform: 'translateY(' + -grew + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
     }
   }
@@ -5254,6 +5260,7 @@
       if (t.move) t.move.cancel();
       li.classList.remove('turning');
       li.style.transform = '';
+      setRoomy(li, flipped.has(t.id));
     }
     if (turning === t) turning = null;
   }
@@ -5420,6 +5427,7 @@
     sides.append(front, back);
     li.appendChild(sides);
     li.classList.toggle('flipped', flipped.has(q.id));
+    li.classList.toggle('roomy', turning && turning.id === q.id ? turning.startedOnBack : flipped.has(q.id));
   }
 
   /* ---- The swipe lesson ----
