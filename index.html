@@ -2134,7 +2134,7 @@
         <div class="filter-menu" id="filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
           <button type="button" class="filter-option" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
-          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide flagged quotes</button>
+          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
           <p class="filter-menu-label">Who said it</p>
           <button type="button" class="filter-option filter-said" id="filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Whose quotes</p>
@@ -2180,6 +2180,10 @@
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
+          <div>
+            <label class="check-row"><input type="checkbox" id="f-sensitive" aria-describedby="f-sensitive-hint"> <span>Mark as sensitive</span></label>
+            <p class="form-hint" id="f-sensitive-hint" role="status"></p>
+          </div>
           <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
             <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
             <div class="share-row" id="f-collections"></div>
@@ -2228,6 +2232,10 @@
       <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
         <input id="e-note" placeholder="Thanksgiving 2019, after the turkey incident">
       </label>
+      <div>
+        <label class="check-row"><input type="checkbox" id="e-sensitive" aria-describedby="e-sensitive-hint"> <span>Mark as sensitive</span></label>
+        <p class="form-hint" id="e-sensitive-hint" role="status"></p>
+      </div>
       <div class="form-actions">
         <button class="primary" type="submit" id="e-submit">Save changes</button>
         <button type="button" class="quiet" id="e-cancel">Cancel</button>
@@ -2396,7 +2404,7 @@
         </button>
         <div class="filter-menu" id="cd-filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
-          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide flagged quotes</button>
+          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
           <p class="filter-menu-label">Who said it</p>
           <button type="button" class="filter-option filter-said" id="cd-filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Added by</p>
@@ -2424,6 +2432,10 @@
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
+          <div>
+            <label class="check-row"><input type="checkbox" id="cd-sensitive" aria-describedby="cd-sensitive-hint"> <span>Mark as sensitive</span></label>
+            <p class="form-hint" id="cd-sensitive-hint" role="status"></p>
+          </div>
         </div>
         <div class="form-actions">
           <button class="primary" type="submit" id="cd-submit">Save quote</button>
@@ -2722,7 +2734,7 @@
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Quill thinks it may be overly sexual or racist. It checks the words on your device, so it can miss some and flag others by mistake. To hide them, tap the filter button and choose <strong>Hide flagged quotes</strong>.</p>
+        <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and choose <strong>Hide sensitive quotes</strong>.</p>
       </details>
     </div>
   </section>
@@ -4207,6 +4219,7 @@
 
   function resetCollectionAddForm() {
     $('cd-add-form').reset();
+    setSensitive('cd', null);
     $('cd-status').textContent = '';
   }
 
@@ -5184,9 +5197,10 @@
     return joined.text === q.text && joined.by === (q.by || '') ? parts : null;
   }
 
-  /* What every copy of a quote carries, wherever it's sent. */
+  /* What every copy of a quote carries, wherever it's sent. A sensitive mark
+     goes along; clearing Quill's own flag counts only for my copy. */
   function quoteFields(q) {
-    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q) };
+    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), sensitive: q.sensitive === true || null };
   }
 
   /* ---- Flagged quotes ----
@@ -5283,12 +5297,64 @@
     return sexual && racist ? 'overly sexual and racist' : racist ? 'racist' : sexual ? 'overly sexual' : '';
   }
 
-  /* Why a quote is flagged, or '' when it isn't. */
-  function flagOf(q) {
+  /* What the words alone say, without anyone's own choice. */
+  function flagFromWords(q) {
     const text = q.text + ' . ' + (q.note || '');
     if (!flagCache.has(text)) flagCache.set(text, flagsInText(text));
     return flagCache.get(text);
   }
+
+  /* Why a quote is flagged, or '' when it isn't. A person's choice wins:
+     sensitive is true when marked, false when Quill's flag was cleared, and
+     missing when it's left to the words. */
+  function flagOf(q) {
+    if (q.sensitive === false) return '';
+    const why = flagFromWords(q);
+    return why ? 'Flagged as ' + why : q.sensitive === true ? 'Marked as sensitive' : '';
+  }
+
+  /* The "Mark as sensitive" box on a quote form ('f', 'e' or 'cd'). It
+     follows the words as they're typed until someone sets it themselves. */
+  const sensitiveChoice = {};
+  function wordsInForm(form) {
+    const parts = [{ text: $(form + '-text').value, by: $(form + '-by').value }];
+    $(form + '-replies').querySelectorAll('.reply').forEach((reply) => {
+      parts.push({ text: reply.querySelector('textarea').value, by: reply.querySelector('.who-value').value });
+    });
+    return { text: joinParts(parts).text, note: $(form + '-note').value };
+  }
+  function updateSensitive(form) {
+    const box = $(form + '-sensitive');
+    const found = !!flagFromWords(wordsInForm(form));
+    /* Quotes added straight to a collection are other people's to read, so
+       Quill's own flag can't be cleared there. */
+    const fixed = form === 'cd' && found;
+    const choice = sensitiveChoice[form];
+    box.checked = fixed || (typeof choice === 'boolean' ? choice : found);
+    box.disabled = fixed;
+    const hint = !found ? ''
+      : fixed ? 'Quill flagged this because of its words.'
+      : box.checked ? 'Quill flagged this because of its words. Untick it if that’s wrong.'
+      : 'Not flagged for you. Copies you share still will be.';
+    if ($(form + '-sensitive-hint').textContent !== hint) $(form + '-sensitive-hint').textContent = hint;
+  }
+  function setSensitive(form, choice) {
+    sensitiveChoice[form] = choice;
+    updateSensitive(form);
+  }
+  /* What to save: true, false, or null to leave it to the words. */
+  function readSensitive(form) {
+    updateSensitive(form);
+    const choice = sensitiveChoice[form];
+    if (choice === true) return true;
+    return choice === false && form !== 'cd' && flagFromWords(wordsInForm(form)) ? false : null;
+  }
+  ['f', 'e', 'cd'].forEach((form) => {
+    $(form + '-sensitive').addEventListener('change', (e) => setSensitive(form, e.target.checked));
+    $(form + '-text').form.addEventListener('input', (e) => {
+      if (e.target !== $(form + '-sensitive')) updateSensitive(form);
+    });
+  });
 
   /* The exclamation point in the corner of a flagged tile's front. */
   function markIfFlagged(front, q) {
@@ -5298,7 +5364,7 @@
     const mark = document.createElement('span');
     mark.className = 'flag-mark';
     mark.textContent = '!';
-    mark.title = 'Flagged as ' + why;
+    mark.title = why;
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', mark.title);
     front.prepend(mark);
@@ -5309,8 +5375,8 @@
   try { hideFlagged = localStorage.getItem('quill.hideFlagged') === 'on'; } catch (e) { /* private browsing */ }
   function hiddenByFlag(q) { return hideFlagged && !!flagOf(q); }
   function flaggedHiddenText(count) {
-    return (count === 1 ? '1 flagged quote is hidden.' : count + ' flagged quotes are hidden.') +
-      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide flagged quotes”.';
+    return (count === 1 ? '1 sensitive quote is hidden.' : count + ' sensitive quotes are hidden.') +
+      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide sensitive quotes”.';
   }
   function toggleHideFlagged() {
     hideFlagged = !hideFlagged;
@@ -7056,6 +7122,7 @@
     removeBtn.textContent = 'Remove reply';
     removeBtn.addEventListener('click', () => {
       reply.remove();
+      updateSensitive(form);
       $(form + '-add-reply').focus();
     });
 
@@ -7078,7 +7145,7 @@
       if (missing) missing.click();
       return null;
     }
-    return { ...joinParts(parts), note: $(form + '-note').value.trim() };
+    return { ...joinParts(parts), note: $(form + '-note').value.trim(), sensitive: readSensitive(form) };
   }
 
   /* Shown outside the form, which closes once the quote is saved. */
@@ -7097,6 +7164,7 @@
 
   function resetForm() {
     $('add-form').reset();
+    setSensitive('f', null);
     $('f-note').placeholder = NOTE_PLACEHOLDER;
     $('f-share-field').hidden = friends.length === 0;
     $('f-hint').textContent = '';
@@ -7117,6 +7185,7 @@
     $('e-replies').textContent = '';
     replies.forEach((part) => addReply('e', part));
     $('e-note').value = q.note || '';
+    setSensitive('e', typeof q.sensitive === 'boolean' ? q.sensitive : null);
     $('e-hint').textContent = '';
     location.hash = '#/edit';
   }
@@ -7204,7 +7273,7 @@
   /* ---- Bulk copy / paste ---- */
   function exportPayload() {
     return JSON.stringify(
-      quotes.map(({ text, by, note, parts, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, added, fav, sharedBy, collectionId, imported: !!imported })),
+      quotes.map(({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported: !!imported })),
       null, 2
     );
   }
@@ -7347,6 +7416,7 @@
           by: typeof inQ.by === 'string' ? inQ.by : '',
           note: typeof inQ.note === 'string' ? inQ.note : '',
           parts: partsOf(inQ),
+          sensitive: typeof inQ.sensitive === 'boolean' ? inQ.sensitive : null,
           added: typeof inQ.added === 'string' ? inQ.added : '',
           fav: !!inQ.fav,
           sharedBy: typeof inQ.sharedBy === 'string' ? inQ.sharedBy : '',
