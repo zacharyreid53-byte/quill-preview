@@ -98,25 +98,53 @@
     --font-mono: var(--font-all);
   }
 
+  /* Spacing sits on an 8 point grid: use --s1 to --s8 (8 to 64px) for every
+     gap, padding and margin, and --half (4px) only inside small parts such as
+     labels and badges. Text uses the type scale: a size always goes with its
+     line height, and those are multiples of 8 too. --in1 and --in2 are for
+     boxes with a border, so the border doesn't push them off the grid. */
+  :root {
+    --half: 0.25rem;
+    --s1: 0.5rem;
+    --s2: 1rem;
+    --s3: 1.5rem;
+    --s4: 2rem;
+    --s5: 2.5rem;
+    --s6: 3rem;
+    --s8: 4rem;
+    --in1: calc(var(--s1) - 1px);
+    --in2: calc(var(--s2) - 1px);
+
+    --type-caption: 0.75rem;  --line-caption: 1rem;    /* 12/16 badges, dates */
+    --type-label: 0.875rem;   --line-label: 1.5rem;    /* 14/24 labels, hints */
+    --type-body: 1rem;        --line-body: 1.5rem;     /* 16/24 fields, buttons */
+    --type-quote: 1.125rem;   --line-quote: 1.5rem;    /* 18/24 quotes */
+    --type-title: 1.5rem;     --line-title: 2rem;      /* 24/32 headings */
+  }
+
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body {
     background: var(--paper);
     color: var(--ink);
     font-family: var(--font-ui);
-    line-height: 1.5;
+    font-size: var(--type-body);
+    line-height: var(--line-body);
   }
   .wrap {
     max-width: 42rem;
     margin: 0 auto;
     /* The iPhone app draws under the clock and the home bar. */
-    padding: calc(2rem + env(safe-area-inset-top)) 1.25rem calc(4rem + env(safe-area-inset-bottom));
+    padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s2) calc(var(--s8) + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
-    gap: 2.25rem;
+    gap: var(--s4);
   }
   .wrap[hidden] { display: none; }
 
+  /* The title block keeps its own sizes, by choice; it isn't on the grid. */
+  header { line-height: 1.5; }
+  header button.nav-toggle-btn { width: 2.1rem; height: 2.1rem; font-size: 1.2rem; line-height: 1; border-radius: 4px; }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .header-left { display: flex; align-items: center; gap: 0.75rem; }
 
@@ -140,17 +168,17 @@
     z-index: 21;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding: calc(1.5rem + env(safe-area-inset-top)) 1rem 1.5rem;
+    gap: var(--half);
+    padding: calc(var(--s3) + env(safe-area-inset-top)) var(--s2) var(--s3);
   }
   #nav-drawer[hidden] { display: none; }
   .drawer-link {
     text-align: left;
     border: none;
     background: none;
-    padding: 0.65rem 0.75rem;
-    border-radius: 4px;
-    font-size: 1rem;
+    padding: var(--s1) var(--s2);
+    border-radius: var(--s1);
+    font-size: var(--type-body); line-height: var(--line-body);
     font-weight: 600;
     color: var(--ink-soft);
     cursor: pointer;
@@ -204,36 +232,36 @@
   }
   .account-menu {
     position: absolute;
-    top: calc(100% + 0.4rem);
+    top: calc(100% + var(--s1));
     right: 0;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--s1);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    padding: 0.5rem;
+    padding: var(--s1);
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: var(--half);
     min-width: 11rem;
     z-index: 10;
     text-align: left;
   }
   .account-menu[hidden] { display: none; }
   .account-name {
-    font-size: 0.8rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     font-weight: 600;
     color: var(--ink);
-    margin: 0.2rem 0.6rem 0.5rem;
-    padding-bottom: 0.4rem;
+    margin: var(--half) var(--s1) var(--s1);
+    padding-bottom: var(--s1);
     border-bottom: 1px solid var(--line);
   }
   .account-menu button {
     border: none;
     background: none;
     text-align: left;
-    padding: 0.5rem 0.6rem;
-    border-radius: 4px;
-    font-size: 0.85rem;
+    padding: var(--s1) var(--s1);
+    border-radius: var(--s1);
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     cursor: pointer;
   }
@@ -243,24 +271,23 @@
   .hero {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 2.25rem 2rem 1.75rem;
+    border-radius: var(--s1);
+    padding: var(--s4) var(--s4) var(--s3);
     position: relative;
   }
   .hero .mark {
     font-family: Georgia, serif;
-    font-size: 4.5rem;
+    font-size: var(--s8);
     line-height: 1;
     color: var(--mark);
     position: absolute;
-    top: 0.75rem;
-    left: 1.1rem;
+    top: var(--s2);
+    left: var(--s2);
     user-select: none;
   }
-  .hero-actions { margin-top: 1.5rem; display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
   .login-intro {
     font-family: var(--font-display);
-    font-size: 1.3rem;
+    font-size: var(--type-title); line-height: var(--line-title);
     margin: 0;
     text-wrap: balance;
   }
@@ -268,11 +295,11 @@
   button {
     font: inherit;
     cursor: pointer;
-    border-radius: 4px;
+    border-radius: var(--s1);
     border: 1px solid var(--line);
     background: var(--card);
     color: var(--ink);
-    padding: 0.5rem 1rem;
+    padding: var(--in1) var(--in2);
   }
   button.primary {
     background: var(--accent);
@@ -284,8 +311,8 @@
     border: none;
     background: none;
     color: var(--ink-soft);
-    padding: 0.25rem 0.4rem;
-    font-size: 0.85rem;
+    padding: var(--s1);
+    font-size: var(--type-label); line-height: var(--line-label);
   }
   button.quiet.danger { color: var(--danger); }
   button.star { color: var(--mark); }
@@ -297,12 +324,11 @@
 
   /* Sections */
   h2 {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--ink-soft);
-    margin: 0 0 0.75rem;
+    font-family: var(--font-display);
+    font-size: var(--type-title); line-height: var(--line-title);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+    margin: 0 0 var(--s2);
   }
 
   /* Add-a-quote pop-ups: a modal window over the page */
@@ -313,7 +339,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     margin: auto;
-    padding: 1.25rem;
+    padding: var(--s2);
     background: var(--card);
     color: var(--ink);
     border: 1px solid var(--line);
@@ -324,27 +350,27 @@
   html.keyboard dialog.add-dialog {
     top: var(--view-top);
     bottom: auto;
-    margin-top: 0.5rem;
+    margin-top: var(--s1);
     max-height: calc(var(--view-height) - 1rem);
   }
-  html.keyboard #edit-view { padding-bottom: calc(4rem + var(--keyboard-height)); }
+  html.keyboard #edit-view { padding-bottom: calc(var(--s8) + var(--keyboard-height)); }
   dialog.add-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
   dialog.add-dialog form.add { border: none; padding: 0; }
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
-  .add-status { margin: 0.75rem 0 0; }
+  .add-status { margin: var(--s2) 0 0; }
   .add-status:empty { display: none; }
-  p.collections-status { margin: 0 0 0.75rem; }
+  p.collections-status { margin: 0 0 var(--s2); }
   .collections-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 1.25rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--s2);
   }
-  label { font-size: 0.85rem; color: var(--ink-soft); display: flex; flex-direction: column; gap: 0.3rem; }
+  label { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); display: flex; flex-direction: column; gap: var(--half); }
   input:not([type="radio"]):not([type="checkbox"]), textarea, select {
     font: inherit;
     /* iPhones zoom the page in when a field's text is under 16px, and the app
@@ -353,29 +379,26 @@
     color: var(--ink);
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.55rem 0.7rem;
+    border-radius: var(--s1);
+    padding: calc(0.75rem - 1px) var(--in2);
     width: 100%;
   }
   input[type="radio"], input[type="checkbox"] { width: auto; flex-shrink: 0; }
   textarea {
     resize: vertical;
-    min-height: 4.5rem;
+    min-height: 5rem;
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    /* The serif face sits high in its line box, so the shared input padding
-       leaves the first line crammed against the top border. */
-    padding: 0.75rem 0.75rem 0.7rem;
-    line-height: 1.5;
+    font-size: var(--type-quote); line-height: var(--line-quote);
+    padding: var(--in2);
   }
   /* Who said it: opens a list of the names used before, with a search box. */
   .who { position: relative; }
-  .who input.who-value:not([type="radio"]):not([type="checkbox"]) { padding-right: 2.2rem; text-overflow: ellipsis; cursor: pointer; }
+  .who input.who-value:not([type="radio"]):not([type="checkbox"]) { padding-right: var(--s5); text-overflow: ellipsis; cursor: pointer; }
   .who::after {
     content: "";
     position: absolute;
-    right: 0.95rem;
-    bottom: 1.15rem;
+    right: 1.125rem;
+    bottom: 1.375rem;
     width: 0.5rem;
     height: 0.5rem;
     border: solid var(--ink-soft);
@@ -385,7 +408,7 @@
   }
   .who-menu {
     position: absolute;
-    top: calc(100% + 0.25rem);
+    top: calc(100% + var(--half));
     left: 0;
     right: 0;
     z-index: 5;
@@ -395,10 +418,10 @@
     overflow: hidden;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 6px;
+    border-radius: var(--s1);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   }
-  .who-search { padding: 0.5rem; border-bottom: 1px solid var(--line); }
+  .who-search { padding: var(--s1); border-bottom: 1px solid var(--line); }
   .who-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .who-menu[hidden] { display: none; }
   /* Room to scroll the open list into sight. It stays the same size as the
@@ -412,7 +435,7 @@
     visibility: hidden;
   }
   .who-option {
-    padding: 0.6rem 0.75rem;
+    padding: var(--s1) var(--s2);
     color: var(--ink);
     overflow-wrap: anywhere;
     cursor: pointer;
@@ -431,16 +454,16 @@
   .who-option.new:first-child { border-top: none; }
   .who-option.new:hover, .who-option.new.active { background: var(--paper); }
   /* One thing said, inside a quote with more than one speaker. */
-  .replies { display: flex; flex-direction: column; gap: 0.75rem; }
+  .replies { display: flex; flex-direction: column; gap: var(--s2); }
   .replies:empty { display: none; }
   .reply {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--s2);
     border-left: 3px solid var(--line);
-    padding-left: 0.9rem;
+    padding-left: var(--s2);
   }
-  .reply button, button.add-reply { align-self: flex-start; margin-left: -0.4rem; }
+  .reply button, button.add-reply { align-self: flex-start; margin-left: calc(-1 * var(--s1)); }
   button.add-reply { color: var(--accent); }
   /* Quote boxes grow with their text. A hidden copy of the text sets the
      height, always one line ahead, so the box never scrolls inside itself
@@ -455,32 +478,31 @@
     overflow-wrap: break-word;
     border: 1px solid transparent;
     font-family: var(--font-display);
-    font-size: 1.05rem;
-    padding: 0.75rem 0.75rem 0.7rem;
-    line-height: 1.5;
+    font-size: var(--type-quote); line-height: var(--line-quote);
+    padding: var(--in2);
     letter-spacing: normal;
     text-transform: none;
   }
-  .form-actions { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
-  .form-hint { font-size: 0.8rem; color: var(--ink-soft); margin: 0; }
-  .form-error { font-size: 0.85rem; color: var(--danger); margin: 0; min-height: 1.3em; }
+  .form-actions { display: flex; gap: var(--s1); align-items: center; flex-wrap: wrap; }
+  .form-hint { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); margin: 0; }
+  .form-error { font-size: var(--type-label); line-height: var(--line-label); color: var(--danger); margin: 0; min-height: var(--line-label); }
 
-  .list-tools { display: flex; gap: 0.6rem; margin-bottom: 1rem; align-items: center; }
-  .list-tools input { flex: 1; }
+  .list-tools { display: flex; gap: var(--s1); margin-bottom: var(--s2); align-items: center; }
+  .list-tools input:not([type="radio"]):not([type="checkbox"]) { flex: 1; min-width: 0; padding: var(--in1) calc(0.75rem - 1px); }
   #select-bar {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    margin-bottom: 1rem;
-    padding: 0.7rem 0.9rem;
+    gap: var(--s1);
+    margin-bottom: var(--s2);
+    padding: var(--in2);
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--s1);
   }
   #select-bar[hidden] { display: none; }
-  .select-bar-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
-  #select-count { font-size: 0.85rem; font-weight: 600; color: var(--ink); }
-  .select-bar-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .select-bar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); }
+  #select-count { font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; color: var(--ink); }
+  .select-bar-actions { display: flex; gap: var(--s1); flex-wrap: wrap; }
   button.chip.danger { color: var(--danger); border-color: var(--danger); }
   /* Still a checkbox, drawn as a circle that fills in with a check. */
   input.quote-check[type="checkbox"] {
@@ -488,8 +510,8 @@
     appearance: none;
     box-sizing: border-box;
     position: relative;
-    width: 1.4rem;
-    height: 1.4rem;
+    width: var(--s3);
+    height: var(--s3);
     margin: 0;
     flex-shrink: 0;
     border: 1.5px solid var(--ink-soft);
@@ -508,16 +530,16 @@
     border-width: 0 2px 2px 0;
     transform: translate(-50%, -50%) rotate(45deg);
   }
-  ul.quotes li.selecting { display: flex; gap: 0.7rem; align-items: flex-start; }
+  ul.quotes li.selecting { display: flex; gap: var(--s1); align-items: flex-start; }
   ul.quotes li.selecting .qbody { flex: 1; min-width: 0; }
   button.icon-btn {
-    width: 2.1rem;
-    height: 2.1rem;
+    width: var(--s5);
+    height: var(--s5);
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
+    font-size: var(--type-title); line-height: var(--line-title);
     line-height: 1;
     flex-shrink: 0;
     position: relative;
@@ -526,37 +548,36 @@
     content: attr(data-waiting);
     box-sizing: border-box;
     position: absolute;
-    top: -0.4rem;
-    right: -0.4rem;
-    min-width: 1.15rem;
-    height: 1.15rem;
-    padding: 0 0.25rem;
+    top: calc(-1 * var(--s1));
+    right: calc(-1 * var(--s1));
+    min-width: var(--s2);
+    height: var(--s2);
+    padding: 0 var(--half);
     border-radius: 999px;
     background: var(--danger);
     color: #fff;
-    font-size: 0.68rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
     font-weight: 700;
-    line-height: 1.15rem;
     text-align: center;
   }
   .drawer-badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 1.15rem;
-    height: 1.15rem;
-    padding: 0 0.3rem;
+    min-width: var(--s2);
+    height: var(--s2);
+    padding: 0 var(--half);
     border-radius: 999px;
     background: var(--danger);
     color: #fff;
-    font-size: 0.68rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
     font-weight: 700;
     vertical-align: middle;
   }
   .drawer-badge[hidden] { display: none; }
   button.chip {
-    font-size: 0.85rem;
-    padding: 0.45rem 0.8rem;
+    font-size: var(--type-label); line-height: var(--line-label);
+    padding: var(--in1) var(--in2);
     white-space: nowrap;
     color: var(--ink-soft);
   }
@@ -578,16 +599,16 @@
   .filter-wrap { position: relative; }
   .filter-menu {
     position: absolute;
-    top: calc(100% + 0.4rem);
+    top: calc(100% + var(--s1));
     left: 0;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--s1);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    padding: 0.5rem;
+    padding: var(--s1);
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: var(--half);
     min-width: 11rem;
     z-index: 10;
     text-align: left;
@@ -595,24 +616,24 @@
   .filter-menu[hidden] { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
   #collections-add-menu, #collections-sort-menu, #cd-filter-menu { left: auto; right: 0; }
-  .filter-people { display: flex; flex-direction: column; gap: 0.15rem; max-height: 50vh; overflow-y: auto; }
+  .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   .filter-menu-label {
-    font-size: 0.75rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     color: var(--ink-soft);
-    margin: 0.5rem 0.6rem 0.2rem;
+    margin: var(--s1) var(--s1) var(--half);
   }
-  .filter-menu-label:first-child { margin-top: 0.2rem; }
+  .filter-menu-label:first-child { margin-top: var(--half); }
   .filter-option {
     border: none;
     background: none;
     text-align: left;
-    padding: 0.5rem 0.6rem;
-    border-radius: 4px;
-    font-size: 0.85rem;
+    padding: var(--s1) var(--s1);
+    border-radius: var(--s1);
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     cursor: pointer;
   }
@@ -620,35 +641,34 @@
   .filter-option[aria-pressed="true"] { font-weight: 600; }
   .filter-option[aria-pressed="true"]::before { content: "✓ "; }
 
-  ul.quotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  ul.quotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
   ul.quotes li {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 1rem 1.1rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
     cursor: pointer;
   }
   ul.quotes li.open { border-color: var(--accent); cursor: default; }
   ul.quotes blockquote {
     margin: 0;
     font-family: var(--font-display);
-    font-size: 1.05rem;
+    font-size: var(--type-quote); line-height: var(--line-quote);
   }
   ul.quotes blockquote p { margin: 0; }
   ul.quotes blockquote .speaker {
-    margin: 0.1rem 0 0.6rem;
+    margin: 0 0 var(--s1);
     font-family: var(--font-ui);
-    font-size: 0.85rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     font-weight: 600;
   }
   ul.quotes blockquote .speaker:last-child { margin-bottom: 0; }
   ul.quotes .meta .fav-toggle {
     border: none;
     background: none;
-    padding: 0 0 0 0.2rem;
-    margin: -0.3rem -0.2rem -0.3rem 0;
-    font-size: 1.15rem;
-    line-height: 1;
+    padding: 0 0 0 var(--half);
+    margin: 0;
+    font-size: var(--type-quote); line-height: var(--line-quote);
     color: var(--ink-soft);
     cursor: pointer;
     align-self: center;
@@ -657,59 +677,59 @@
   ul.quotes .meta .fav-toggle:hover:not(:disabled) { color: var(--mark); }
   ul.quotes .meta .fav-toggle:disabled { cursor: default; opacity: 1; }
   ul.quotes .meta {
-    margin-top: 0.5rem;
+    margin-top: var(--s1);
     display: flex;
     align-items: baseline;
-    gap: 0.6rem;
+    gap: var(--s1);
     flex-wrap: wrap;
-    font-size: 0.85rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink-soft);
   }
   ul.quotes .meta .by { color: var(--ink); font-weight: 600; }
   ul.quotes .meta .shared { font-style: italic; }
   ul.quotes .meta .date {
     font-family: var(--font-mono);
-    font-size: 0.75rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
   }
   ul.quotes .meta .in-collections {
-    font-size: 0.75rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
     color: var(--ink-soft);
-    border: 1px solid var(--line);
+    box-shadow: inset 0 0 0 1px var(--line);
     border-radius: 999px;
-    padding: 0.05rem 0.45rem;
+    padding: 0 var(--s1);
     white-space: nowrap;
   }
   ul.quotes .meta .spacer { flex: 1; }
-  ul.quotes .meta .hint { font-size: 0.75rem; }
-  ul.quotes .note { margin: 0.3rem 0 0; font-size: 0.85rem; font-style: italic; color: var(--ink-soft); }
+  ul.quotes .meta .hint { font-size: var(--type-caption); line-height: var(--line-caption); }
+  ul.quotes .note { margin: 0; font-size: var(--type-label); line-height: var(--line-label); font-style: italic; color: var(--ink-soft); }
 
-  ul.collections, ul.friends { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  ul.collections, ul.friends { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
   ul.collections li, ul.friends li {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.9rem 1.1rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: var(--s2);
   }
-  ul.collections .col-count, ul.friends .col-count { font-size: 0.8rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
-  ul.friends .friend-name { flex: 1; font-size: 1rem; font-weight: 600; color: var(--ink); }
+  ul.collections .col-count, ul.friends .col-count { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  ul.friends .friend-name { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
 
   ul.collections .col-badge {
-    font-size: 0.7rem;
+    font-size: var(--type-caption); line-height: var(--line-caption);
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--accent-ink);
     background: var(--accent);
     border-radius: 999px;
-    padding: 0.1rem 0.45rem;
+    padding: 0 var(--s1);
   }
   ul.collections .col-badge.requests, ul.collections .col-badge.new { color: #fff; background: var(--danger); }
   ul.collections li.legacy { border-style: dashed; }
   ul.collections li.clickable { cursor: pointer; }
   ul.collections li.clickable:hover { border-color: var(--accent); }
-  ul.collections .col-name-static { flex: 1; font-size: 1rem; font-weight: 600; color: var(--ink); }
+  ul.collections .col-name-static { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
 
   /* Both of these carry their own [hidden] rules: an unconditional display
      would otherwise beat the UA's [hidden] { display: none }. */
@@ -718,20 +738,19 @@
   .note-card {
     display: flex;
     align-items: flex-start;
-    gap: 0.6rem;
+    gap: var(--s1);
     background: var(--card);
     border: 1px solid var(--line);
     border-left: 3px solid var(--accent);
-    border-radius: 4px;
-    padding: 0.7rem 0.8rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
   }
-  .note-card + .note-card { margin-top: 0.6rem; }
-  .note-icon { font-size: 1rem; line-height: 1.5; }
+  .note-card + .note-card { margin-top: var(--s1); }
+  .note-icon { font-size: var(--type-body); line-height: var(--line-label); }
   .note-body {
     flex: 1;
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.5;
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink-soft);
   }
   .note-body strong { color: var(--ink); font-weight: 600; }
@@ -739,95 +758,96 @@
     border: none;
     background: none;
     color: var(--ink-soft);
-    font-size: 1.1rem;
-    line-height: 1;
-    padding: 0.1rem 0.25rem;
+    font-size: var(--type-quote); line-height: var(--line-quote);
+    padding: 0 var(--half);
     cursor: pointer;
   }
 
-  .code-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.5rem; }
+  .code-row { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; margin-top: var(--s1); }
   .code-row[hidden] { display: none; }
   .code-row strong {
     font-family: var(--font-mono);
     letter-spacing: 0.08em;
     color: var(--ink);
   }
-  #mg-name { margin-bottom: 0.2rem; }
+  #mg-name { margin-bottom: var(--half); }
   .back-btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    min-height: 2.5rem;
-    margin-bottom: 1.1rem;
-    padding: 0.4rem 1rem 0.4rem 0.7rem;
+    gap: var(--s1);
+    min-height: var(--s5);
+    margin-bottom: var(--s2);
+    padding: var(--in1) var(--in2) var(--in1) var(--in1);
     border-radius: 999px;
-    font-size: 0.9rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     font-weight: 600;
     color: var(--accent);
   }
   .back-btn:hover { border-color: var(--accent); }
   /* The page is a column with its own gap, so don't stretch or add to it. */
-  #import-back { align-self: flex-start; margin-bottom: -1.1rem; }
-  .manage-btn { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; font-size: 0.9rem; font-weight: 600; }
+  #import-back { align-self: flex-start; margin-bottom: calc(-1 * var(--s2)); }
+  .manage-btn { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--s5); font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; }
   .people-block {
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.75rem;
-    margin-bottom: 0.75rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
+    margin-bottom: var(--s2);
   }
   .people-block:last-child { margin-bottom: 0; }
-  .section-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin-bottom: var(--s2); }
   .section-head h2 { margin: 0; }
-  .head-actions { display: flex; gap: 0.6rem; }
+  .head-actions { display: flex; gap: var(--s1); }
 
   .actions {
-    margin-top: 0.75rem;
-    padding-top: 0.75rem;
+    margin-top: var(--s2);
+    padding-top: var(--in1);
     border-top: 1px solid var(--line);
     display: flex;
-    gap: 0.5rem;
     flex-wrap: wrap;
     align-items: center;
   }
+  /* Text buttons, so line their words up with the quote above. */
+  .actions > button.quiet:first-child { margin-left: calc(-1 * var(--s1)); }
+  ul.quotes li.open { padding-bottom: var(--in1); }
   .share-panel[hidden] { display: none; }
   .share-panel {
-    margin-top: 0.75rem;
-    padding: 0.75rem;
+    margin: var(--s1) 0;
+    padding: var(--in2);
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: 4px;
+    border-radius: var(--s1);
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: var(--s1);
   }
-  .share-title { font-size: 0.8rem; color: var(--ink-soft); margin: 0; }
-  .share-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .share-title { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); margin: 0; }
+  .share-row { display: flex; gap: var(--s1); flex-wrap: wrap; }
   .shared-with {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--s1);
     flex-wrap: wrap;
-    margin-top: 0.6rem;
+    margin-top: var(--s1);
   }
   .shared-with[hidden] { display: none; }
-  .shared-with-label { font-size: 0.8rem; color: var(--ink-soft); }
+  .shared-with-label { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
   .recipient-chip {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
-    font-size: 0.8rem;
+    gap: var(--half);
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+    padding: var(--half) var(--half) var(--half) var(--s1);
   }
   .recipient-chip .chip-remove {
     border: none;
     background: none;
-    padding: 0 0.2rem;
-    font-size: 1rem;
+    padding: 0 var(--half);
+    font-size: var(--type-body); line-height: var(--line-body);
     line-height: 1;
     color: var(--ink-soft);
     cursor: pointer;
@@ -839,7 +859,7 @@
     opacity: 1;
   }
   .share-panel .status:not(:empty) {
-    font-size: 0.85rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     margin: 0;
   }
@@ -847,25 +867,25 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 0.4rem;
-    font-size: 0.85rem;
+    gap: var(--s1);
+    font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     background: var(--paper);
     border: 1px solid var(--line);
     border-radius: 999px;
-    padding: 0.35rem 0.75rem;
+    padding: var(--in1) var(--in2);
     cursor: pointer;
   }
   .check-pill input { margin: 0; }
-  #f-collection-field .share-row, #f-share-field .share-row { margin-top: 0.5rem; }
+  #f-collection-field .share-row, #f-share-field .share-row { margin-top: var(--s1); }
 
   .empty {
     border: 1px dashed var(--line);
-    border-radius: 4px;
-    padding: 1.5rem;
+    border-radius: var(--s1);
+    padding: calc(var(--s3) - 1px);
     color: var(--ink-soft);
     text-align: center;
-    font-size: 0.95rem;
+    font-size: var(--type-label); line-height: var(--line-label);
   }
 
   .panel[hidden] { display: none; }
@@ -873,41 +893,44 @@
   #import-view section {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 1.25rem;
+    border-radius: var(--s1);
+    padding: var(--in2);
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: var(--s2);
   }
-  #import-view textarea { font-family: var(--font-mono); font-size: 16px; min-height: 6rem; }
-  .backup-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
-  #import-options { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
-  .option-group { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.4rem 0 0.9rem; }
-  .option-group label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; color: var(--ink); cursor: pointer; }
-  .status { font-size: 0.85rem; color: var(--ink-soft); margin: 0; min-height: 1.3em; }
+  #import-view textarea { font-family: var(--font-mono); font-size: 16px; line-height: var(--line-body); min-height: 6rem; }
+  .backup-actions { display: flex; gap: var(--s1); flex-wrap: wrap; }
+  #import-options { margin-top: var(--s2); padding-top: var(--s2); border-top: 1px solid var(--line); }
+  .option-group { display: flex; flex-direction: column; gap: var(--s1); margin: var(--s1) 0 var(--s2); }
+  .option-group label { display: flex; align-items: center; gap: var(--s1); font-size: var(--type-label); line-height: var(--line-label); color: var(--ink); cursor: pointer; }
+  .status { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); margin: 0; min-height: var(--line-label); }
+  ul.quotes li > .status:empty { min-height: 0; }
+  /* Messages that aren't showing leave no gap at the end of a card. */
+  .panel > .form-error:empty, .panel > .form-hint:empty, .panel > .status:empty, form.add > .status:empty { min-height: 0; margin-top: calc(-1 * var(--s2)); }
   code { font-family: var(--font-mono); font-size: 0.85em; }
 
-  label.check-row { flex-direction: row; align-items: flex-start; gap: 0.5rem; }
+  label.check-row { flex-direction: row; align-items: flex-start; gap: var(--s1); }
   label.check-row[hidden] { display: none; }
-  label.check-row input { margin-top: 0.2rem; }
-  .link-row { display: flex; gap: 1rem; flex-wrap: wrap; font-size: 0.9rem; }
+  label.check-row input { margin-top: var(--half); }
+  .link-row { display: flex; gap: var(--s2); flex-wrap: wrap; font-size: var(--type-label); line-height: var(--line-label); }
   .link-row a, .form-hint a, label a { color: var(--accent); }
   #account-view .panel p { margin: 0; }
   .font-choices { border: none; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; }
-  .font-choices label { flex-direction: row; align-items: center; gap: 0.75rem; padding: 0.6rem 0; cursor: pointer; }
-  .font-choices label + label { border-top: 1px solid var(--line); }
+  .font-choices label { flex-direction: row; align-items: center; gap: var(--s2); padding: var(--s1) 0; cursor: pointer; }
+  .font-choices label + label { padding-top: var(--in1); border-top: 1px solid var(--line); }
   .font-choices input { margin: 0; }
-  .font-choices span { font-family: var(--font-display); font-size: 1.15rem; line-height: 1.4; color: var(--ink); }
-  .reminder-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+  .font-choices span { font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); color: var(--ink); }
+  .reminder-row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }
   .reminder-row input[type="time"] { width: auto !important; }
   #offline-note {
     position: sticky;
     top: 0;
     z-index: 5;
     margin: 0;
-    padding: calc(0.4rem + env(safe-area-inset-top)) 1rem 0.4rem;
+    padding: calc(var(--s1) + env(safe-area-inset-top)) var(--s2) var(--s1);
     text-align: center;
-    font-size: 0.8rem;
+    font-size: var(--type-label); line-height: var(--line-label);
     background: var(--ink);
     color: var(--paper);
   }
@@ -1046,7 +1069,7 @@
   <section>
     <h2>The collection</h2>
     <div class="list-tools">
-      <input id="search" type="search" placeholder="Search quotes or people&hellip;" aria-label="Search quotes">
+      <input id="search" type="search" placeholder="Search quotes" aria-label="Search quotes">
       <div class="filter-wrap">
         <button class="icon-btn" id="filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Filter quotes">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 4h16l-6 7v5l-4 2v-7z" /></svg>
@@ -1324,7 +1347,7 @@
     <button type="button" class="back-btn" id="cd-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
     <h2 id="cd-name"></h2>
     <div class="list-tools">
-      <input id="cd-search" type="search" placeholder="Search quotes or people&hellip;" aria-label="Search this collection">
+      <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
       <div class="filter-wrap" id="cd-filter-wrap">
         <button class="icon-btn" id="cd-filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Filter quotes">
           <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 4h16l-6 7v5l-4 2v-7z" /></svg>
