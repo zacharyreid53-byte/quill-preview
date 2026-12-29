@@ -430,8 +430,8 @@
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
   .add-status { margin: var(--s2) 0 0; }
   .add-status:empty { display: none; }
-  p.collections-status { margin: 0 0 var(--s2); }
-  .collections-status:empty { display: none; }
+  p.page-status { margin: 0 0 var(--s2); }
+  .page-status:empty { display: none; }
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
@@ -1839,7 +1839,7 @@
         </div>
       </div>
     </div>
-    <p class="form-hint collections-status" id="collections-status" role="status"></p>
+    <p class="form-hint page-status" id="collections-status" role="status"></p>
     <ul class="collections" id="collection-list"></ul>
     <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one, or join one with a code.</div>
   </section>
@@ -2033,19 +2033,7 @@
     <div class="whoami"></div>
   </header>
 
-  <section>
-    <h2>Add a friend</h2>
-    <form class="add" id="friend-form">
-      <label>Username
-        <input id="friend-username" required autocapitalize="none" spellcheck="false" placeholder="their username">
-      </label>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="friend-submit">Send request</button>
-        <p class="form-error" id="friend-error"></p>
-      </div>
-      <p class="status" id="friend-status" aria-live="polite"></p>
-    </form>
-  </section>
+  <p class="form-hint page-status" id="friends-status" role="status"></p>
 
   <section id="requests-section" hidden>
     <h2>Friend requests</h2>
@@ -2060,8 +2048,26 @@
   <section>
     <h2>Your friends</h2>
     <ul class="friends" id="friend-list"></ul>
-    <div class="empty" id="friends-empty" hidden>No friends added yet.</div>
+    <div class="empty" id="friends-empty" hidden>No friends added yet. Tap + to send a friend request.</div>
   </section>
+
+  <dialog class="add-dialog glass" id="friend-dialog" aria-labelledby="friend-title">
+    <h2 id="friend-title">Add a friend</h2>
+    <form class="add" id="friend-form">
+      <div class="glass-pane">
+        <label>Username
+          <input id="friend-username" required autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="their username">
+        </label>
+      </div>
+      <p class="form-hint">They’ll get a request to accept.</p>
+      <div class="form-actions">
+        <button class="primary" type="submit" id="friend-submit">Send request</button>
+        <button type="button" id="friend-cancel">Cancel</button>
+        <p class="form-error" id="friend-error" role="alert"></p>
+      </div>
+      <p class="status" id="friend-status" aria-live="polite"></p>
+    </form>
+  </dialog>
 </div>
 
 <!-- ============ Account & settings (#/account) ============ -->
@@ -2228,7 +2234,7 @@
       </details>
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Friends tab and type their exact username. They’ll get a request to accept.</p>
+        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept.</p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2390,6 +2396,7 @@
   </nav>
   <button class="primary dock-add" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="cd-add-quote-toggle" type="button" aria-label="Add a quote to this collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+  <button class="primary dock-add" id="friend-add-toggle" type="button" aria-label="Add a friend" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <div class="filter-wrap" id="collections-add-wrap" hidden>
     <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
     <div class="filter-menu" id="collections-add-menu" hidden>
@@ -2500,6 +2507,7 @@
     if (name !== 'collection') closeCollectionAddSection();
     if (name !== 'collection') closeCollectionFilterMenu();
     if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
+    if (name !== 'friends') $('friend-dialog').close();
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -2592,6 +2600,7 @@
     $('add-quote-toggle').hidden = name !== 'app';
     $('cd-add-quote-toggle').hidden = name !== 'collection';
     $('collections-add-wrap').hidden = name !== 'collections';
+    $('friend-add-toggle').hidden = name !== 'friends';
     const tab = PAGE_TAB[name];
     document.querySelectorAll('.tab').forEach((b) => {
       if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
@@ -4061,6 +4070,18 @@
      button looks broken. */
   const SLOW_MS = 6000;
 
+  $('friend-add-toggle').addEventListener('click', () => {
+    $('friend-form').reset();
+    $('friend-error').textContent = '';
+    if (!$('friend-submit').disabled) $('friend-status').textContent = '';
+    $('friend-dialog').showModal();
+  });
+  $('friend-cancel').addEventListener('click', () => $('friend-dialog').close());
+  /* Closing the window while the username is still being looked up calls the
+     request off, even if the window has been opened again since. */
+  let friendTry = 0;
+  $('friend-dialog').addEventListener('close', () => { friendTry += 1; });
+
   $('friend-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const err = $('friend-error');
@@ -4071,6 +4092,7 @@
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
     let match;
+    const thisTry = friendTry;
     $('friend-submit').disabled = true;
     status.textContent = 'Looking for ' + input + '…';
     const slow = setTimeout(() => {
@@ -4079,18 +4101,19 @@
     try {
       match = await findPerson(input);
     } catch (e2) {
-      err.textContent = 'Couldn’t look up that username — check your connection and try again.';
+      if (thisTry === friendTry) err.textContent = 'Couldn’t look up that username — check your connection and try again.';
       return;
     } finally {
       clearTimeout(slow);
       status.textContent = '';
       $('friend-submit').disabled = false;
     }
+    if (thisTry !== friendTry) return;
     if (!match) { err.textContent = 'No account found with that username.'; return; }
     if (friends.some((f) => f.uid === match.uid)) { err.textContent = 'You’re already friends with ' + match.name + '.'; return; }
     if (blocks[match.uid]) { err.textContent = 'You’ve blocked ' + match.name + '. Unblock them in Account & settings first.'; return; }
     if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request.'; return; }
-    if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request — check below.'; return; }
+    if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request. Close this to accept it.'; return; }
     $('friend-submit').disabled = true;
     status.textContent = 'Sending…';
     const slowSend = setTimeout(() => {
@@ -4098,11 +4121,14 @@
     }, SLOW_MS);
     try {
       await sendFriendRequest(match);
-      $('friend-form').reset();
-      status.textContent = 'Request sent to ' + match.name + '. They need to accept it on their Friends page.';
+      status.textContent = '';
+      if (thisTry === friendTry) $('friend-dialog').close();
+      flashStatus('friends-status', 'Request sent to ' + match.name + '. They need to accept it on their Friends page.', 6000);
     } catch (e2) {
       status.textContent = '';
-      err.textContent = 'Couldn’t send a request (' + (e2.code || e2.message || 'error') + ').';
+      const problem = 'Couldn’t send a request (' + (e2.code || e2.message || 'error') + ').';
+      if (thisTry === friendTry) err.textContent = problem;
+      else flashStatus('friends-status', problem, 6000);
     } finally {
       clearTimeout(slowSend);
       $('friend-submit').disabled = false;
