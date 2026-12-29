@@ -1428,27 +1428,30 @@
       var(--cover);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
   }
-  ul.collections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s2); }
-  ul.collections li { position: relative; min-width: 0; display: flex; flex-direction: column; }
-  ul.collections .cover { height: 7rem; border-radius: var(--s2); font-size: 3rem; line-height: 1; }
+  /* The collections are a plain list, one line each. The name gives way first
+     when a line is full. */
+  ul.collections { list-style: none; margin: 0; padding: 0; }
+  ul.collections li + li { border-top: 1px solid var(--glass-line); }
+  ul.collections .cover { width: var(--s4); height: var(--s4); border-radius: var(--s1); font-size: var(--type-quote); line-height: 1; }
   .col-card {
-    flex: 1;
     display: flex;
-    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+    width: 100%;
+    min-height: var(--s6);
+    padding: var(--s1) 0;
     text-align: left;
-    padding: var(--in1);
-    background: var(--glass-tile);
-    border: 1px solid var(--glass-line);
-    border-radius: var(--s3);
-    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+    background: none;
+    border: none;
+    border-radius: var(--s1);
   }
-  button.col-card:hover { border-color: var(--accent); }
-  .col-card.legacy { border-style: dashed; }
+  @media (hover: hover) { button.col-card:hover .col-name { color: var(--accent); } }
   .col-card.legacy .cover { filter: grayscale(0.7); }
-  .col-card .quiet { align-self: flex-start; padding: var(--half) var(--s1); }
-  .col-name { margin: var(--s1) var(--s1) 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-  .col-card .col-count { margin: 0 var(--s1) var(--half); }
-  .col-badges { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--half); }
+  .col-card .quiet { flex: none; padding: var(--half) var(--s1); }
+  .col-name { flex: 1; min-width: 0; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .col-card .col-count, .col-badge { flex: none; }
+  .col-badge { margin-left: calc(-1 * var(--s1)); }
+  .col-card:has(.requests) .col-count { display: none; }
   .collection-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
   .collection-title h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
   .collection-title .manage-btn { flex: none; margin-left: auto; }
@@ -1540,7 +1543,8 @@
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
     .filter-menu, .account-menu, .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
     button { transition: transform 0.15s, background-color 0.15s; }
-    .dock-add:active, .icon-btn:active, .tab:active, .col-card:active { transform: scale(0.94); }
+    .dock-add:active, .icon-btn:active, .tab:active { transform: scale(0.94); }
+    button.col-card:active { transform: scale(0.98); }
   }
   @media (prefers-reduced-motion: reduce) {
     #tab-bar::before, .auth-switch::before { transition: none; }
@@ -1586,6 +1590,7 @@
   html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
+  html[data-bg="photo"] ul.collections,
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty),
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions:has(> :not([hidden])),
   html[data-bg="photo"] .empty {
@@ -1593,6 +1598,7 @@
     border-radius: var(--s2);
   }
   html[data-bg="photo"] .collection-title { padding: var(--s1); }
+  html[data-bg="photo"] ul.collections:not(:empty) { padding: 0 var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2, html[data-bg="photo"] .section-head h2 { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
@@ -3555,18 +3561,15 @@
       card.type = 'button';
       card.addEventListener('click', () => openCollection(c.id));
 
-      const badges = document.createElement('span');
-      badges.className = 'col-badges';
       const badge = (kind, text) => {
         const b = document.createElement('span');
         b.className = 'col-badge ' + kind;
         b.textContent = text;
-        badges.appendChild(b);
+        card.appendChild(b);
       };
       if (newCollections.has(c.id)) badge('new', 'new');
       const reqCount = joinRequestCount(c);
       if (reqCount > 0) badge('requests', reqCount + ' request' + (reqCount === 1 ? '' : 's'));
-      card.appendChild(badges);
     });
 
     legacyCollections.forEach((c) => {
