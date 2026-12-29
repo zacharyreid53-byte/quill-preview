@@ -849,6 +849,8 @@
   ul.friends li { flex-wrap: wrap; }
   ul.friends .friend-name { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
 
+  ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
+
   ul.collections .col-badge {
     font-size: var(--type-caption); line-height: var(--line-caption);
     text-transform: uppercase;
@@ -2736,7 +2738,7 @@
       </details>
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept.</p>
+        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.</p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2937,7 +2939,7 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get
+    getDatabase, ref, push, set, update, remove, onValue, get, runTransaction
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
@@ -4394,6 +4396,34 @@
     await set(ref(db, 'users/' + me.uid + '/sentRequests/' + person.uid), { name: person.name, sentAt: now });
   }
 
+  /* A request nobody has answered can be sent again once this long has passed
+     since it was last sent. */
+  const RESEND_AFTER_DAYS = 3;
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  /* How long until it can be resent. Requests with no date can be right away. */
+  function resendWait(sentAt) {
+    return Math.max(0, (Date.parse(sentAt) || 0) + RESEND_AFTER_DAYS * DAY_MS - Date.now());
+  }
+
+  /* My own copy goes first, as a transaction: they clear it when they answer,
+     so an answered request can't come back. Says whether it was sent. */
+  async function resendFriendRequest(person) {
+    const now = new Date().toISOString();
+    const mine = ref(db, 'users/' + me.uid + '/sentRequests/' + person.uid);
+    const { committed } = await runTransaction(mine, (r) => {
+      if (r === null) return null; /* also what an unloaded copy looks like */
+      return resendWait(r.sentAt) > 0 ? undefined : { ...r, sentAt: now };
+    }, { applyLocally: false });
+    if (!committed || !(await get(mine)).exists()) return false;
+    try {
+      await set(ref(db, 'users/' + person.uid + '/friendRequests/' + me.uid), { name: me.name, sentAt: now });
+    } catch (e) {
+      await update(mine, { sentAt: person.sentAt }).catch(() => {});
+      throw e;
+    }
+    return true;
+  }
+
   /* The account that sees reports and can suspend people. database.rules.json
      names the same account, and that is what enforces it. */
   const ADMIN_USERNAME = 'zreid';
@@ -4497,7 +4527,18 @@
     });
   }
 
+  function daysText(ms, round) {
+    const days = round(ms / DAY_MS);
+    return days + (days === 1 ? ' day' : ' days');
+  }
+
+  let resendTimer = 0;
   function renderSentRequestsList() {
+    /* Drawn again when the next request can be resent, if Quill stays open. */
+    clearTimeout(resendTimer);
+    const waits = sentRequests.map((r) => resendWait(r.sentAt)).filter((ms) => ms > 0);
+    if (waits.length) resendTimer = setTimeout(renderSentRequestsList, Math.min(...waits) + 1000);
+
     const list = $('sent-requests-list');
     list.textContent = '';
     $('sent-requests-section').hidden = sentRequests.length === 0;
@@ -4507,7 +4548,30 @@
       const name = document.createElement('span');
       name.className = 'friend-name';
       name.textContent = p.name;
+      const wait = resendWait(p.sentAt);
+      const when = document.createElement('span');
+      when.className = 'request-when';
+      const ago = Date.now() - Date.parse(p.sentAt);
+      when.textContent = wait > 0 ? 'Resend in ' + daysText(wait, Math.ceil)
+        : ago ? 'Sent ' + daysText(ago, Math.floor) + ' ago' : 'Not answered yet';
+      name.appendChild(when);
       li.appendChild(name);
+
+      const resendBtn = document.createElement('button');
+      resendBtn.type = 'button';
+      resendBtn.textContent = 'Resend';
+      resendBtn.disabled = wait > 0;
+      resendBtn.addEventListener('click', async () => {
+        resendBtn.disabled = cancelBtn.disabled = true;
+        try {
+          const sent = await resendFriendRequest(p);
+          flashStatus('friends-status', sent ? 'Request sent to ' + p.name + ' again.' : p.name + ' has already answered, or the request was just resent.', 6000);
+        } catch (e) {
+          alert('Couldn’t resend (' + (e.code || e.message || 'error') + ').');
+        }
+        renderSentRequestsList();
+      });
+      li.appendChild(resendBtn);
 
       const cancelBtn = document.createElement('button');
       cancelBtn.type = 'button';
@@ -4606,7 +4670,7 @@
     if (!match) { err.textContent = 'No account found with that username.'; return; }
     if (friends.some((f) => f.uid === match.uid)) { err.textContent = 'You’re already friends with ' + match.name + '.'; return; }
     if (blocks[match.uid]) { err.textContent = 'You’ve blocked ' + match.name + '. Unblock them in Account & settings first.'; return; }
-    if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request.'; return; }
+    if (sentRequests.some((r) => r.uid === match.uid)) { err.textContent = 'You already sent ' + match.name + ' a request. Close this to see it, or to resend it after ' + RESEND_AFTER_DAYS + ' days.'; return; }
     if (friendRequests.some((r) => r.uid === match.uid)) { err.textContent = match.name + ' already sent you a request. Close this to accept it.'; return; }
     $('friend-submit').disabled = true;
     status.textContent = 'Sending…';
