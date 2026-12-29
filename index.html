@@ -906,17 +906,6 @@
   /* Text buttons, so line their words up with the quote above. */
   .actions > button.quiet:first-child { margin-left: calc(-1 * var(--s1)); }
   ul.quotes li.open { padding-bottom: var(--in1); }
-  .share-panel[hidden] { display: none; }
-  .share-panel {
-    margin: var(--s1) 0;
-    padding: var(--in2);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: var(--s1);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s1);
-  }
   .share-title { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); margin: 0; }
   .share-row { display: flex; gap: var(--s1); flex-wrap: wrap; }
   .shared-with {
@@ -955,17 +944,12 @@
     border-style: dashed;
     opacity: 1;
   }
-  .share-panel .status:not(:empty) {
-    font-size: var(--type-label); line-height: var(--line-label);
-    color: var(--ink);
-    margin: 0;
-  }
-  #share-title { overflow-wrap: anywhere; }
-  #share-title:focus { outline: none; }
-  #share-dialog form { display: flex; flex-direction: column; gap: var(--s2); }
-  #share-body { display: flex; flex-direction: column; gap: var(--s2); }
-  #share-dialog .share-row button { max-width: 100%; overflow-wrap: anywhere; }
-  #share-preview {
+  /* The Share and Add to collection windows */
+  .quote-window h2 { overflow-wrap: anywhere; }
+  .quote-window h2:focus { outline: none; }
+  .quote-window form, .window-body { display: flex; flex-direction: column; gap: var(--s2); }
+  .quote-window .share-row button { max-width: 100%; overflow-wrap: anywhere; }
+  .quote-preview {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 4;
@@ -974,9 +958,9 @@
     white-space: pre-line;
     overflow-wrap: anywhere;
   }
-  #share-preview[hidden] { display: none; }
-  #share-status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
-  #share-status:empty { display: none; }
+  .quote-preview[hidden] { display: none; }
+  .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+  .quote-window .status:empty { display: none; }
   .check-pill {
     display: flex;
     flex-direction: row;
@@ -1102,7 +1086,7 @@
       radial-gradient(26rem 24rem at 100% 92%, var(--glow-gold), transparent 100%);
   }
   #top-bar::before { background-color: var(--paper); }
-  dialog.glass, form.add, .panel, .people-block, .note-card, .hero, #select-bar, #select-bar ~ .share-panel,
+  dialog.glass, form.add, .panel, .people-block, .note-card, .hero, #select-bar,
   #import-view section, ul.quotes li, ul.collections li, ul.friends li {
     --paper: var(--glass-field);
     --card: var(--glass-pane);
@@ -1111,7 +1095,7 @@
   }
   /* No blur on these: a long list of blurred ones scrolls badly on a phone,
      and there is only soft colour behind them. */
-  form.add, .panel, .people-block, .note-card, .hero, #select-bar, #select-bar ~ .share-panel,
+  form.add, .panel, .people-block, .note-card, .hero, #select-bar,
   #import-view section, ul.quotes li, ul.friends li {
     background: var(--glass-tile);
     border-color: var(--glass-line);
@@ -1251,7 +1235,6 @@
   }
   .list-top:has(.filter-menu:not([hidden])) { z-index: 9; }
   .list-top > :last-child, .list-top > :not([hidden]):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
-  .list-top .share-panel { max-height: 40vh; overflow-y: auto; }
   header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
   #offline-note { z-index: 8; }
   .avatar { position: relative; }
@@ -2114,12 +2097,11 @@
       </div>
       <div class="select-bar-actions">
         <button class="chip" type="button" id="select-all">Select all</button>
-        <button class="chip" type="button" id="select-add-collection">Add to collection</button>
+        <button class="chip" type="button" id="select-add-collection" aria-haspopup="dialog">Add to collection</button>
         <button class="chip" type="button" id="select-share" aria-haspopup="dialog">Share</button>
         <button class="chip danger" type="button" id="select-delete">Delete</button>
       </div>
     </div>
-    <div id="select-collection-panel" class="share-panel" hidden></div>
     </div>
     <dialog class="add-dialog glass" id="add-section" aria-labelledby="form-title">
       <h2 id="form-title">Add a quote</h2>
@@ -2811,13 +2793,24 @@
 </div>
 
 <!-- ============ Share one quote, or the selected ones ============ -->
-<dialog class="add-dialog glass" id="share-dialog" aria-labelledby="share-title">
+<dialog class="add-dialog glass quote-window" id="share-dialog" aria-labelledby="share-title">
   <h2 id="share-title" tabindex="-1" autofocus>Share this quote</h2>
   <form method="dialog">
-    <p id="share-preview"></p>
-    <div id="share-body"></div>
+    <p class="quote-preview" id="share-preview"></p>
+    <div class="window-body" id="share-body"></div>
     <p class="status" id="share-status" role="status"></p>
     <div class="form-actions"><button type="submit" id="share-done">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ============ Add one quote, or the selected ones, to a collection ============ -->
+<dialog class="add-dialog glass quote-window" id="collect-dialog" aria-labelledby="collect-title">
+  <h2 id="collect-title" tabindex="-1" autofocus>Add to a collection</h2>
+  <form method="dialog">
+    <p class="quote-preview" id="collect-preview"></p>
+    <div class="window-body" id="collect-body"></div>
+    <p class="status" id="collect-status" role="status"></p>
+    <div class="form-actions"><button type="submit" id="collect-done">Done</button></div>
   </form>
 </dialog>
 
@@ -2958,6 +2951,8 @@
   let openId = null;
   let sharingIds = [];  /* the quotes the Share window is about */
   let sharingBusy = false; /* while they're on their way to a friend */
+  let collectingIds = [];  /* the quotes the Add to collection window is about */
+  let collectingBusy = false; /* while they're being added */
   let favOnly = false;
   let ownerFilter = 'mine'; /* 'mine' | 'others' (shared with me) | 'all' */
   let selectMode = false;
@@ -2979,7 +2974,7 @@
     if (name !== 'collections') { closeCollectionsSortMenu(); closeCollectionDialog(); }
     if (name !== 'friends') $('friend-dialog').close();
     if (name !== 'manage') $('invite-dialog').close();
-    if (name !== 'app') $('share-dialog').close();
+    if (name !== 'app') { $('share-dialog').close(); $('collect-dialog').close(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -3460,6 +3455,7 @@
   });
 
   function renderCollectionsList() {
+    if ($('collect-dialog').open) renderCollectDialog();
     const list = $('collection-list');
     list.textContent = '';
     $('collections-empty').hidden = collections.length > 0 || legacyCollections.length > 0;
@@ -5952,6 +5948,7 @@
   function renderList() {
     assignPersonHues();
     if ($('share-dialog').open) renderShareDialog();
+    if ($('collect-dialog').open) renderCollectDialog();
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     const empty = $('empty');
@@ -6091,6 +6088,8 @@
         collectionBtn.type = 'button';
         collectionBtn.className = 'quiet';
         collectionBtn.textContent = 'Add to collection';
+        collectionBtn.setAttribute('aria-haspopup', 'dialog');
+        collectionBtn.addEventListener('click', () => openCollectDialog([q.id]));
         actions.appendChild(collectionBtn);
 
         const edit = document.createElement('button');
@@ -6147,56 +6146,6 @@
         }
         li.appendChild(sharedRow);
         li.appendChild(sharedStatus);
-
-        const collectionPanel = document.createElement('div');
-        collectionPanel.className = 'share-panel';
-        collectionPanel.hidden = true;
-        li.appendChild(collectionPanel);
-
-        function renderQuoteCollectionPanel(keepMessage) {
-          collectionPanel.textContent = '';
-          const status = document.createElement('p');
-          status.className = 'status';
-          if (keepMessage) status.textContent = keepMessage;
-
-          if (collections.length > 0) {
-            const t1 = document.createElement('p');
-            t1.className = 'share-title';
-            t1.textContent = 'Add to:';
-            collectionPanel.appendChild(t1);
-            const row = document.createElement('div');
-            row.className = 'share-row';
-            collections.forEach((c) => {
-              const b = document.createElement('button');
-              b.type = 'button';
-              if (collectionHasQuote(c, q)) {
-                b.textContent = '✓ ' + c.name;
-                b.className = 'shared-already';
-                b.disabled = true;
-                b.title = 'Already in ' + c.name;
-              } else {
-                b.textContent = c.name;
-                b.addEventListener('click', async () => {
-                  await addQuotesToCollection([q], c, status);
-                  renderQuoteCollectionPanel(status.textContent);
-                });
-              }
-              row.appendChild(b);
-            });
-            collectionPanel.appendChild(row);
-          } else {
-            const t1 = document.createElement('p');
-            t1.className = 'share-title';
-            t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
-            collectionPanel.appendChild(t1);
-          }
-          collectionPanel.appendChild(status);
-        }
-
-        collectionBtn.addEventListener('click', () => {
-          if (collectionPanel.hidden) renderQuoteCollectionPanel();
-          collectionPanel.hidden = !collectionPanel.hidden;
-        });
       }
 
       li.addEventListener('click', (e) => {
@@ -6281,7 +6230,6 @@
     openId = null;
     $('select-toggle').setAttribute('aria-pressed', String(on));
     $('select-bar').hidden = !on;
-    $('select-collection-panel').hidden = true;
     renderList();
   }
 
@@ -6314,7 +6262,7 @@
     return quotes.filter((q) => sharingIds.includes(q.id));
   }
 
-  function shareSection(title) {
+  function windowSection(bodyId, title) {
     const pane = document.createElement('div');
     pane.className = 'glass-pane';
     const heading = document.createElement('p');
@@ -6323,7 +6271,7 @@
     const row = document.createElement('div');
     row.className = 'share-row';
     pane.append(heading, row);
-    $('share-body').appendChild(pane);
+    $(bodyId).appendChild(pane);
     return row;
   }
 
@@ -6338,7 +6286,7 @@
     $('share-body').textContent = '';
 
     if (friends.length > 0) {
-      const row = shareSection('Send to a friend in Quill');
+      const row = windowSection('share-body', 'Send to a friend in Quill');
       friends.forEach((person) => {
         const b = document.createElement('button');
         b.type = 'button';
@@ -6369,11 +6317,11 @@
         row.appendChild(b);
       });
     } else {
-      const noOne = shareSection('You haven’t added any friends yet. Add them on the Friends tab to send quotes straight to them.');
+      const noOne = windowSection('share-body', 'You haven’t added any friends yet. Add them on the Friends tab to send quotes straight to them.');
       noOne.remove();
     }
 
-    const row = shareSection('Send in a message');
+    const row = windowSection('share-body', 'Send in a message');
     const text = () => getSharingQuotes().map(shareAsText).join('\n\n');
     if (canShareText()) row.appendChild(shareTextButton(text));
     const copy = document.createElement('button');
@@ -6414,57 +6362,60 @@
     return ok;
   }
 
-  async function addSelectedToCollection(c, statusEl) {
-    /* Quotes already in the collection are skipped so "3 new" adds exactly 3. */
-    const fresh = getSelectedQuotes().filter((q) => !collectionHasQuote(c, q));
-    if (fresh.length === 0) {
-      statusEl.textContent = c.name + ' already has every selected quote.';
-      return;
-    }
-    await addQuotesToCollection(fresh, c, statusEl);
+  /* ---- The Add to collection window ----
+     Works like the Share window, for one quote or the selected ones. */
+  function openCollectDialog(ids) {
+    collectingIds = ids;
+    $('collect-status').textContent = '';
+    renderCollectDialog();
+    if (!$('collect-dialog').open) $('collect-dialog').showModal();
   }
 
-  function renderSelectCollectionPanel(keepMessage) {
-    const panel = $('select-collection-panel');
-    panel.textContent = '';
-    const status = document.createElement('p');
-    status.className = 'status';
-    if (keepMessage) status.textContent = keepMessage;
+  function renderCollectDialog() {
+    const qs = quotes.filter((q) => collectingIds.includes(q.id));
+    if (qs.length === 0) { $('collect-dialog').close(); return; }
+    const one = qs.length === 1;
+    const status = $('collect-status');
+    $('collect-title').textContent = one ? 'Add to a collection' : 'Add ' + qs.length + ' quotes to a collection';
+    $('collect-preview').hidden = !one;
+    $('collect-preview').textContent = one ? shareAsText(qs[0]) : '';
+    $('collect-body').textContent = '';
 
-    if (collections.length > 0) {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'Add the selected quotes to:';
-      panel.appendChild(t1);
-      const row = document.createElement('div');
-      row.className = 'share-row';
-      const selected = getSelectedQuotes();
-      collections.forEach((c) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        const fresh = selected.filter((q) => !collectionHasQuote(c, q)).length;
-        if (fresh === 0 && selected.length > 0) {
-          b.textContent = '✓ ' + c.name;
-          b.className = 'shared-already';
-          b.disabled = true;
-          b.title = c.name + ' already has every selected quote';
-        } else {
-          b.textContent = c.name + (fresh < selected.length ? ' (' + fresh + ' new)' : '');
-          b.addEventListener('click', async () => {
-            await addSelectedToCollection(c, status);
-            renderSelectCollectionPanel(status.textContent);
-          });
-        }
-        row.appendChild(b);
-      });
-      panel.appendChild(row);
-    } else {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
-      panel.appendChild(t1);
+    if (collections.length === 0) {
+      const none = windowSection('collect-body', 'You’re not in any collections yet. Create one from the Collections tab.');
+      none.remove();
+      return;
     }
-    panel.appendChild(status);
+    const row = windowSection('collect-body', 'Your collections');
+    collections.forEach((c) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      /* Quotes already in the collection are skipped so "3 new" adds exactly 3. */
+      const fresh = qs.filter((q) => !collectionHasQuote(c, q));
+      if (fresh.length === 0) {
+        b.textContent = '✓ ' + c.name;
+        b.className = 'shared-already';
+        b.disabled = true;
+        b.title = c.name + ' already has ' + (one ? 'this quote' : 'all of these quotes');
+      } else {
+        b.textContent = c.name + (fresh.length < qs.length ? ' (' + fresh.length + ' new)' : '');
+        b.disabled = collectingBusy;
+        b.addEventListener('click', async () => {
+          if (collectingBusy) return;
+          collectingBusy = true;
+          /* As in the Share window: a late message about another quote is dropped. */
+          const ids = collectingIds;
+          const progress = { set textContent(words) { if (collectingIds === ids) status.textContent = words; } };
+          const adding = addQuotesToCollection(fresh, c, progress);
+          renderCollectDialog();
+          try { await adding; } finally {
+            collectingBusy = false;
+            if ($('collect-dialog').open) renderCollectDialog();
+          }
+        });
+      }
+      row.appendChild(b);
+    });
   }
 
   $('select-add-collection').addEventListener('click', () => {
@@ -6472,9 +6423,7 @@
       alert('Select at least one quote first.');
       return;
     }
-    const panel = $('select-collection-panel');
-    if (panel.hidden) renderSelectCollectionPanel();
-    panel.hidden = !panel.hidden;
+    openCollectDialog(getSelectedQuotes().map((q) => q.id));
   });
 
   $('select-share').addEventListener('click', () => {
