@@ -5109,8 +5109,8 @@
      Marks quotes that are overly sexual or blatantly racist, and lets people
      hide them. Everything is worked out on this device from the words alone;
      no quote is sent anywhere. It can't understand meaning, so it misses
-     innuendo and sometimes flags something innocent. Ordinary swearing isn't
-     flagged. One STRONG or RACIST term is enough. MEDIUM words (2 points) need
+     some innuendo and sometimes flags something innocent. Ordinary swearing isn't
+     flagged. One STRONG, SUGGESTIVE or RACIST term is enough. MEDIUM words (2 points) need
      company, from each other or from LIGHT ones (1 point), to reach 3.
      Words are rotated by 13, like the language filter's. To edit one, rotate
      it back. The patterns run on lower case words with single spaces, without
@@ -5144,6 +5144,29 @@
     'atrq) (ure|uvz|zr|lbhe (zbz|fvfgre|jvsr))|(jnaan|tbaan|jnag gb|tbvat gb|yrg zr) (shpx|onat) (ure|uvz|lbh|zr)|f' +
     'rk (gbl|gncr|qbyy|cbfvgvba)f?|(n uneq ?ba|uneqbaf?)|jrg qernzf?|ubeal|(fraq|frag) (zr )?ahqrf|rerpgvbaf?|ivoen' +
     'gbef?|rwnphyng(r|rf|rq|vat|vba)|oqfz');
+  /* Suggestive without an explicit word, so whole phrases only. */
+  const FLAG_SUGGESTIVE = hiddenWords(
+    '(fcernq|fcernqf|fcernqvat|bcra|bcraf|bcravat) (lbhe|ure|uvf|zl|gurz|gubfr) yrtf|yrtf (jvqr bcra|fcernq)|(urnq|' +
+    'snpr|zbhgu|gbathr|unaqf?) orgjrra (lbhe|ure|uvf|zl) (yrtf|guvtuf)|gnxr bss (lbhe|ure|uvf|zl) (oen|cnagvrf)|(gn' +
+    'xr|gbbx|gnxvat) (lbhe|ure|uvf|zl) (oen|cnagvrf) bss|(gnxr|fgevc) (vg |lbhe pybgurf |gubfr pybgurf |gung )?bss ' +
+    '(fybjyl|sbe zr|onol)|fgevc sbe zr|(yrgf|lbh|gb) trg anxrq|(fvg|fvgf|fng|fvggvat) ba (zl|lbhe|uvf|ure) snpr|evq' +
+    'r zr|evqr (uvz|ure|lbh) (uneq|nyy avtug)|oraq (lbh|ure|uvz|zr) bire|oraq bire (onol|sbe zr|naq gnxr vg)|(pbzr|' +
+    'trg|ubc|penjy|pyvzo) (va |vagb |gb )?orq jvgu zr|gnxr zr gb orq|fyrcg jvgu (lbhe|uvf|ure|zl) (jvsr|uhfonaq|tve' +
+    'ysevraq|oblsevraq|fvfgre|oebgure|zbz|qnq|obff)|(znxr|znxvat|znqr) (fjrrg |cnffvbangr )?ybir gb|(ghea|gheaf|ghe' +
+    'arq|gheavat) zr ba|fb ghearq ba|(gnyx|gnyxf|gnyxvat) qvegl|fcnax zr|(gbhpu|gbhpurq|gbhpuvat|cynl|cynlrq|cynlva' +
+    't) (jvgu )?(lbhefrys|zlfrys|uvzfrys|urefrys)|gbhpu zr (gurer|qbja gurer)|(znxr|znxrf|znqr|znxvat|trg|trgf|trgg' +
+    'vat) (zr|lbh|ure|uvz) (fb |nyy |ernyyl )*(jrg|uneq)(?! (gvzr|jbex|obvyrq))|(vz|nz|lbher|urf|furf) (fb |nyernql' +
+    ' |trggvat |nyy )*(uneq|jrg) sbe (lbh|zr|uvz|ure)|(trg|trgf|tbg|trggvat) ynvq(?! (bss|bhg|onpx|qbja|hc))|(trg|t' +
+    'rggvat) yhpxl gbavtug|bar avtug fgnaqf?|sevraqf jvgu orarsvgf|obbgl pnyyf?|dhvpxvrf?|unaxl cnaxl|argsyvk naq p' +
+    'uvyy|zbeavat jbbq|pnzry ?gbr|sbercynl|frkgvat|ync ?qnaprf?|pyrnintr|nebhfrq|(tbbq|terng|onq|jvyq|nznmvat|sernx' +
+    ') va (orq|gur fnpx)|(tb|tbrf|tbvat|jrag) qbja ba (zr|lbh|uvz|ure)|(fgvpx|chg|fubir) vg va (zr|ure)|(lbh|uvz|ur' +
+    'e) vafvqr (bs )?zr|vafvqr bs (lbh|ure)(?! (urnq|zvaq|chefr|ont|ubhfr|pne|ebbz))|(trg|trggvat|tbg) (va|vagb) (z' +
+    'l|lbhe|ure|uvf) cnagf(?! (cbpxrg|yrt))|ohytr va (lbhe|uvf|zl) cnagf|be ner lbh (whfg |ernyyl )*unccl gb frr zr' +
+    '|unaqf? (hc|qbja) (zl|ure|uvf|lbhe) (fxveg|cnagf|fuveg|qerff)|(xvff|xvffvat|yvpx) (zr|lbh|ure|uvz) (nyy bire|q' +
+    'bja gurer|rireljurer)|(jungf|abguvat|nalguvat|anxrq) (ba )?(haqre|haqrearngu) (guvf|gung|zl|lbhe|ure|uvf) (qer' +
+    'ff|fxveg|fuveg|ebor|gbjry|pybgurf|xvyg|cnagf)|uneqre qnqql|qnqql uneqre|pubxr zr (qnqql|uneqre|onol)|gvr zr hc' +
+    ' (onol|naq)|(zbna|fpernz|fpernzvat|zbnavat) zl anzr (onol|gbavtug|nyy avtug|va orq)|znxr (zr|lbh|ure|uvz) zbna' +
+    '|(jryy uhat|uhat yvxr n (ubefr|qbaxrl))|(avpr|frkl|whvpl) (nff|obbgl|ohgg)|frqhpr (zr|lbh|uvz|ure)');
   const FLAG_MEDIUM = hiddenWords(
     'qvpxf?|pbpxf?|chff(l|vrf)|gvgf|gvgg(l|vrf)|obbo(f|vrf)?|frk|nany|frzra|fcrez|pbaqbzf?|xvaxl|srgvfu(rf)?|zvysf?' +
     '|fgevccref?|fgevc pyhof?|ubbxref?|fyhg(f|gl)?|juberf?');
@@ -5171,7 +5194,7 @@
       const found = (list) => new Set(words.match(list) || []).size;
       const medium = found(FLAG_MEDIUM);
       if (found(FLAG_RACIST)) racist = true;
-      if (found(FLAG_STRONG) || (medium && medium * 2 + found(FLAG_LIGHT) >= 3)) sexual = true;
+      if (found(FLAG_STRONG) || found(FLAG_SUGGESTIVE) || (medium && medium * 2 + found(FLAG_LIGHT) >= 3)) sexual = true;
     });
     return sexual && racist ? 'overly sexual and racist' : racist ? 'racist' : sexual ? 'overly sexual' : '';
   }
