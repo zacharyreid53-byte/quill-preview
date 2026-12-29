@@ -1345,8 +1345,35 @@
   .back-context.none { color: var(--ink-soft); font-style: italic; }
   ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
   ul.quotes .side.back .flip-btn { margin-right: calc(-1 * var(--s1)); }
+  /* Out of sight where swiping is the way to turn a card, but still there for
+     VoiceOver and the keyboard. */
+  ul.quotes .meta .flip-btn.unseen:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
   ul.quotes li.turning { z-index: 1; will-change: transform; user-select: none; -webkit-user-select: none; }
+  /* The swipe lesson. A fingertip slides across the sample card until someone
+     touches it. */
+  #swipe-lesson h2 { margin: 0 0 var(--s1); outline: none; }
+  #swipe-lesson > p { margin: 0 0 var(--s2); font-size: var(--type-body); line-height: var(--line-body); min-height: calc(2 * var(--line-body)); }
+  #lesson-card { position: relative; margin-bottom: var(--s3); }
+  #lesson-finger {
+    position: absolute;
+    left: calc(50% - var(--s3));
+    bottom: var(--s2);
+    width: var(--s6);
+    height: var(--s6);
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  #swipe-lesson.touched #lesson-finger { display: none; }
+  @keyframes swipe-hint {
+    0%, 15% { opacity: 0; transform: translateX(5rem) scale(1.3); }
+    30% { opacity: 0.55; transform: translateX(5rem); }
+    65% { opacity: 0.55; transform: translateX(-5rem); }
+    80%, 100% { opacity: 0; transform: translateX(-5rem) scale(1.3); }
+  }
   @media (prefers-reduced-motion: no-preference) {
+    #lesson-finger { animation: swipe-hint 2.4s ease-in-out infinite; }
     .wrap { animation: appear 0.2s ease-out; }
     dialog.add-dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
@@ -2170,7 +2197,11 @@
       </details>
       <details>
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>On the back of the card. Swipe the card sideways, or tap the small turn button on it. Do it again to turn it back.</p>
+        <p id="help-turn-button">On the back of the card. Swipe the card sideways, or tap the small turn button on it. Do it again to turn it back.</p>
+        <div id="help-turn-swipe" hidden>
+          <p>On the back of the card. Swipe the card sideways, and again to turn it back. You can also tap a quote and choose <strong>Turn over</strong>. In a collection, just tap the quote.</p>
+          <p id="help-lesson-row"><button type="button" id="help-lesson">Show me how to swipe</button></p>
+        </div>
       </details>
       <details>
         <summary>How do I edit or delete a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2338,6 +2369,17 @@
   </form>
 </dialog>
 
+<!-- ============ How to swipe a quote, the first time Quill is opened ============ -->
+<dialog class="add-dialog glass" id="swipe-lesson" aria-labelledby="lesson-title">
+  <h2 id="lesson-title" tabindex="-1" autofocus>Every quote has a back</h2>
+  <p id="lesson-text" aria-live="polite"></p>
+  <div id="lesson-card">
+    <ul class="quotes" id="lesson-list"></ul>
+    <div id="lesson-finger" aria-hidden="true"></div>
+  </div>
+  <div class="form-actions"><button type="button" id="lesson-done">Skip</button></div>
+</dialog>
+
 <!-- ============ Tabs and the + button, over the bottom of every page ============ -->
 <div id="dock" hidden>
   <nav id="tab-bar" aria-label="Main navigation">
@@ -2473,8 +2515,10 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
+    if (name !== currentPage) $('swipe-lesson').close();
     currentPage = name;
     fitHeader();
+    if (name === 'app') offerSwipeLesson();
   }
 
   /* The list is hidden while the edit page shows, which loses its scroll
@@ -3647,7 +3691,7 @@
       front.appendChild(meta);
       addSides(li, q, front);
       li.addEventListener('click', (e) => {
-        if (flipped.has(q.id) && !e.target.closest('button')) turnOver(list, q.id);
+        if ((swipeOnly() || flipped.has(q.id)) && !e.target.closest('button')) turnOver(list, q.id);
       });
       list.appendChild(li);
     });
@@ -3853,6 +3897,10 @@
   function isAdmin() {
     return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
+
+  /* Turning cards by swiping only, with a lesson the first time. Zach is trying
+     it out first; to give it to everyone, make this return true. */
+  function swipeOnly() { return isAdmin(); }
 
   /* Friends added before August 24, 2026 were saved on one side only, and the
      database now lets someone send quotes only to people who have them as a
@@ -4155,6 +4203,7 @@
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      $('swipe-lesson').close();
       tabScroll = {};
       allQuotes = [];
       quotes = [];
@@ -4183,6 +4232,8 @@
 
     me = { uid: user.uid, name: user.displayName || usernameOf(user) };
     setAccountName(me.name);
+    $('help-turn-button').hidden = swipeOnly();
+    $('help-turn-swipe').hidden = !swipeOnly();
     rememberUsername(usernameOf(user));
     if (hasRecoveryEmail(user)) rememberLoginEmail(usernameOf(user), user.email);
 
@@ -5083,7 +5134,8 @@
   /* ---- Turning a quote over ----
      The back has the context and the date. Swiping either way turns the card
      with the finger; its turn button does the same for anyone who can't or
-     doesn't swipe. turn goes from 0 to 180 degrees, and at 90, with the card
+     doesn't swipe. With swipeOnly the button is out of sight, and Turn over on
+     an open quote, or a tap in a collection, does it instead. turn goes from 0 to 180 degrees, and at 90, with the card
      edge on, the sides swap. From there it's drawn 180 degrees back, so the
      words on the new side aren't mirrored. */
   const FLIP_MS = 620;
@@ -5206,7 +5258,7 @@
     const flipButton = (label) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'quiet flip-btn';
+      b.className = 'quiet flip-btn' + (swipeOnly() ? ' unseen' : '');
       b.setAttribute('aria-label', label);
       b.title = label;
       b.appendChild(icon('flip'));
@@ -5242,6 +5294,73 @@
     li.appendChild(sides);
     li.classList.toggle('flipped', flipped.has(q.id));
   }
+
+  /* ---- The swipe lesson ----
+     A sample card to try it on, the first time someone opens Quill on this
+     device. Help & support can show it again. */
+  const SWIPE_LESSON_KEY = 'quill.swipeLesson.';
+  const canSwipe = window.matchMedia('(any-pointer: coarse)');
+  let lessonSeenBy = '';   /* for when nothing can be saved */
+  setUpFlip($('lesson-list'));
+
+  function offerSwipeLesson() {
+    if (!swipeOnly() || !canSwipe.matches || lessonSeenBy === me.uid) return;
+    try { if (localStorage.getItem(SWIPE_LESSON_KEY + me.uid)) return; } catch (e) { /* private browsing */ }
+    /* Let the page settle first. */
+    setTimeout(() => {
+      if (me && swipeOnly() && lessonSeenBy !== me.uid && currentPage === 'app' && !document.querySelector('dialog[open]')) openSwipeLesson();
+    }, 700);
+  }
+
+  function openSwipeLesson() {
+    const q = {
+      id: 'swipe-lesson',
+      text: 'I’m not lost. I’m just early for somewhere else.',
+      by: 'Grandpa',
+      note: 'Driving around the block for the third time.',
+      added: new Date().toISOString()
+    };
+    flipped.delete(q.id);
+    const li = document.createElement('li');
+    li.dataset.id = q.id;
+    li.dataset.list = 'lesson-list';
+    const front = document.createElement('div');
+    front.appendChild(quoteBlock(q));
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const by = document.createElement('span');
+    by.className = 'by';
+    by.textContent = q.by;
+    const spacer = document.createElement('span');
+    spacer.className = 'spacer';
+    meta.append(by, spacer);
+    front.appendChild(meta);
+    addSides(li, q, front);
+    $('lesson-list').replaceChildren(li);
+    $('swipe-lesson').classList.remove('touched');
+    $('lesson-text').textContent = 'Swipe this one sideways to see its context and date.';
+    $('lesson-done').textContent = 'Skip';
+    $('lesson-done').classList.remove('primary');
+    new MutationObserver((changes, watcher) => {
+      if (!li.classList.contains('flipped') || li.classList.contains('turning')) return;
+      watcher.disconnect();
+      $('swipe-lesson').classList.add('touched');
+      $('lesson-text').textContent = 'That’s it! Swipe again to turn it back. It works on all your quotes.';
+      $('lesson-done').textContent = 'Got it';
+      $('lesson-done').classList.add('primary');
+    }).observe(li, { attributes: true, attributeFilter: ['class'] });
+    $('swipe-lesson').showModal();
+  }
+
+  $('lesson-list').addEventListener('pointerdown', () => $('swipe-lesson').classList.add('touched'));
+  $('lesson-done').addEventListener('click', () => $('swipe-lesson').close());
+  $('swipe-lesson').addEventListener('close', () => {
+    if (!me) return;
+    lessonSeenBy = me.uid;
+    try { localStorage.setItem(SWIPE_LESSON_KEY + me.uid, '1'); } catch (e) { /* this visit only */ }
+  });
+  $('help-lesson-row').hidden = !canSwipe.matches;
+  $('help-lesson').addEventListener('click', openSwipeLesson);
 
   /* ---- List ---- */
   function matchesOwner(q) {
@@ -5379,6 +5498,15 @@
       if (isOpen) {
         const actions = document.createElement('div');
         actions.className = 'actions';
+
+        if (swipeOnly()) {
+          const turn = document.createElement('button');
+          turn.type = 'button';
+          turn.className = 'quiet';
+          turn.textContent = 'Turn over';
+          turn.addEventListener('click', () => turnOver(list, q.id));
+          actions.appendChild(turn);
+        }
 
         const shareBtn = document.createElement('button');
         shareBtn.type = 'button';
