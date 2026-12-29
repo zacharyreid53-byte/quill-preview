@@ -935,6 +935,23 @@
     color: var(--ink);
     margin: 0;
   }
+  #share-title { overflow-wrap: anywhere; }
+  #share-title:focus { outline: none; }
+  #share-dialog form { display: flex; flex-direction: column; gap: var(--s2); }
+  #share-body { display: flex; flex-direction: column; gap: var(--s2); }
+  #share-dialog .share-row button { max-width: 100%; overflow-wrap: anywhere; }
+  #share-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  #share-preview[hidden] { display: none; }
+  #share-status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+  #share-status:empty { display: none; }
   .check-pill {
     display: flex;
     flex-direction: row;
@@ -1992,12 +2009,11 @@
       <div class="select-bar-actions">
         <button class="chip" type="button" id="select-all">Select all</button>
         <button class="chip" type="button" id="select-add-collection">Add to collection</button>
-        <button class="chip" type="button" id="select-share">Share</button>
+        <button class="chip" type="button" id="select-share" aria-haspopup="dialog">Share</button>
         <button class="chip danger" type="button" id="select-delete">Delete</button>
       </div>
     </div>
     <div id="select-collection-panel" class="share-panel" hidden></div>
-    <div id="select-share-panel" class="share-panel" hidden></div>
     </div>
     <dialog class="add-dialog glass" id="add-section" aria-labelledby="form-title">
       <h2 id="form-title">Add a quote</h2>
@@ -2590,7 +2606,7 @@
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap the quote, then <strong>Share</strong>, and pick a friend. They’ll find it by tapping the filter button and choosing <strong>Shared with me</strong>.</p>
+        <p>Tap the quote, then <strong>Share</strong>. A window opens where you can pick a friend, send it with another app or copy it. Friends find it by tapping the filter button and choosing <strong>Shared with me</strong>.</p>
       </details>
       <details>
         <summary>How do I start or join a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2697,6 +2713,17 @@
     <div class="empty" id="banned-empty">Nobody is suspended.</div>
   </section>
 </div>
+
+<!-- ============ Share one quote, or the selected ones ============ -->
+<dialog class="add-dialog glass" id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title" tabindex="-1" autofocus>Share this quote</h2>
+  <form method="dialog">
+    <p id="share-preview"></p>
+    <div id="share-body"></div>
+    <p class="status" id="share-status" role="status"></p>
+    <div class="form-actions"><button type="submit" id="share-done">Done</button></div>
+  </form>
+</dialog>
 
 <!-- ============ Report or block ============ -->
 <dialog class="add-dialog glass" id="report-dialog" aria-labelledby="report-title">
@@ -2839,7 +2866,8 @@
   let editingId = null;
   let editPlace = null; /* where the list was when an edit began */
   let openId = null;
-  let sharingId = null; /* the open quote, while its Share panel shows */
+  let sharingIds = [];  /* the quotes the Share window is about */
+  let sharingBusy = false; /* while they're on their way to a friend */
   let favOnly = false;
   let ownerFilter = 'mine'; /* 'mine' | 'others' (shared with me) | 'all' */
   let selectMode = false;
@@ -2860,6 +2888,7 @@
     if (name !== 'collection') closeCollectionFilterMenu();
     if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
     if (name !== 'friends') $('friend-dialog').close();
+    if (name !== 'app') $('share-dialog').close();
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
     $('app-view').hidden = name !== 'app';
@@ -5546,7 +5575,6 @@
       if (li) motions.set(x, { from: li.offsetHeight, isNew: false, began: performance.now() });
     });
     openId = id;
-    sharingId = null;
     renderList();
   }
 
@@ -5878,6 +5906,7 @@
 
   function renderList() {
     assignPersonHues();
+    if ($('share-dialog').open) renderShareDialog();
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     const empty = $('empty');
@@ -6009,6 +6038,8 @@
         shareBtn.type = 'button';
         shareBtn.className = 'quiet';
         shareBtn.textContent = 'Share';
+        shareBtn.setAttribute('aria-haspopup', 'dialog');
+        shareBtn.addEventListener('click', () => openShareDialog([q.id]));
         actions.appendChild(shareBtn);
 
         const collectionBtn = document.createElement('button');
@@ -6071,69 +6102,6 @@
         }
         li.appendChild(sharedRow);
         li.appendChild(sharedStatus);
-
-        const sharePanel = document.createElement('div');
-        sharePanel.className = 'share-panel';
-        sharePanel.hidden = sharingId !== q.id;
-
-        const shareStatus = document.createElement('p');
-        shareStatus.className = 'status';
-
-        if (friends.length > 0) {
-          const t1 = document.createElement('p');
-          t1.className = 'share-title';
-          t1.textContent = 'Send it straight to:';
-          sharePanel.appendChild(t1);
-          const row1 = document.createElement('div');
-          row1.className = 'share-row';
-          friends.forEach((person) => {
-            const b = document.createElement('button');
-            b.type = 'button';
-            if (alreadyShared(q.id, person.uid)) {
-              b.textContent = '✓ ' + person.name;
-              b.className = 'shared-already';
-              b.disabled = true;
-              b.title = person.name + ' already has this quote';
-            } else {
-              b.textContent = person.name;
-              b.addEventListener('click', () => sendCopyTo(person, q, shareStatus));
-            }
-            row1.appendChild(b);
-          });
-          sharePanel.appendChild(row1);
-        } else {
-          const t1 = document.createElement('p');
-          t1.className = 'share-title';
-          t1.textContent = 'You haven’t added any friends yet — add them on the Friends page to share quotes directly.';
-          sharePanel.appendChild(t1);
-        }
-
-        const t2 = document.createElement('p');
-        t2.className = 'share-title';
-        t2.textContent = 'Or send it in a message:';
-        sharePanel.appendChild(t2);
-        const row2 = document.createElement('div');
-        row2.className = 'share-row';
-        if (canShareText()) row2.appendChild(shareTextButton(() => shareAsText(q)));
-        const copyTxt = document.createElement('button');
-        copyTxt.type = 'button';
-        copyTxt.textContent = 'Copy as text';
-        copyTxt.addEventListener('click', () => {
-          copyToClipboard(shareAsText(q), () => {
-            shareStatus.textContent = 'Copied — paste it anywhere.';
-          }, () => {
-            shareStatus.textContent = shareAsText(q);
-          });
-        });
-        row2.appendChild(copyTxt);
-        sharePanel.appendChild(row2);
-        sharePanel.appendChild(shareStatus);
-        li.appendChild(sharePanel);
-
-        shareBtn.addEventListener('click', () => {
-          sharePanel.hidden = !sharePanel.hidden;
-          sharingId = sharePanel.hidden ? null : q.id;
-        });
 
         const collectionPanel = document.createElement('div');
         collectionPanel.className = 'share-panel';
@@ -6268,7 +6236,6 @@
     openId = null;
     $('select-toggle').setAttribute('aria-pressed', String(on));
     $('select-bar').hidden = !on;
-    $('select-share-panel').hidden = true;
     $('select-collection-panel').hidden = true;
     renderList();
   }
@@ -6287,72 +6254,94 @@
     return quotes.filter((q) => selectedIds.has(q.id));
   }
 
-  function renderSelectSharePanel(keepMessage) {
-    const panel = $('select-share-panel');
-    panel.textContent = '';
-    const status = document.createElement('p');
-    status.className = 'status';
-    if (keepMessage) status.textContent = keepMessage;
+  /* ---- The Share window ----
+     One window for a single quote and for the selected ones. Its status line
+     sits outside the part that's drawn again, so a message stays put when the
+     list behind it changes. */
+  function openShareDialog(ids) {
+    sharingIds = ids;
+    $('share-status').textContent = '';
+    renderShareDialog();
+    if (!$('share-dialog').open) $('share-dialog').showModal();
+  }
+
+  function getSharingQuotes() {
+    return quotes.filter((q) => sharingIds.includes(q.id));
+  }
+
+  function shareSection(title) {
+    const pane = document.createElement('div');
+    pane.className = 'glass-pane';
+    const heading = document.createElement('p');
+    heading.className = 'share-title';
+    heading.textContent = title;
+    const row = document.createElement('div');
+    row.className = 'share-row';
+    pane.append(heading, row);
+    $('share-body').appendChild(pane);
+    return row;
+  }
+
+  function renderShareDialog() {
+    const qs = getSharingQuotes();
+    if (qs.length === 0) { $('share-dialog').close(); return; }
+    const one = qs.length === 1;
+    const status = $('share-status');
+    $('share-title').textContent = one ? 'Share this quote' : 'Share ' + qs.length + ' quotes';
+    $('share-preview').hidden = !one;
+    $('share-preview').textContent = one ? shareAsText(qs[0]) : '';
+    $('share-body').textContent = '';
 
     if (friends.length > 0) {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'Send the selected quotes straight to:';
-      panel.appendChild(t1);
-      const row1 = document.createElement('div');
-      row1.className = 'share-row';
-      const selected = getSelectedQuotes();
+      const row = shareSection('Send to a friend in Quill');
       friends.forEach((person) => {
         const b = document.createElement('button');
         b.type = 'button';
-        const fresh = selected.filter((q) => !alreadyShared(q.id, person.uid)).length;
-        if (fresh === 0 && selected.length > 0) {
+        const fresh = qs.filter((q) => !alreadyShared(q.id, person.uid)).length;
+        if (fresh === 0) {
           b.textContent = '✓ ' + person.name;
           b.className = 'shared-already';
           b.disabled = true;
-          b.title = person.name + ' already has every selected quote';
+          b.title = person.name + ' already has ' + (one ? 'this quote' : 'all of these quotes');
         } else {
-          b.textContent = person.name + (fresh < selected.length ? ' (' + fresh + ' new)' : '');
+          b.textContent = person.name + (fresh < qs.length ? ' (' + fresh + ' new)' : '');
+          b.disabled = sharingBusy;
           b.addEventListener('click', async () => {
-            const qs = getSelectedQuotes();
-            if (qs.length === 0) return;
-            await sendCopiesTo(person, qs, status);
-            renderSelectSharePanel(status.textContent);
+            if (sharingBusy) return;
+            sharingBusy = true;
+            /* If the window has moved on to another quote by the time this
+               arrives, its message is dropped. */
+            const ids = sharingIds;
+            const progress = { set textContent(words) { if (sharingIds === ids) status.textContent = words; } };
+            const sending = one ? sendCopyTo(person, qs[0], progress) : sendCopiesTo(person, qs, progress);
+            renderShareDialog();
+            try { await sending; } finally {
+              sharingBusy = false;
+              if ($('share-dialog').open) renderShareDialog();
+            }
           });
         }
-        row1.appendChild(b);
+        row.appendChild(b);
       });
-      panel.appendChild(row1);
     } else {
-      const t1 = document.createElement('p');
-      t1.className = 'share-title';
-      t1.textContent = 'You haven’t added any friends yet — add them on the Friends page to share quotes directly.';
-      panel.appendChild(t1);
+      const noOne = shareSection('You haven’t added any friends yet. Add them on the Friends tab to send quotes straight to them.');
+      noOne.remove();
     }
 
-    const t2 = document.createElement('p');
-    t2.className = 'share-title';
-    t2.textContent = 'Or send them in a message:';
-    panel.appendChild(t2);
-    const row2 = document.createElement('div');
-    row2.className = 'share-row';
-    if (canShareText()) row2.appendChild(shareTextButton(() => getSelectedQuotes().map(shareAsText).join('\n\n')));
-    const copyTxt = document.createElement('button');
-    copyTxt.type = 'button';
-    copyTxt.textContent = 'Copy as text';
-    copyTxt.addEventListener('click', () => {
-      const qs = getSelectedQuotes();
-      if (qs.length === 0) return;
-      const text = qs.map(shareAsText).join('\n\n');
-      copyToClipboard(text, () => {
-        status.textContent = 'Copied ' + qs.length + ' quote' + (qs.length === 1 ? '' : 's') + ' — paste them anywhere.';
+    const row = shareSection('Send in a message');
+    const text = () => getSharingQuotes().map(shareAsText).join('\n\n');
+    if (canShareText()) row.appendChild(shareTextButton(text));
+    const copy = document.createElement('button');
+    copy.type = 'button';
+    copy.textContent = 'Copy as text';
+    copy.addEventListener('click', () => {
+      copyToClipboard(text(), () => {
+        status.textContent = one ? 'Copied. Paste it anywhere.' : 'Copied ' + qs.length + ' quotes. Paste them anywhere.';
       }, () => {
-        status.textContent = text;
+        status.textContent = text();
       });
     });
-    row2.appendChild(copyTxt);
-    panel.appendChild(row2);
-    panel.appendChild(status);
+    row.appendChild(copy);
   }
 
   async function addQuotesToCollection(qs, c, statusEl) {
@@ -6448,9 +6437,7 @@
       alert('Select at least one quote first.');
       return;
     }
-    const panel = $('select-share-panel');
-    if (panel.hidden) renderSelectSharePanel();
-    panel.hidden = !panel.hidden;
+    openShareDialog(getSelectedQuotes().map((q) => q.id));
   });
 
   $('select-delete').addEventListener('click', async () => {
@@ -7188,7 +7175,7 @@
   function shareTextButton(getText) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = 'Share…';
+    b.textContent = 'Another app…';
     b.addEventListener('click', () => {
       const text = getText();
       if (!text) return;
