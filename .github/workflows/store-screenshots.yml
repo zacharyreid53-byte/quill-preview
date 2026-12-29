@@ -1,0 +1,32 @@
+# Puts the pictures in ios-app/store/screenshots on the App Store page that is being prepared.
+# Doesn't submit anything to Apple. Run it by hand from the Actions tab.
+name: Upload App Store pictures
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: store-screenshots
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/pip" install --quiet "PyJWT==2.10.1" "cryptography>=44,<47"
+      - name: Upload the pictures
+        env:
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          python3 scripts/write-key.py "$key"
+          "$RUNNER_TEMP/venv/bin/python" scripts/upload-screenshots.py "$key"
