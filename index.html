@@ -1312,6 +1312,22 @@
   .side.back { position: absolute; top: 0; left: 0; right: 0; }
   li.flipped .side.back { position: static; visibility: visible; }
   li.turning .sides { overflow: clip; }
+  /* The exclamation point on a flagged quote. The words make room for it. */
+  .side.front, .qbody { position: relative; }
+  ul.quotes blockquote.flagged { padding-right: var(--s4); }
+  .flag-mark {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--s3);
+    height: var(--s3);
+    border-radius: 50%;
+    background: var(--mark);
+    color: #26221C;
+    font-size: var(--type-body); line-height: var(--line-body);
+    font-weight: 800;
+    text-align: center;
+  }
   .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
@@ -1576,6 +1592,7 @@
         <div class="filter-menu" id="filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
           <button type="button" class="filter-option" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
+          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide flagged quotes</button>
           <p class="filter-menu-label">Whose quotes</p>
           <button type="button" class="filter-option" data-owner="mine" aria-pressed="true">My quotes</button>
           <button type="button" class="filter-option" data-owner="others" aria-pressed="false">Shared with me</button>
@@ -1850,6 +1867,8 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter" /></svg>
         </button>
         <div class="filter-menu" id="cd-filter-menu" hidden>
+          <p class="filter-menu-label">Show</p>
+          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide flagged quotes</button>
           <p class="filter-menu-label">Added by</p>
           <div class="filter-people" id="cd-filter-people"></div>
         </div>
@@ -3400,7 +3419,8 @@
       });
       wrap.appendChild(b);
     });
-    $('cd-filter-toggle').setAttribute('aria-pressed', String(!!collectionAdder));
+    $('cd-filter-flagged').setAttribute('aria-pressed', String(hideFlagged));
+    $('cd-filter-toggle').setAttribute('aria-pressed', String(!!collectionAdder || hideFlagged));
   }
 
   function closeCollectionFilterMenu() {
@@ -3428,7 +3448,8 @@
     assignPersonHues();
     renderCollectionFilter();
     const query = $('cd-search').value.trim().toLowerCase();
-    const shown = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query) && !waitingToShow.has(q.id));
+    const matching = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query) && !waitingToShow.has(q.id));
+    const shown = matching.filter((q) => !hiddenByFlag(q));
 
     const list = $('cd-list');
     list.textContent = '';
@@ -3436,6 +3457,8 @@
     empty.hidden = shown.length > 0;
     if (collectionQuotes.length === 0) {
       empty.textContent = 'Nothing here yet — tap + to add the first one.';
+    } else if (shown.length === 0 && matching.length) {
+      empty.textContent = flaggedHiddenText(matching.length);
     } else if (shown.length === 0) {
       const adder = !collectionAdder ? ''
         : collectionAdder === me.uid ? 'you' : (collectionQuotes.find((q) => q.addedByUid === collectionAdder) || {}).addedBy || 'them';
@@ -3449,6 +3472,7 @@
       li.dataset.list = 'cd-list';
       const front = document.createElement('div');
       front.appendChild(quoteBlock(q));
+      markIfFlagged(front, q);
       const meta = document.createElement('div');
       meta.className = 'meta';
       if (!partsOf(q)) {
@@ -4459,6 +4483,120 @@
     return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q) };
   }
 
+  /* ---- Flagged quotes ----
+     Marks quotes that are overly sexual or blatantly racist, and lets people
+     hide them. Everything is worked out on this device from the words alone;
+     no quote is sent anywhere. It can't understand meaning, so it misses
+     innuendo and sometimes flags something innocent. Ordinary swearing isn't
+     flagged. One STRONG or RACIST term is enough. MEDIUM words (2 points) need
+     company, from each other or from LIGHT ones (1 point), to reach 3.
+     Words are rotated by 13, like the language filter's. To edit one, rotate
+     it back. The patterns run on lower case words with single spaces, without
+     apostrophes or punctuation. */
+  function hiddenWords(rotated) {
+    const words = rotated.replace(/[a-z]/g, (ch) => String.fromCharCode((ch.charCodeAt(0) - 84) % 26 + 97));
+    return new RegExp(' (?:' + words + ')(?= )', 'g');
+  }
+  const FLAG_RACIST = hiddenWords(
+    'avtt(re|n|nm|hu|nu)f?|(fnaq|ubhfr) avtt(re|n)f?|xvxrf?|fcvpx?f?|puvaxf?|jrgonpxf?|enturnqf?|gbjry ?urnqf?|pbba' +
+    'f?|tbbxf?|qnexvrf?|wvtnobbf?|cbepu zbaxrlf?|cvpxnavaa(l|vrf)|ornaref?|mvccreurnqf?|cnxvf?|wncf?|gne ?ono(l|vrf' +
+    ')|urvy uvgyre|fvrt urvy|uvgyre jnf evtug|juvgr cbjre|(ungrf?|qrfcvfr|pnag fgnaq) (nyy |gur |gubfr |gurfr )*(oy' +
+    'npxf|oynpx crbcyr|oynpx thlf|zrkvpnaf|nfvnaf|puvarfr crbcyr|gur puvarfr|wrjf|wrjvfu crbcyr|zhfyvzf|nenof|vaqvn' +
+    'af|vzzvtenagf|uvfcnavpf|yngvabf|nsevpnaf|juvgr crbcyr|chregb evpnaf|wncnarfr crbcyr|xbernaf|sbervtaref)|(xvyy|' +
+    'tnf|qrcbeg|fubbg|ylapu|trg evq bs) (nyy |gur |gubfr |gurfr )*(oynpxf|oynpx crbcyr|oynpx thlf|zrkvpnaf|nfvnaf|p' +
+    'uvarfr crbcyr|gur puvarfr|wrjf|wrjvfu crbcyr|zhfyvzf|nenof|vaqvnaf|vzzvtenagf|uvfcnavpf|yngvabf|nsevpnaf|juvgr' +
+    ' crbcyr|chregb evpnaf|wncnarfr crbcyr|xbernaf|sbervtaref)|(oynpxf|oynpx crbcyr|oynpx thlf|zrkvpnaf|nfvnaf|puva' +
+    'rfr crbcyr|gur puvarfr|wrjf|wrjvfu crbcyr|zhfyvzf|nenof|vaqvnaf|vzzvtenagf|uvfcnavpf|yngvabf|nsevpnaf|juvgr cr' +
+    'bcyr|chregb evpnaf|wncnarfr crbcyr|xbernaf|sbervtaref) (ner|e) (nyy |whfg |fb |ernyyl |fhpu |abguvat ohg |n |o' +
+    'hapu bs |shpxvat )*(ynml|qvegl|svygul|fghcvq|qhzo|purnc|terrql|htyl|qvfthfgvat|jbeguyrff|vasrevbe|fhouhzna|pev' +
+    'zvanyf|guvrirf|encvfgf|greebevfgf|navznyf|zbaxrlf|ncrf|fnintrf|irezva|fphz|genfu|(onq|greevoyr) qeviref)|(oynp' +
+    'xf|oynpx crbcyr|oynpx thlf|zrkvpnaf|nfvnaf|puvarfr crbcyr|gur puvarfr|wrjf|wrjvfu crbcyr|zhfyvzf|nenof|vaqvnaf' +
+    '|vzzvtenagf|uvfcnavpf|yngvabf|nsevpnaf|juvgr crbcyr|chregb evpnaf|wncnarfr crbcyr|xbernaf|sbervtaref) (pnag qe' +
+    'vir|fzryy|fgvax|fgrny)|ab (oynpxf|zrkvpnaf|wrjf|zhfyvzf|nfvnaf) nyybjrq|tb onpx gb lbhe (bja )?pbhagel');
+  const FLAG_STRONG = hiddenWords(
+    '(oybj|unaq|evz|sbbg) ?wbof?|qvyqbf?|ohgg ?cyhtf?|cbea(b|bf|uho|btencul|fgne|fgnef)?|betnfz(f|vp|rq|vat)?|znfgh' +
+    'eong(r|rf|rq|vat|vba)|(wrex|wnpx)(f|rq|vat)? (vg |uvz |uvzfrys |zlfrys |zr )?bss|wvmm(rq)?|phz(f|zvat|zrq|fubg' +
+    '|fubgf)?|obaref?|pyvg(bevf)?|phaavyvathf|sryyngvb|qrrc ?guebng(f|rq|vat)?|tnat ?onat(f|rq)?|guerrfbzrf?|betl|b' +
+    'etvrf|pernzcvrf?|qbtt(l|vr) ?fglyr|(rng|ngr|rngvat) (ure|uvz|zr|lbh) bhg(?! bs)|(fhpx|fhpxf|fhpxrq|fhpxvat|yvp' +
+    'x|yvpxrq|yvpxvat) (ba )?(zl|uvf|lbhe|ure|n) (qvpx|pbpx|cravf|onyyf|gvgf|obbof|avccyrf|chffl|intvan)|(shpxrq|on' +
+    'atrq) (ure|uvz|zr|lbhe (zbz|fvfgre|jvsr))|(jnaan|tbaan|jnag gb|tbvat gb|yrg zr) (shpx|onat) (ure|uvz|lbh|zr)|f' +
+    'rk (gbl|gncr|qbyy|cbfvgvba)f?|(n uneq ?ba|uneqbaf?)|jrg qernzf?|ubeal|(fraq|frag) (zr )?ahqrf|rerpgvbaf?|ivoen' +
+    'gbef?|rwnphyng(r|rf|rq|vat|vba)|oqfz');
+  const FLAG_MEDIUM = hiddenWords(
+    'qvpxf?|pbpxf?|chff(l|vrf)|gvgf|gvgg(l|vrf)|obbo(f|vrf)?|frk|nany|frzra|fcrez|pbaqbzf?|xvaxl|srgvfu(rf)?|zvysf?' +
+    '|fgevccref?|fgevc pyhof?|ubbxref?|fyhg(f|gl)?|juberf?');
+  const FLAG_LIGHT = hiddenWords(
+    'cravf(rf)?|intvanf?|avccyrf?|grfgvpyrf?|(onyy|ahg) ?fnpxf?|onyyf|anxrq|ahqr|ahqrf|frkl|frkhny(yl)?|gubatf?|cna' +
+    'gvrf|yvatrevr|yhor|yvpx(f|rq|vat)?|fhpx(rq|vat)?|zbna(f|rq|vat)?|fcnax(f|rq|vat)?|guehfg(f|vat)?|gueboovat|fjn' +
+    'yybj(f|rq)?|va orq|orqebbz|(va|hc) gur nff|znxr bhg|znxvat bhg');
+  /* Innocent phrases taken out first: "same ___", cat breeds, plain insults. */
+  const FLAG_SAFE = hiddenWords(
+    'znvar pbbaf?|puvaxf? va (gur|uvf|ure|zl|lbhe|gurve|bhe)|fcvpx? (naq|a) fcna|(fhzzn |zntan )?phz ynhqr|sbbq cbe' +
+    'a|zbol qvpx|qvpx (ina qlxr|purarl|pynex|genpl)|fcbggrq qvpx|chff(l|vrf) ?(pngf?|jvyybjf?)|fnzr frk|frk rq(hpng' +
+    'vba)?|gur bccbfvgr frk|fcrez junyrf?|juvgr cbjre (pbeqf?|ohggbaf?|fgevcf?|pnoyrf?|onaxf?|gbbyf?)|fhpxf? (ng|gu' +
+    'ng)|(or|orvat|vf|jnf|ner|jrer|fhpu|lbher|urf|furf|vz|gurler) (orvat )?(n |na |fhpu n )?(gbgny |pbzcyrgr |erny ' +
+    '|uhtr |tvnag |ovt )?(qvpx|pbpx|chffl)f?');
+  const flagCache = new Map();
+
+  function flagsInText(text) {
+    const plain = text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f'’‘]/g, '');
+    const versions = [plain, plain.replace(/[013457@$!]/g, (ch) => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i' })[ch])];
+    /* A starred-out vowel: try each one. */
+    if (/[a-z]\*[a-z]/.test(plain)) for (const v of 'aeiou') versions.push(plain.replace(/\*/g, v));
+    let sexual = false, racist = false;
+    versions.forEach((version) => {
+      const words = (' ' + version.replace(/[^a-z0-9]+/g, ' ') + ' ').replace(/ +/g, ' ').replace(FLAG_SAFE, ' .');
+      const found = (list) => new Set(words.match(list) || []).size;
+      const medium = found(FLAG_MEDIUM);
+      if (found(FLAG_RACIST)) racist = true;
+      if (found(FLAG_STRONG) || (medium && medium * 2 + found(FLAG_LIGHT) >= 3)) sexual = true;
+    });
+    return sexual && racist ? 'overly sexual and racist' : racist ? 'racist' : sexual ? 'overly sexual' : '';
+  }
+
+  /* Why a quote is flagged, or '' when it isn't. */
+  function flagOf(q) {
+    const text = q.text + ' . ' + (q.note || '');
+    if (!flagCache.has(text)) flagCache.set(text, flagsInText(text));
+    return flagCache.get(text);
+  }
+
+  /* The exclamation point in the corner of a flagged tile's front. */
+  function markIfFlagged(front, q) {
+    const why = flagOf(q);
+    if (!why) return;
+    front.querySelector('blockquote').classList.add('flagged');
+    const mark = document.createElement('span');
+    mark.className = 'flag-mark';
+    mark.textContent = '!';
+    mark.title = 'Flagged as ' + why;
+    mark.setAttribute('role', 'img');
+    mark.setAttribute('aria-label', mark.title);
+    front.prepend(mark);
+  }
+
+  /* One choice for the main list and collections, remembered on this device. */
+  let hideFlagged = false;
+  try { hideFlagged = localStorage.getItem('quill.hideFlagged') === 'on'; } catch (e) { /* private browsing */ }
+  function hiddenByFlag(q) { return hideFlagged && !!flagOf(q); }
+  function flaggedHiddenText(count) {
+    return (count === 1 ? '1 flagged quote is hidden.' : count + ' flagged quotes are hidden.') +
+      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide flagged quotes”.';
+  }
+  function toggleHideFlagged() {
+    hideFlagged = !hideFlagged;
+    try {
+      if (hideFlagged) localStorage.setItem('quill.hideFlagged', 'on');
+      else localStorage.removeItem('quill.hideFlagged');
+    } catch (e) { /* private browsing */ }
+    updateFilterUI();
+    renderList();
+    const c = collections.find((x) => x.id === activeCollectionId);
+    if (c) renderCollectionQuotes(c);
+  }
+  $('filter-flagged').addEventListener('click', toggleHideFlagged);
+  $('cd-filter-flagged').addEventListener('click', toggleHideFlagged);
+
   /* ---- A color for each person ----
      Off unless turned on under Account & settings, and remembered on this
      device. People get colours in the order they first appear in my quotes,
@@ -4982,11 +5120,12 @@
     const empty = $('empty');
     list.textContent = '';
 
-    const shown = quotes.filter((q) => {
+    const matching = quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
       if (waitingToShow.has(q.id)) return false;
       return matchesOwner(q) && matchesSearch(q, query);
     });
+    const shown = matching.filter((q) => !hiddenByFlag(q));
     shown.sort((a, b) => {
       const aImp = a.imported ? 1 : 0, bImp = b.imported ? 1 : 0;
       if (aImp !== bImp) return aImp - bImp;
@@ -4999,6 +5138,8 @@
         empty.textContent = 'Loading your quotes…';
       } else if (quotes.length === 0) {
         empty.textContent = 'No quotes yet. The best ones are the throwaway lines — write them down before they fade.';
+      } else if (matching.length) {
+        empty.textContent = flaggedHiddenText(matching.length);
       } else if (query) {
         let suffix = '';
         if (favOnly) suffix += ' in your favorites';
@@ -5015,7 +5156,7 @@
       /* Friends' quotes are left out by default, so say when they're what
          the person is looking for. */
       const elsewhere = ownerFilter !== 'mine' ? 0
-        : quotes.filter((q) => q.sharedBy && (!favOnly || q.fav) && matchesSearch(q, query)).length;
+        : quotes.filter((q) => q.sharedBy && (!favOnly || q.fav) && matchesSearch(q, query) && !hiddenByFlag(q)).length;
       if (elsewhere) {
         empty.textContent += ' There ' + (elsewhere === 1 ? 'is 1' : 'are ' + elsewhere) +
           ' from friends — press the filter button and choose “Shared with me”.';
@@ -5043,6 +5184,7 @@
       }
 
       body.appendChild(quoteBlock(q));
+      markIfFlagged(body, q);
 
       const meta = document.createElement('div');
       meta.className = 'meta';
@@ -5313,10 +5455,11 @@
 
   function updateFilterUI() {
     $('filter-fav').setAttribute('aria-pressed', String(favOnly));
+    $('filter-flagged').setAttribute('aria-pressed', String(hideFlagged));
     document.querySelectorAll('.filter-option[data-owner]').forEach((btn) => {
       btn.setAttribute('aria-pressed', String(btn.dataset.owner === ownerFilter));
     });
-    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || ownerFilter !== 'mine'));
+    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || hideFlagged || ownerFilter !== 'mine'));
   }
 
   function closeFilterMenu() {
@@ -5354,7 +5497,7 @@
     const query = $('search').value.trim().toLowerCase();
     return quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
-      return matchesOwner(q) && matchesSearch(q, query);
+      return matchesOwner(q) && matchesSearch(q, query) && !hiddenByFlag(q);
     });
   }
 
