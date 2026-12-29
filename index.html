@@ -1510,7 +1510,7 @@
   /* On a photo, words that sit straight on the page get a sheet of their own,
      and the tiles let less through. */
   :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); --glass-bar: var(--photo-plate); }
-  html[data-bg="photo"] #top-bar { opacity: 1; }
+  html[data-bg="photo"]:not(:has(#login-view:not([hidden]))) #top-bar { opacity: 1; }
   html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
