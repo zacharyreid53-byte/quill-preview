@@ -1524,6 +1524,28 @@
     }
     :root[data-bg][data-bg="photo"] { --photo-tile: var(--card); --photo-plate: var(--glass-solid); }
   }
+  /* The title in cursive, for accounts that opensWithAnimation() picks. The
+     drawing is --title-art, set by window.quillOpening. */
+  html[data-title="cursive"] .wordmark {
+    position: relative;
+    width: calc(4.2rem * var(--k, 1));
+    height: calc(2.75rem * var(--k, 1));
+    margin: calc(-0.3rem * var(--k, 1)) 0 calc(-0.05rem * var(--k, 1));
+    overflow: hidden;
+    white-space: nowrap;
+    color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html[data-title="cursive"] .wordmark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    -webkit-mask: var(--title-art) center / 100% 100% no-repeat;
+    mask: var(--title-art) center / 100% 100% no-repeat;
+  }
+
   /* The opening: a quill writes the title in the middle of the screen, then it
      lands on the real one. See the script beside #opening. */
   #opening { display: none; }
@@ -1532,10 +1554,11 @@
   #opening-paper { position: absolute; inset: 0; background: var(--paper); will-change: opacity; }
   /* The same proportions as .logo-row, --k times the size. */
   #opening-title { position: absolute; left: 50%; top: 42%; display: flex; align-items: flex-end; gap: calc(0.1rem * var(--k, 3)); transform-origin: 0 0; will-change: transform; opacity: 0; }
-  #opening-title .wordmark { position: relative; font-size: calc(1.6rem * var(--k, 3)); white-space: nowrap; }
+  #opening-title .wordmark { opacity: 0; font-size: calc(1.6rem * var(--k, 3)); white-space: nowrap; }
   #opening-title .nib { position: relative; width: calc(1.2rem * var(--k, 3)); height: calc(2.35rem * var(--k, 3)); flex-shrink: 0; }
   #opening-title .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
   #opening-title .flourish, #opening-title .flourish > div { position: absolute; inset: 0; overflow: hidden; }
+  #opening-title .flourish { visibility: hidden; }
   #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
@@ -1590,7 +1613,7 @@
 <script>
   /* The page loads as usual underneath. Everything here moves by transform and
      opacity alone, which the phone animates on its own, so it stays smooth
-     while hundreds of quotes load. That is why each letter is cut into small
+     while hundreds of quotes load. That is why the word is cut into small
      pieces that appear one by one, instead of one shape being uncovered.
 
      Only for accounts that opensWithAnimation() picks, further down. That isn't
@@ -1602,70 +1625,45 @@
     let done = Promise.resolve();
     let played = false;
 
-    /* The middle of each pen stroke, as SVG paths, from the font's own sizes. */
-    function strokesOf(letter, x, base, measure) {
-      const box = (text) => {
-        const m = measure(text);
-        return { l: x - m.actualBoundingBoxLeft, r: x + m.actualBoundingBoxRight, t: base - m.actualBoundingBoxAscent, b: base + m.actualBoundingBoxDescent };
-      };
-      const own = box(letter);
-      const w = own.r - own.l, mid = (own.l + own.r) / 2;
-      if (letter === 'Q') {
-        const o = box('O');
-        const cx = (o.l + o.r) / 2, cy = (o.t + o.b) / 2;
-        const rx = (o.r - o.l) * 0.41, ry = (o.b - o.t) * 0.43;
-        const arc = (dx, dy) => ' A' + rx + ' ' + ry + ' 0 0 0 ' + (cx + dx) + ' ' + (cy + dy);
-        return { own, wide: (o.r - o.l) * 0.34, paths: [
-          'M' + cx + ' ' + (cy - ry) + arc(-rx, 0) + arc(0, ry) + arc(rx, 0) + arc(0, -ry),
-          'M' + cx + ' ' + (cy + ry * 0.55) + ' L' + (own.r - w * 0.05) + ' ' + Math.max(own.b - w * 0.06, cy + ry)
-        ] };
-      }
-      if (letter === 'u') {
-        const h = own.b - own.t, left = own.l + w * 0.24, right = own.l + w * 0.76;
-        return { own, wide: w * 0.56, paths: [
-          'M' + left + ' ' + own.t + ' V' + (own.t + h * 0.6) + ' Q' + left + ' ' + own.b + ' ' + mid + ' ' + (own.b - h * 0.06) +
-          ' Q' + right + ' ' + (own.b - h * 0.06) + ' ' + right + ' ' + (own.t + h * 0.5) + ' V' + own.t + ' V' + own.b
-        ] };
-      }
-      if (letter === 'i') {
-        const stem = box('\u0131').t;
-        return { own, wide: w * 1.3, paths: [
-          'M' + mid + ' ' + stem + ' V' + own.b,
-          'M' + mid + ' ' + own.t + ' V' + (own.t + (stem - own.t) * 0.5)
-        ] };
-      }
-      return { own, wide: w * 1.3, paths: ['M' + mid + ' ' + own.t + ' V' + own.b] };
-    }
-
-    function pointsAlong(d, step) {
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', d);
-      const length = path.getTotalLength();
-      const n = Math.max(2, Math.ceil(length / step));
-      return Array.from({ length: n + 1 }, (_, i) => path.getPointAtLength(length * i / n));
+    /* "Quill" in cursive: its outline, from the font Great Vibes (license in
+       fonts/), and the strokes a pen would make, in order. Each point is
+       x,y,width, where width is how wide a brush uncovers the ink there. */
+    const ART = 'M466 963Q404 963 350 932Q297 902 269 832Q257 803 252 772Q246 740 246 709Q246 642 268 574Q289 507 326 447Q364 387 410 340Q457 294 508 267Q560 240 609 240Q648 240 682 259Q690 264 690 268Q690 271 685 273Q680 275 674 273Q662 269 644 269Q601 269 554 298Q507 327 462 376Q418 426 382 488Q346 550 324 616Q303 683 303 746Q303 784 312 819Q331 885 372 914Q412 943 464 943Q509 943 559 923Q609 903 655 868Q728 813 776 746Q823 680 846 608Q870 537 870 468Q870 402 848 342Q827 283 784 237Q742 191 680 164Q617 138 536 138Q520 138 503 140Q486 141 468 143Q371 156 321 216Q271 276 271 365Q271 384 274 404Q276 425 281 446Q282 449 282 455Q282 467 274 467Q266 467 257 451Q245 427 240 403Q234 379 234 356Q234 298 264 248Q294 199 346 165Q398 131 464 120Q496 115 526 112Q555 109 582 109Q701 109 776 152Q852 196 888 269Q924 342 924 429Q924 515 892 604Q859 693 800 770Q740 848 659 902Q615 931 564 947Q513 963 466 963ZM819 1271Q731 1271 666 1251Q600 1231 552 1199Q503 1167 466 1132Q428 1096 395 1064Q362 1032 328 1012Q295 992 254 992Q244 992 230 997Q217 1002 206 1012Q196 1022 196 1039Q196 1046 193 1048Q190 1051 188 1051Q179 1051 179 1036Q179 1005 203 984Q227 962 261 962Q315 962 360 985Q404 1008 448 1044Q491 1079 543 1117Q590 1151 646 1180Q701 1210 758 1228Q816 1246 867 1246Q892 1246 914 1240Q936 1234 950 1218Q965 1202 965 1174Q965 1145 946 1114Q926 1084 889 1060Q852 1037 800 1029Q792 1027 788 1023Q784 1019 784 1015Q784 1007 797 1008Q860 1018 904 1044Q947 1069 970 1102Q993 1134 993 1166Q993 1208 951 1240Q909 1271 819 1271ZM969 900Q958 900 942 895Q927 890 916 876Q904 863 904 836Q904 810 921 776Q938 742 951 716Q940 716 940 707Q941 704 949 688Q957 672 968 650Q979 628 990 608Q1000 587 1006 576Q1018 554 1044 554H1106Q1089 567 1076 582Q1062 598 1042 639Q1042 639 1035 653Q1028 667 1018 688Q1007 710 996 732Q986 754 979 769Q966 797 962 814Q958 830 958 844Q958 877 980 877Q1004 877 1038 838Q1066 805 1093 759Q1120 713 1144 664Q1169 615 1188 576Q1199 554 1227 554H1282Q1260 572 1238 608Q1215 644 1188 700Q1181 715 1170 738Q1159 761 1150 787Q1142 813 1142 839Q1142 874 1167 874Q1201 874 1233 827Q1265 780 1296 707Q1304 707 1306 708Q1307 709 1308 716Q1297 743 1282 774Q1266 806 1246 835Q1227 864 1204 882Q1180 900 1152 900Q1127 900 1111 882Q1095 863 1095 829Q1095 802 1105 771Q1088 801 1066 831Q1044 861 1019 880Q994 900 969 900ZM1324 900Q1287 900 1272 878Q1257 857 1257 829Q1257 814 1260 798Q1264 783 1269 770L1336 599Q1339 591 1339 585Q1339 575 1334 568Q1329 560 1327 557L1382 555Q1397 554 1404 558Q1410 563 1410 569Q1410 575 1403 591Q1393 615 1376 651Q1359 687 1342 725Q1326 763 1314 796Q1303 829 1303 847Q1303 860 1310 869Q1316 878 1332 878Q1353 878 1374 862Q1394 845 1412 819Q1430 793 1446 763Q1461 733 1472 707Q1484 707 1484 716Q1474 741 1458 773Q1442 805 1422 834Q1401 862 1376 881Q1352 900 1324 900ZM1413 493Q1400 493 1390 483Q1381 473 1381 459Q1381 442 1395 428Q1409 415 1426 415Q1440 415 1450 424Q1460 433 1460 447Q1460 465 1446 479Q1432 493 1413 493ZM1519 903Q1482 903 1464 880Q1447 858 1447 827Q1447 795 1456 761Q1465 727 1472 704Q1488 648 1512 584Q1537 521 1566 460Q1596 398 1625 349Q1648 310 1674 290Q1701 271 1721 271Q1737 271 1746 282Q1756 294 1756 317Q1756 333 1750 355Q1745 377 1732 405Q1697 483 1648 561Q1600 639 1526 707Q1514 735 1506 767Q1498 799 1498 819Q1498 881 1540 881Q1572 881 1611 834Q1650 788 1685 707Q1689 707 1693 708Q1697 710 1697 716Q1686 743 1670 776Q1653 808 1632 837Q1610 866 1582 884Q1554 903 1519 903ZM1534 675Q1570 638 1604 590Q1638 541 1668 488Q1697 436 1717 389Q1724 374 1728 356Q1733 338 1733 326Q1733 312 1726 312Q1722 312 1714 320Q1706 327 1693 345Q1674 370 1652 413Q1629 456 1606 505Q1583 554 1564 600Q1545 645 1534 675ZM1732 903Q1695 903 1678 880Q1660 858 1660 827Q1660 795 1669 761Q1678 727 1685 704Q1701 648 1726 584Q1750 521 1780 460Q1809 398 1838 349Q1861 310 1888 290Q1914 271 1934 271Q1950 271 1960 282Q1969 294 1969 317Q1969 333 1964 355Q1958 377 1945 405Q1910 483 1862 561Q1813 639 1739 707Q1727 735 1719 767Q1711 799 1711 819Q1711 881 1753 881Q1785 881 1824 834Q1863 788 1898 707Q1902 707 1906 708Q1910 710 1910 716Q1899 743 1882 776Q1866 808 1844 837Q1823 866 1795 884Q1767 903 1732 903ZM1747 675Q1783 638 1817 590Q1851 541 1880 488Q1910 436 1930 389Q1937 374 1942 356Q1946 338 1946 326Q1946 312 1939 312Q1935 312 1927 320Q1919 327 1906 345Q1887 370 1864 413Q1842 456 1819 505Q1796 554 1777 600Q1758 645 1747 675Z';
+    const STROKES = [
+      '685,267,27 638,257,44 591,258,54 546,274,63 505,299,71 467,328,76 433,362,80 402,398,84 374,436,86 348,477,87 326,519,88 307,563,87 291,608,86 281,654,84 275,701,80 277,749,76 283,796,72 297,842,66 321,884,61 354,918,55 396,940,45 442,951,40 490,951,38 537,942,40 582,926,44 624,905,46 664,879,48 702,849,50 737,816,51 769,781,51 798,743,52 823,703,53 845,661,55 864,617,57 878,571,60 888,525,63 893,477,66 896,430,73 890,382,77 879,336,81 861,291,83 837,250,84 807,214,84 770,183,82 729,158,77 685,141,70 639,130,61 591,124,54 544,124,48 496,127,46 449,134,42 403,147,41 360,168,40 322,197,41 291,233,46 268,275,52 256,321,55 253,368,56 260,415,54 275,460,50',
+      '187,1040,34 206,997,42 250,978,48 298,981,50 343,998,56 384,1024,62 421,1054,68 458,1087,72 495,1118,77 533,1148,80 573,1175,81 615,1199,81 659,1219,80 704,1235,75 751,1248,68 799,1255,59 847,1257,50 895,1252,41 940,1236,36 971,1199,37 976,1152,46 957,1108,46 924,1072,45 884,1045,42 839,1027,40 793,1015,38',
+      '1105,554,18 1057,570,50 1024,606,80 1001,650,80 979,695,79 964,742,79 943,788,69 933,836,71 953,881,68 1001,880,49 1039,848,36 1070,809,35 1097,768,35',
+      '1281,554,18 1235,571,52 1203,607,77 1181,650,74 1160,694,73 1138,737,76 1124,783,78 1120,832,66 1136,877,64 1181,881,52 1221,853,36 1250,815,34',
+      '1391,572,130 1361,606,130 1345,650,74 1326,694,72 1308,739,70 1290,783,72 1281,829,75 1294,875,66 1338,886,50 1381,865,36 1413,830,35 1440,789,34 1472,753,58 1505,719,60 1537,684,48 1569,649,37 1599,612,39 1627,573,39 1652,533,39 1677,491,39 1699,449,39 1720,406,38 1737,361,38 1742,314,40 1723,295,54 1682,317,68 1653,354,73 1629,396,73 1607,438,73 1586,481,73 1566,525,73 1547,569,73 1529,613,72 1513,658,70 1498,703,73 1483,749,72 1473,795,75 1476,843,69 1500,883,66 1546,888,53 1589,867,35 1622,833,36 1649,794,35 1682,757,54 1714,722,60 1748,687,53 1778,653,36 1809,616,38 1837,577,39 1863,537,39 1887,496,39 1910,453,39 1931,410,39 1948,366,38 1956,319,38 1941,296,54 1899,313,68 1869,351,72 1844,391,73 1822,434,73 1801,477,73 1781,520,73 1762,564,73 1744,608,72 1728,653,70 1713,698,73 1698,744,71 1686,790,75 1688,838,69 1709,880,66 1754,889,55 1798,871,36 1832,837,35 1859,798,36 1883,756,35 1902,713,33'
+    ];
+    const DOT = { x: 1420, y: 453 };   /* of the i, which comes last */
+    const VIEW = { x: 165, y: 95, w: 1818, h: 1190 };
+    const BOLD = 12;            /* thickens the hairlines, so they show when small */
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="' +
+      [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' ') + '"><path stroke="#000" stroke-linejoin="round" stroke-width="' + BOLD + '" d="' + ART + '"/></svg>';
+    function cursive(yes) {
+      if (yes) {
+        root.style.setProperty('--title-art', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+        root.dataset.title = 'cursive';
+      } else delete root.dataset.title;
     }
 
     /* Draws the pieces, works out when each one appears, and returns the
        animations, all the same length so they can't drift apart. */
-    function write(title, word, nib, feather, flourish) {
+    function write(title, word, nib, feather) {
       const at = title.getBoundingClientRect();
-      const style = getComputedStyle(word);
-      const size = parseFloat(style.fontSize);
-      const font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
-      const probe = document.createElement('span');
-      probe.style.cssText = 'display:inline-block;width:0;height:0';
-      word.appendChild(probe);
-      const base = probe.getBoundingClientRect().bottom - at.top;
-      probe.remove();
-      const pen = document.createElement('canvas').getContext('2d');
-      pen.font = font;
-      const measure = (text) => pen.measureText(text);
+      const ink = getComputedStyle(root).getPropertyValue('--ink');
+      const wordBox = word.getBoundingClientRect();
+      const unit = wordBox.width / VIEW.w;      /* pixels for one unit of the drawing */
+      const left = wordBox.left - at.left, top = wordBox.top - at.top;
+      const size = wordBox.height;
+      const outline = new Path2D(ART);
       const nibBox = nib.getBoundingClientRect();
       const rest = { x: nibBox.left - at.left + nibBox.width * 0.08, y: nibBox.top - at.top + nibBox.height * 0.97 };
       const density = Math.min(3, window.devicePixelRatio || 1);
 
       const LIFT = 55;
-      const speed = size / 235;   /* px a millisecond */
+      const SPEED = 5;            /* units a millisecond */
       let now = 0;
       const moves = [];           /* where the nib is, and when */
       const pieces = [];
@@ -1673,75 +1671,63 @@
       const lift = (to) => {
         const from = moves[moves.length - 1];
         now += LIFT / 2;
-        go((from.x + rest.x + to.x) / 2, Math.min(from.y + rest.y, to.y) - size * 0.05, 4);
+        go((from.x + rest.x + to.x) / 2, Math.min(from.y + rest.y, to.y) - size * 0.04, 4);
         now += LIFT / 2;
       };
 
-      [...'Quill'].forEach((letter, i) => {
-        const range = document.createRange();
-        range.setStart(word.firstChild, i);
-        range.setEnd(word.firstChild, i + 1);
-        const x = range.getBoundingClientRect().left - at.left;
-        const { own, wide, paths } = strokesOf(letter, x, base, measure);
-        const strokes = paths.map((d) => pointsAlong(d, size * 0.09));
-        strokes.forEach((points, s) => {
-          if (moves.length) lift(points[0]);
-          else {
-            go(points[0].x + size * 0.5, points[0].y - size * 0.4, 14);
-            now += 200;
-          }
-          go(points[0].x, points[0].y, 0);
-          for (let p = 1; p < points.length; p++) {
-            const a = points[p - 1], b = points[p];
-            const last = s === strokes.length - 1 && p === points.length - 1;
-            /* The last piece is the whole letter, so no sliver is left out. */
-            const l = Math.floor(last ? own.l - 2 : Math.max(own.l - 2, Math.min(a.x, b.x) - wide / 2));
-            const r = Math.ceil(last ? own.r + 2 : Math.min(own.r + 2, Math.max(a.x, b.x) + wide / 2));
-            const t = Math.floor(last ? own.t - 2 : Math.max(own.t - 2, Math.min(a.y, b.y) - wide / 2));
-            const m = Math.ceil(last ? own.b + 2 : Math.min(own.b + 2, Math.max(a.y, b.y) + wide / 2));
-            now += Math.hypot(b.x - a.x, b.y - a.y) / speed;
-            go(b.x, b.y, 7 * (b.y - base + size * 0.35) / size);
-            if (r <= l || m <= t) continue;
-            const canvas = document.createElement('canvas');
-            canvas.width = (r - l) * density;
-            canvas.height = (m - t) * density;
-            canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
-            const ctx = canvas.getContext('2d');
-            ctx.scale(density, density);
-            ctx.translate(-l, -t);
-            if (!last) {
-              ctx.lineWidth = wide;
-              ctx.lineCap = 'round';
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.stroke();
-              ctx.globalCompositeOperation = 'source-in';
-            }
-            ctx.font = font;
-            ctx.fillStyle = style.color;
-            ctx.fillText(letter, x, base);
-            pieces.push({ canvas, at: now });
-          }
+      STROKES.forEach((stroke) => {
+        const points = stroke.split(' ').map((p) => {
+          const [x, y, wide] = p.split(',').map(Number);
+          return { ux: x, uy: y, wide, x: left + (x - VIEW.x) * unit, y: top + (y - VIEW.y) * unit };
         });
+        if (moves.length) lift(points[0]);
+        else {
+          go(points[0].x + size * 0.3, points[0].y - size * 0.25, 14);
+          now += 200;
+        }
+        go(points[0].x, points[0].y, 0);
+        let from = 0;
+        for (let p = 1; p < points.length; p++) {
+          const a = points[p - 1], b = points[p];
+          now += Math.hypot(b.ux - a.ux, b.uy - a.uy) / SPEED;
+          go(b.x, b.y, 8 * ((b.uy - VIEW.y) / VIEW.h - 0.5));
+          /* Two steps of the pen to a piece, or one if it's the last. */
+          if (p - from < 2 && p < points.length - 1) continue;
+          const part = points.slice(from, p + 1);
+          from = p;
+          const wide = Math.max(...part.slice(1).map((q) => q.wide));
+          const reach = wide * unit / 2 + 1;
+          const l = Math.floor(Math.min(...part.map((q) => q.x)) - reach), r = Math.ceil(Math.max(...part.map((q) => q.x)) + reach);
+          const t = Math.floor(Math.min(...part.map((q) => q.y)) - reach), m = Math.ceil(Math.max(...part.map((q) => q.y)) + reach);
+          const canvas = document.createElement('canvas');
+          canvas.width = (r - l) * density;
+          canvas.height = (m - t) * density;
+          canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
+          const ctx = canvas.getContext('2d');
+          ctx.scale(density, density);
+          ctx.translate(left - l, top - t);
+          ctx.scale(unit, unit);
+          ctx.translate(-VIEW.x, -VIEW.y);
+          ctx.lineCap = ctx.lineJoin = 'round';
+          ctx.strokeStyle = ctx.fillStyle = ink;
+          ctx.lineWidth = BOLD;
+          ctx.fill(outline);
+          ctx.stroke(outline);
+          ctx.globalCompositeOperation = 'destination-in';
+          ctx.lineWidth = wide;
+          ctx.beginPath();
+          part.forEach((q) => ctx.lineTo(q.ux, q.uy));
+          ctx.stroke();
+          pieces.push({ canvas, at: now });
+        }
       });
       byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
 
-      /* The squiggle under the feather, then back to where the feather sits. */
-      const across = (part) => rest.x + nibBox.width * part;
-      lift({ x: across(0.1), y: rest.y });
-      go(across(0.1), rest.y, 0);
-      const inked = now;
-      [[0.3, -0.04], [0.52, -0.03], [0.72, -0.08], [0.88, -0.09]].forEach(([part, up]) => {
-        now += 50;
-        go(across(part), rest.y + nibBox.height * up, 5);
-      });
-      const drawn = now;
-      now += 90;
-      go(across(0.35), rest.y - nibBox.height * 0.14, 4);
-      now += 90;
-      go(rest.x, rest.y, 0);
-      now += 130;
+      /* Up to wait over the i. */
+      const dot = { x: left + (DOT.x - VIEW.x) * unit, y: top + (DOT.y - VIEW.y) * unit };
+      now += 200;
+      go(dot.x + size * 0.05, dot.y - size * 0.24, 10);
+      now += 60;
 
       const total = now;
       const run = (el, frames) => el.animate(frames, { duration: total, fill: 'both' });
@@ -1749,22 +1735,18 @@
         { opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, when - 40) / total },
         { opacity: 1, offset: when / total }, { opacity: 1, offset: 1 }
       ];
-      const wipe = (sign) => [
-        { transform: 'translateX(' + sign * 100 + '%)', offset: 0 }, { transform: 'translateX(' + sign * 100 + '%)', offset: inked / total },
-        { transform: 'none', offset: drawn / total }, { transform: 'none', offset: 1 }
-      ];
       const pose = (m) => 'translate(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px) rotate(' + m.lean.toFixed(2) + 'deg)';
-      return [
-        run(feather, moves.map((m) => ({ transform: pose(m), offset: m.at / total })).concat({ transform: 'none', offset: 1 })),
+      const hover = pose(moves[moves.length - 1]);
+      const onDot = pose({ x: dot.x - rest.x, y: dot.y - rest.y, lean: 0 });
+      const writing = [
+        run(feather, moves.map((m) => ({ transform: pose(m), offset: m.at / total })).concat({ transform: hover, offset: 1 })),
         run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
-        run(word, step(inked)),
-        run(flourish, wipe(-1)),
-        run(flourish.firstElementChild, wipe(1)),
         ...pieces.map((p) => run(p.canvas, step(p.at)))
       ];
+      return { writing, hover, onDot };
     }
 
-    /* The title waits in the middle for sign-in, in place of the "Connecting"
+    /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
        page. If that takes long, that page shows after all, to say so. */
     function pageReady() {
       const boot = byId('boot-view');
@@ -1775,8 +1757,9 @@
       });
     }
 
-    /* From the middle of the screen onto the title of whichever page is open. */
-    function land(title, word, nib) {
+    /* Shrinks and fades from the middle of the screen into the title of
+       whichever page is open. */
+    function land(title, word, nib, feather, onDot) {
       const real = document.querySelector('.wrap:not([hidden]) .logo-row');
       const fade = { duration: 350, easing: 'ease-out', fill: 'both' };
       const moves = [byId('opening-paper').animate([{ opacity: 1 }, { opacity: 0 }], fade)];
@@ -1787,12 +1770,36 @@
       const scale = to.width / from.width;
       const pose = (s) => 'translate(' + (to.left - box.left - (from.left - box.left) * s) + 'px,' +
         (to.top + to.height / 2 - box.top - (from.top + from.height / 2 - box.top) * s) + 'px) scale(' + s + ')';
-      return moves.concat(title.animate([
-        { transform: 'none', easing: 'cubic-bezier(0.55, 0, 0.3, 1)' },
-        { transform: pose(scale * 0.9), offset: 0.7, easing: 'ease-out' },
-        { transform: pose(scale * 1.08), offset: 0.86, easing: 'ease-in-out' },
-        { transform: pose(scale) }
-      ], { duration: 620, fill: 'both' }));
+      return moves.concat(
+        title.animate([{ transform: 'none' }, { transform: pose(scale) }], { duration: 600, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' }),
+        title.animate([{ opacity: 1 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }], { duration: 600, fill: 'both' }),
+        /* The feather goes back to its own spot on the way. */
+        feather.animate([{ transform: onDot }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out', fill: 'both' })
+      );
+    }
+
+    /* Once the title is in its corner, the feather goes back and draws the line
+       under itself. The page can already be used, so scrolling ends it. */
+    async function underline(feather, flourish) {
+      byId('opening').style.pointerEvents = 'none';
+      const timing = { duration: 600, fill: 'both' };
+      const STARTS = 0.15, ENDS = 0.7;
+      const at = (x, y, lean, offset) => ({ transform: 'translate(' + x + '%,' + y + '%) rotate(' + lean + 'deg)', offset });
+      const wipe = (from) => [
+        { transform: 'translateX(' + from + '%)', offset: 0 }, { transform: 'translateX(' + from + '%)', offset: STARTS },
+        { transform: 'none', offset: ENDS }, { transform: 'none', offset: 1 }
+      ];
+      const moves = [
+        feather.animate([
+          at(0, 0, 0, 0), at(10, 0, 0, STARTS), at(30, -4, 5, 0.29), at(52, -3, 5, 0.43), at(72, -8, 5, 0.56), at(88, -9, 5, ENDS),
+          at(40, -14, 4, 0.85), at(0, 0, 0, 1)
+        ], timing),
+        flourish.animate(wipe(-100), timing),
+        flourish.firstElementChild.animate(wipe(100), timing)
+      ];
+      flourish.style.visibility = 'visible';
+      window.addEventListener('scroll', () => moves.forEach((a) => a.finish()), { once: true, passive: true });
+      await Promise.all(moves.map((a) => a.finished));
     }
 
     async function perform() {
@@ -1807,27 +1814,27 @@
       flourish.firstElementChild.replaceChildren(squiggle);
       nib.appendChild(feather);
 
-      const style = getComputedStyle(word);
-      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-      /* A font picked in the settings may still be loading. */
-      await Promise.race([document.fonts.load(style.fontWeight + ' 40px ' + style.fontFamily, 'Quil'), pause(500)]).catch(() => {});
-
       const rem = parseFloat(getComputedStyle(root).fontSize);
       title.style.setProperty('--k', '1');
       const small = title.getBoundingClientRect().width;
-      title.style.setProperty('--k', Math.min(window.innerWidth * 0.62, 20 * rem) / small);
+      title.style.setProperty('--k', Math.min(window.innerWidth * 0.68, 20 * rem) / small);
       const box = title.getBoundingClientRect();
       title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
       title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
 
-      const writing = write(title, word, nib, feather, flourish);
+      const { writing, hover, onDot } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
       byId('opening').addEventListener('pointerdown', () => writing.forEach((a) => a.finish()), { once: true });
       await Promise.all(writing.map((a) => a.finished));
-      byId('opening-ink').remove();
       await pageReady();
-      await Promise.all(land(title, word, nib).map((a) => a.finished));
+      /* The tap that dots the i sets off the rest. */
+      await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
+      word.style.opacity = '1';
+      byId('opening-ink').remove();
+      await Promise.all(land(title, word, nib, feather, onDot).map((a) => a.finished));
+      const real = document.querySelector('.wrap:not([hidden]) .logo-row');
+      if (real && real.querySelector('.feather')) await underline(feather, flourish);
     }
 
     function play() {
@@ -1846,7 +1853,7 @@
       const saved = localStorage.getItem(KEY);
       /* Nothing saved yet: go by who signed in here last. */
       const zach = (localStorage.getItem('quill.lastUsername') || '').toLowerCase() === 'zreid';
-      if (saved ? saved === 'on' : zach) play();
+      if (saved ? saved === 'on' : zach) { cursive(true); play(); }
     } catch (e) { /* private browsing */ }
 
     return {
@@ -1858,6 +1865,7 @@
         try {
           localStorage.setItem(KEY, yes ? 'on' : 'off');
         } catch (e) { /* private browsing */ }
+        cursive(yes);
         if (yes && opening) play();
       }
     };
@@ -4190,7 +4198,8 @@
     return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
 
-  /* The quill that writes the title when Quill is opened (window.quillOpening).
+  /* The cursive title, and the quill that writes it when Quill is opened
+     (window.quillOpening).
      Zach is trying it out first; to give it to everyone, make this return true
      and drop the zreid check in the script beside #opening. */
   function opensWithAnimation() { return isAdmin(); }
