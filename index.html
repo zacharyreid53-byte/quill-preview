@@ -1161,18 +1161,23 @@
   /* The title stays in sight and gets smaller as the page scrolls. --shrink
      goes from 0 to 1 (see fitHeader). The header's own size never changes, so
      nothing below it moves. */
+  :root { --bar-top: max(env(safe-area-inset-top), var(--offline-height, 0px)); }
   header {
     position: sticky;
-    top: max(env(safe-area-inset-top), var(--offline-height, 0px));
-    z-index: 6;
+    top: var(--bar-top);
+    z-index: 7;
     align-items: center;
     min-height: 2.5rem;
   }
-  header::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(-1 * var(--s4) - env(safe-area-inset-top)) calc(50% - 50vw) calc(-1 * var(--half));
+  /* The glass behind the title, and behind the search row once that has
+     stuck under it (--stuck, its height). One bar for both, as each blur costs
+     work on every frame. At the top of the page it reaches a little lower,
+     because the header hasn't moved up yet. */
+  #top-bar {
+    position: fixed;
+    z-index: 5;
+    inset: 0 0 auto;
+    height: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--half) + max(0px, var(--s4) - 40px * var(--shrink, 0)) + var(--stuck, 0px));
     background: var(--glass-bar);
     border-bottom: 1px solid var(--glass-line);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
@@ -1180,9 +1185,19 @@
     opacity: var(--shrink, 0);
     pointer-events: none;
   }
-  html.at-top:not([data-bg="photo"]) header::before { visibility: hidden; }
+  html.at-top:not([data-bg="photo"]) #top-bar { visibility: hidden; }
+  /* The search row, and the selection buttons under it, stop below the title. */
+  .list-top {
+    position: sticky;
+    top: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--s1));
+    z-index: 6;
+    margin-bottom: var(--s2);
+  }
+  .list-top:has(.filter-menu:not([hidden])) { z-index: 9; }
+  .list-top > :last-child, .list-top > :not([hidden]):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
+  .list-top .share-panel { max-height: 40vh; overflow-y: auto; }
   header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
-  #offline-note { z-index: 7; }
+  #offline-note { z-index: 8; }
   .avatar { position: relative; }
   .avatar[data-waiting]::after {
     content: "";
@@ -1438,7 +1453,7 @@
   /* On a photo, words that sit straight on the page get a sheet of their own,
      and the tiles let less through. */
   :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); --glass-bar: var(--photo-plate); }
-  html[data-bg="photo"] header::before { opacity: 1; }
+  html[data-bg="photo"] #top-bar { opacity: 1; }
   html[data-bg="photo"] .wrap:not(#import-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
@@ -1520,6 +1535,7 @@
 <p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
 
 <!-- ============ Loading ============ -->
+<div id="top-bar"></div>
 <div class="wrap" id="boot-view">
   <header>
     <div>
@@ -1648,6 +1664,7 @@
   </div>
 
   <section aria-label="Quotes">
+    <div class="list-top">
     <div class="list-tools">
       <input id="search" type="search" placeholder="Search quotes" aria-label="Search quotes">
       <div class="filter-wrap">
@@ -1682,6 +1699,7 @@
     </div>
     <div id="select-collection-panel" class="share-panel" hidden></div>
     <div id="select-share-panel" class="share-panel" hidden></div>
+    </div>
     <dialog class="add-dialog glass" id="add-section" aria-labelledby="form-title">
       <h2 id="form-title">Add a quote</h2>
       <form class="add" id="add-form">
@@ -1925,6 +1943,7 @@
   <section>
     <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
     <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2></div>
+    <div class="list-top">
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
       <div class="filter-wrap" id="cd-filter-wrap">
@@ -1938,6 +1957,7 @@
           <div class="filter-people" id="cd-filter-people"></div>
         </div>
       </div>
+    </div>
     </div>
     <dialog class="add-dialog glass" id="cd-add-section" aria-labelledby="cd-form-title">
       <h2 id="cd-form-title">Add a quote</h2>
@@ -2667,8 +2687,20 @@
     if (root.getPropertyValue('--shrink') !== shrink) root.setProperty('--shrink', shrink);
     /* An unseen blur still costs the phone work on every frame. */
     document.documentElement.classList.toggle('at-top', shrink === '0.000');
+    const page = document.querySelector('.wrap:not([hidden])');
+    const header = page.querySelector('header');
+    const row = page.querySelector('.list-top');
+    const height = header.offsetHeight + 'px';
+    if (root.getPropertyValue('--header-height') !== height) root.setProperty('--header-height', height);
+    const isStuck = row && window.scrollY > 0 && row.getBoundingClientRect().top - parseFloat(getComputedStyle(row).top) < 1;
+    const stuck = isStuck ? row.offsetHeight + 12 + 'px' : '0px';
+    if (root.getPropertyValue('--stuck') !== stuck) root.setProperty('--stuck', stuck);
   }
   window.addEventListener('scroll', fitHeader, { passive: true });
+  window.addEventListener('resize', fitHeader);
+  /* The selection buttons open and close inside the search row's block. */
+  const rowWatcher = new ResizeObserver(fitHeader);
+  document.querySelectorAll('.list-top').forEach((row) => rowWatcher.observe(row));
 
   /* ---- Collections (shared) ----
      users/$uid/collections is an index: cid -> true for shared collections,
@@ -5187,6 +5219,15 @@
     playMotions(list);
     resumeTurn(list);
     extendList(list);
+    if (old && old.view !== view) showListStart(list);
+  }
+
+  /* A new search or filter made from down the list starts at its first match. */
+  function showListStart(list) {
+    if (!list.offsetParent) return;
+    const row = list.closest('section').querySelector('.list-top').getBoundingClientRect();
+    const hidden = row.bottom + 16 - list.getBoundingClientRect().top;
+    if (hidden > 0) window.scrollBy(0, -hidden);
   }
 
   function extendList(list) {
