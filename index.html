@@ -1217,9 +1217,11 @@
   ul.quotes .meta .fav-toggle { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) calc(-1 * var(--s1)) calc(-1 * var(--s1)) 0; }
   .fav-toggle.on .icon { fill: currentColor; }
 
-  /* The title stays in sight and gets smaller as the page scrolls. --shrink
-     goes from 0 to 1 (see fitHeader). The header's own size never changes, so
-     nothing below it moves. */
+  /* The title stays in sight and gets smaller once the page has scrolled
+     (html.small-title, see fitHeader). It shrinks in one short animation that the
+     phone runs by itself. Following the finger instead meant drawing the title
+     again on every frame, which stuttered. The header's own size never
+     changes, so nothing below it moves. */
   :root { --bar-top: max(env(safe-area-inset-top), var(--offline-height, 0px)); }
   header {
     position: sticky;
@@ -1230,18 +1232,20 @@
   }
   /* The glass behind the title, and behind the search row once that has
      stuck under it (--stuck, its height). One bar for both, as each blur costs
-     work on every frame. At the top of the page it reaches a little lower,
-     because the header hasn't moved up yet. */
+     work on every frame. It fades in when the header reaches the top. Over a
+     photo it always shows, so it starts --lower, where the header does. */
   #top-bar {
     position: fixed;
     z-index: 5;
     inset: 0 0 auto;
-    height: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--half) + max(0px, var(--s4) - 40px * var(--shrink, 0)) + var(--stuck, 0px));
+    height: calc(var(--bar-top) + var(--header-height, 2.5rem) + var(--half) + var(--lower, 0px) + var(--stuck, 0px));
     overflow: hidden;
     border-bottom: 1px solid var(--glass-line);
     -webkit-backdrop-filter: blur(20px) saturate(1.6);
     backdrop-filter: blur(20px) saturate(1.6);
-    opacity: var(--shrink, 0);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s, visibility 0s 0.2s;
     pointer-events: none;
   }
   /* The page's own background again, lined up with the one behind the list, so
@@ -1255,7 +1259,7 @@
     height: 100dvh;
     opacity: 0.88;
   }
-  html.at-top:not([data-bg="photo"]) #top-bar { visibility: hidden; }
+  html.scrolled #top-bar { opacity: 1; visibility: visible; transition: opacity 0.2s; }
   /* The search row, and the selection buttons under it, stop below the title. */
   .list-top {
     position: sticky;
@@ -1265,7 +1269,11 @@
   }
   .list-top:has(.filter-menu:not([hidden])) { z-index: 9; }
   .list-top > :last-child, .list-top > :not([hidden]):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
-  header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
+  header .logo-row { transform-origin: left center; transition: transform 0.25s ease-out; will-change: transform; }
+  html.small-title header .logo-row { transform: scale(0.7); }
+  @media (prefers-reduced-motion: reduce) {
+    header .logo-row, #top-bar, html.scrolled #top-bar { transition: none; }
+  }
   #offline-note { z-index: 8; }
   .avatar { position: relative; }
   .avatar[data-waiting]::after {
@@ -1574,7 +1582,7 @@
   :root[data-bg][data-bg="photo"] { --glass-tile: var(--photo-tile); --glass-under: var(--photo-tile); --glass-sheet: var(--photo-plate); --glass-bar: var(--photo-plate); }
   html[data-bg="photo"] #top-bar { background: var(--glass-bar); }
   html[data-bg="photo"] #top-bar::before { display: none; }
-  html[data-bg="photo"]:not(:has(#login-view:not([hidden]))) #top-bar { opacity: 1; }
+  html[data-bg="photo"]:not(:has(#login-view:not([hidden]))) #top-bar { opacity: 1; visibility: visible; }
   html[data-bg="photo"] .wrap:not(#import-view, #login-view) > section > h2,
   html[data-bg="photo"] .section-head h2,
   html[data-bg="photo"] .collection-title,
@@ -2109,7 +2117,7 @@
         <div class="filter-menu" id="filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
           <button type="button" class="filter-option" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
-          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide flagged quotes</button>
+          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
           <p class="filter-menu-label">Who said it</p>
           <button type="button" class="filter-option filter-said" id="filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Whose quotes</p>
@@ -2154,6 +2162,10 @@
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
+          <div>
+            <label class="check-row"><input type="checkbox" id="f-sensitive" aria-describedby="f-sensitive-hint"> <span>Mark as sensitive</span></label>
+            <p class="form-hint" id="f-sensitive-hint" role="status"></p>
+          </div>
           <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
             <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
             <div class="share-row" id="f-collections"></div>
@@ -2202,6 +2214,10 @@
       <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
         <input id="e-note" placeholder="Thanksgiving 2019, after the turkey incident">
       </label>
+      <div>
+        <label class="check-row"><input type="checkbox" id="e-sensitive" aria-describedby="e-sensitive-hint"> <span>Mark as sensitive</span></label>
+        <p class="form-hint" id="e-sensitive-hint" role="status"></p>
+      </div>
       <div class="form-actions">
         <button class="primary" type="submit" id="e-submit">Save changes</button>
         <button type="button" class="quiet" id="e-cancel">Cancel</button>
@@ -2370,7 +2386,7 @@
         </button>
         <div class="filter-menu" id="cd-filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
-          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide flagged quotes</button>
+          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
           <p class="filter-menu-label">Who said it</p>
           <button type="button" class="filter-option filter-said" id="cd-filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Added by</p>
@@ -2398,6 +2414,10 @@
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
+          <div>
+            <label class="check-row"><input type="checkbox" id="cd-sensitive" aria-describedby="cd-sensitive-hint"> <span>Mark as sensitive</span></label>
+            <p class="form-hint" id="cd-sensitive-hint" role="status"></p>
+          </div>
         </div>
         <div class="form-actions">
           <button class="primary" type="submit" id="cd-submit">Save quote</button>
@@ -2696,7 +2716,7 @@
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Quill thinks it may be overly sexual or racist. It checks the words on your device, so it can miss some and flag others by mistake. To hide them, tap the filter button and choose <strong>Hide flagged quotes</strong>.</p>
+        <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and choose <strong>Hide sensitive quotes</strong>.</p>
       </details>
     </div>
   </section>
@@ -3129,21 +3149,31 @@
   }));
   function backToTab() { location.hash = '#/' + lastTab; }
 
-  /* Shrinks the title over the first bit of scrolling (see --shrink). */
+  /* Shrinks the title just before it reaches the top of the screen, shows the
+     glass behind it once it's there, and undoes both a little later on the way
+     back, so neither flickers. Measures first and only then changes
+     things, so the page is worked out once a frame at most. */
+  const topBar = $('top-bar');
+  function setVar(element, name, value) {
+    if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+  }
   function fitHeader() {
-    const shrink = Math.min(1, Math.max(0, window.scrollY / 40)).toFixed(3);
-    const root = document.documentElement.style;
-    if (root.getPropertyValue('--shrink') !== shrink) root.setProperty('--shrink', shrink);
-    /* An unseen blur still costs the phone work on every frame. */
-    document.documentElement.classList.toggle('at-top', shrink === '0.000');
+    const root = document.documentElement;
     const page = document.querySelector('.wrap:not([hidden])');
-    const header = page.querySelector('header');
     const row = page.querySelector('.list-top');
-    const height = header.offsetHeight + 'px';
-    if (root.getPropertyValue('--header-height') !== height) root.setProperty('--header-height', height);
-    const isStuck = row && window.scrollY > 0 && row.getBoundingClientRect().top - parseFloat(getComputedStyle(row).top) < 1;
-    const stuck = isStuck ? row.offsetHeight + 12 + 'px' : '0px';
-    if (root.getPropertyValue('--stuck') !== stuck) root.setProperty('--stuck', stuck);
+    const y = Math.max(0, window.scrollY);
+    const height = page.querySelector('header').offsetHeight;
+    const isStuck = row && y > 0 && row.getBoundingClientRect().top - parseFloat(getComputedStyle(row).top) < 1;
+    const stuck = isStuck ? row.offsetHeight + 12 : 0;
+
+    setVar(root, '--header-height', height + 'px');
+    setVar(topBar, '--stuck', stuck + 'px');
+    setVar(topBar, '--lower', (root.dataset.bg === 'photo' ? Math.max(0, 32 - y) : 0) + 'px');
+    [['small-title', 12, 6], ['scrolled', 32, 24]].forEach(([name, on, off]) => {
+      const had = root.classList.contains(name);
+      const has = y >= (had ? off : on);
+      if (had !== has) root.classList.toggle(name, has);
+    });
   }
   window.addEventListener('scroll', fitHeader, { passive: true });
   window.addEventListener('resize', fitHeader);
@@ -4185,6 +4215,7 @@
 
   function resetCollectionAddForm() {
     $('cd-add-form').reset();
+    setSensitive('cd', null);
     $('cd-status').textContent = '';
   }
 
@@ -5162,9 +5193,10 @@
     return joined.text === q.text && joined.by === (q.by || '') ? parts : null;
   }
 
-  /* What every copy of a quote carries, wherever it's sent. */
+  /* What every copy of a quote carries, wherever it's sent. A sensitive mark
+     goes along; clearing Quill's own flag counts only for my copy. */
   function quoteFields(q) {
-    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q) };
+    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), sensitive: q.sensitive === true || null };
   }
 
   /* ---- Flagged quotes ----
@@ -5261,12 +5293,64 @@
     return sexual && racist ? 'overly sexual and racist' : racist ? 'racist' : sexual ? 'overly sexual' : '';
   }
 
-  /* Why a quote is flagged, or '' when it isn't. */
-  function flagOf(q) {
+  /* What the words alone say, without anyone's own choice. */
+  function flagFromWords(q) {
     const text = q.text + ' . ' + (q.note || '');
     if (!flagCache.has(text)) flagCache.set(text, flagsInText(text));
     return flagCache.get(text);
   }
+
+  /* Why a quote is flagged, or '' when it isn't. A person's choice wins:
+     sensitive is true when marked, false when Quill's flag was cleared, and
+     missing when it's left to the words. */
+  function flagOf(q) {
+    if (q.sensitive === false) return '';
+    const why = flagFromWords(q);
+    return why ? 'Flagged as ' + why : q.sensitive === true ? 'Marked as sensitive' : '';
+  }
+
+  /* The "Mark as sensitive" box on a quote form ('f', 'e' or 'cd'). It
+     follows the words as they're typed until someone sets it themselves. */
+  const sensitiveChoice = {};
+  function wordsInForm(form) {
+    const parts = [{ text: $(form + '-text').value, by: $(form + '-by').value }];
+    $(form + '-replies').querySelectorAll('.reply').forEach((reply) => {
+      parts.push({ text: reply.querySelector('textarea').value, by: reply.querySelector('.who-value').value });
+    });
+    return { text: joinParts(parts).text, note: $(form + '-note').value };
+  }
+  function updateSensitive(form) {
+    const box = $(form + '-sensitive');
+    const found = !!flagFromWords(wordsInForm(form));
+    /* Quotes added straight to a collection are other people's to read, so
+       Quill's own flag can't be cleared there. */
+    const fixed = form === 'cd' && found;
+    const choice = sensitiveChoice[form];
+    box.checked = fixed || (typeof choice === 'boolean' ? choice : found);
+    box.disabled = fixed;
+    const hint = !found ? ''
+      : fixed ? 'Quill flagged this because of its words.'
+      : box.checked ? 'Quill flagged this because of its words. Untick it if that’s wrong.'
+      : 'Not flagged for you. Copies you share still will be.';
+    if ($(form + '-sensitive-hint').textContent !== hint) $(form + '-sensitive-hint').textContent = hint;
+  }
+  function setSensitive(form, choice) {
+    sensitiveChoice[form] = choice;
+    updateSensitive(form);
+  }
+  /* What to save: true, false, or null to leave it to the words. */
+  function readSensitive(form) {
+    updateSensitive(form);
+    const choice = sensitiveChoice[form];
+    if (choice === true) return true;
+    return choice === false && form !== 'cd' && flagFromWords(wordsInForm(form)) ? false : null;
+  }
+  ['f', 'e', 'cd'].forEach((form) => {
+    $(form + '-sensitive').addEventListener('change', (e) => setSensitive(form, e.target.checked));
+    $(form + '-text').form.addEventListener('input', (e) => {
+      if (e.target !== $(form + '-sensitive')) updateSensitive(form);
+    });
+  });
 
   /* The exclamation point in the corner of a flagged tile's front. */
   function markIfFlagged(front, q) {
@@ -5276,7 +5360,7 @@
     const mark = document.createElement('span');
     mark.className = 'flag-mark';
     mark.textContent = '!';
-    mark.title = 'Flagged as ' + why;
+    mark.title = why;
     mark.setAttribute('role', 'img');
     mark.setAttribute('aria-label', mark.title);
     front.prepend(mark);
@@ -5287,8 +5371,8 @@
   try { hideFlagged = localStorage.getItem('quill.hideFlagged') === 'on'; } catch (e) { /* private browsing */ }
   function hiddenByFlag(q) { return hideFlagged && !!flagOf(q); }
   function flaggedHiddenText(count) {
-    return (count === 1 ? '1 flagged quote is hidden.' : count + ' flagged quotes are hidden.') +
-      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide flagged quotes”.';
+    return (count === 1 ? '1 sensitive quote is hidden.' : count + ' sensitive quotes are hidden.') +
+      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide sensitive quotes”.';
   }
   function toggleHideFlagged() {
     hideFlagged = !hideFlagged;
@@ -6987,6 +7071,7 @@
     removeBtn.textContent = 'Remove reply';
     removeBtn.addEventListener('click', () => {
       reply.remove();
+      updateSensitive(form);
       $(form + '-add-reply').focus();
     });
 
@@ -7009,7 +7094,7 @@
       if (missing) missing.click();
       return null;
     }
-    return { ...joinParts(parts), note: $(form + '-note').value.trim() };
+    return { ...joinParts(parts), note: $(form + '-note').value.trim(), sensitive: readSensitive(form) };
   }
 
   /* Shown outside the form, which closes once the quote is saved. */
@@ -7028,6 +7113,7 @@
 
   function resetForm() {
     $('add-form').reset();
+    setSensitive('f', null);
     $('f-note').placeholder = NOTE_PLACEHOLDER;
     $('f-share-field').hidden = friends.length === 0;
     $('f-hint').textContent = '';
@@ -7048,6 +7134,7 @@
     $('e-replies').textContent = '';
     replies.forEach((part) => addReply('e', part));
     $('e-note').value = q.note || '';
+    setSensitive('e', typeof q.sensitive === 'boolean' ? q.sensitive : null);
     $('e-hint').textContent = '';
     location.hash = '#/edit';
   }
@@ -7135,7 +7222,7 @@
   /* ---- Bulk copy / paste ---- */
   function exportPayload() {
     return JSON.stringify(
-      quotes.map(({ text, by, note, parts, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, added, fav, sharedBy, collectionId, imported: !!imported })),
+      quotes.map(({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported: !!imported })),
       null, 2
     );
   }
@@ -7278,6 +7365,7 @@
           by: typeof inQ.by === 'string' ? inQ.by : '',
           note: typeof inQ.note === 'string' ? inQ.note : '',
           parts: partsOf(inQ),
+          sensitive: typeof inQ.sensitive === 'boolean' ? inQ.sensitive : null,
           added: typeof inQ.added === 'string' ? inQ.added : '',
           fav: !!inQ.fav,
           sharedBy: typeof inQ.sharedBy === 'string' ? inQ.sharedBy : '',
@@ -7664,6 +7752,7 @@
     if (name === 'default') delete document.documentElement.dataset.bg;
     else document.documentElement.dataset.bg = name;
     window.quillTheme.paintBars();
+    fitHeader();
     try {
       if (name === 'default') localStorage.removeItem('quill.background');
       else localStorage.setItem('quill.background', name);
