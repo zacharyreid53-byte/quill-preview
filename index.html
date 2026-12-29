@@ -1340,7 +1340,6 @@
     font-weight: 800;
     text-align: center;
   }
-  .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
   ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
@@ -5272,12 +5271,9 @@
 
     const back = document.createElement('div');
     back.className = 'side back';
-    const label = document.createElement('p');
-    label.className = 'back-label';
-    label.textContent = 'Context';
     const context = document.createElement('p');
     context.className = 'back-context' + (q.note ? '' : ' none');
-    context.textContent = q.note || 'None added';
+    context.textContent = q.note || 'No context added';
     const meta = document.createElement('div');
     meta.className = 'meta';
     const date = document.createElement('span');
@@ -5286,7 +5282,7 @@
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.append(date, spacer, flipButton('Show the quote'));
-    back.append(label, context, meta);
+    back.append(context, meta);
 
     const sides = document.createElement('div');
     sides.className = 'sides';
