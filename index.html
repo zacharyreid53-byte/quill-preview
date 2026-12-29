@@ -1513,6 +1513,19 @@
     }
     :root[data-bg][data-bg="photo"] { --photo-tile: var(--card); --photo-plate: var(--glass-solid); }
   }
+  /* The opening: a quill writes the title in the middle of the screen, then it
+     lands on the real one. See the script beside #opening. */
+  #opening { display: none; }
+  html.opening #opening { display: block; position: fixed; inset: 0; z-index: 100; overflow: hidden; line-height: 1.5; touch-action: none; }
+  html.opening .wrap .logo-row { visibility: hidden; }
+  #opening-paper { position: absolute; inset: 0; background: var(--paper); will-change: opacity; }
+  /* The same proportions as .logo-row, --k times the size. */
+  #opening-title { position: absolute; left: 50%; top: 42%; display: flex; align-items: flex-end; gap: calc(0.1rem * var(--k, 3)); transform-origin: 0 0; will-change: transform; opacity: 0; }
+  #opening-title .wordmark { position: relative; font-size: calc(1.6rem * var(--k, 3)); white-space: nowrap; }
+  #opening-title .nib { position: relative; width: calc(1.2rem * var(--k, 3)); height: calc(2.35rem * var(--k, 3)); flex-shrink: 0; }
+  #opening-title .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
+  #opening-title .flourish, #opening-title .flourish > div { position: absolute; inset: 0; overflow: hidden; }
+  #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1553,6 +1566,292 @@
     <p class="login-intro" id="boot-message">Connecting&hellip;</p>
   </section>
 </div>
+
+<!-- ============ The opening, over everything while Quill starts ============ -->
+<div id="opening" aria-hidden="true">
+  <div id="opening-paper"></div>
+  <div id="opening-title">
+    <div id="opening-ink"></div>
+    <div class="wordmark">Quill</div>
+    <div class="nib"><div class="flourish"><div></div></div></div>
+  </div>
+</div>
+<script>
+  /* The page loads as usual underneath. Everything here moves by transform and
+     opacity alone, which the phone animates on its own, so it stays smooth
+     while hundreds of quotes load. That is why each letter is cut into small
+     pieces that appear one by one, instead of one shape being uncovered.
+
+     Only for accounts that opensWithAnimation() picks, further down. That isn't
+     known until sign-in is, so it's remembered on this device. */
+  window.quillOpening = (() => {
+    const KEY = 'quill.opening';
+    const root = document.documentElement;
+    const byId = (id) => document.getElementById(id);
+    let done = Promise.resolve();
+    let played = false;
+
+    /* The middle of each pen stroke, as SVG paths, from the font's own sizes. */
+    function strokesOf(letter, x, base, measure) {
+      const box = (text) => {
+        const m = measure(text);
+        return { l: x - m.actualBoundingBoxLeft, r: x + m.actualBoundingBoxRight, t: base - m.actualBoundingBoxAscent, b: base + m.actualBoundingBoxDescent };
+      };
+      const own = box(letter);
+      const w = own.r - own.l, mid = (own.l + own.r) / 2;
+      if (letter === 'Q') {
+        const o = box('O');
+        const cx = (o.l + o.r) / 2, cy = (o.t + o.b) / 2;
+        const rx = (o.r - o.l) * 0.41, ry = (o.b - o.t) * 0.43;
+        const arc = (dx, dy) => ' A' + rx + ' ' + ry + ' 0 0 0 ' + (cx + dx) + ' ' + (cy + dy);
+        return { own, wide: (o.r - o.l) * 0.34, paths: [
+          'M' + cx + ' ' + (cy - ry) + arc(-rx, 0) + arc(0, ry) + arc(rx, 0) + arc(0, -ry),
+          'M' + cx + ' ' + (cy + ry * 0.55) + ' L' + (own.r - w * 0.05) + ' ' + Math.max(own.b - w * 0.06, cy + ry)
+        ] };
+      }
+      if (letter === 'u') {
+        const h = own.b - own.t, left = own.l + w * 0.24, right = own.l + w * 0.76;
+        return { own, wide: w * 0.56, paths: [
+          'M' + left + ' ' + own.t + ' V' + (own.t + h * 0.6) + ' Q' + left + ' ' + own.b + ' ' + mid + ' ' + (own.b - h * 0.06) +
+          ' Q' + right + ' ' + (own.b - h * 0.06) + ' ' + right + ' ' + (own.t + h * 0.5) + ' V' + own.t + ' V' + own.b
+        ] };
+      }
+      if (letter === 'i') {
+        const stem = box('\u0131').t;
+        return { own, wide: w * 1.3, paths: [
+          'M' + mid + ' ' + stem + ' V' + own.b,
+          'M' + mid + ' ' + own.t + ' V' + (own.t + (stem - own.t) * 0.5)
+        ] };
+      }
+      return { own, wide: w * 1.3, paths: ['M' + mid + ' ' + own.t + ' V' + own.b] };
+    }
+
+    function pointsAlong(d, step) {
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      const length = path.getTotalLength();
+      const n = Math.max(2, Math.ceil(length / step));
+      return Array.from({ length: n + 1 }, (_, i) => path.getPointAtLength(length * i / n));
+    }
+
+    /* Draws the pieces, works out when each one appears, and returns the
+       animations, all the same length so they can't drift apart. */
+    function write(title, word, nib, feather, flourish) {
+      const at = title.getBoundingClientRect();
+      const style = getComputedStyle(word);
+      const size = parseFloat(style.fontSize);
+      const font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      const probe = document.createElement('span');
+      probe.style.cssText = 'display:inline-block;width:0;height:0';
+      word.appendChild(probe);
+      const base = probe.getBoundingClientRect().bottom - at.top;
+      probe.remove();
+      const pen = document.createElement('canvas').getContext('2d');
+      pen.font = font;
+      const measure = (text) => pen.measureText(text);
+      const nibBox = nib.getBoundingClientRect();
+      const rest = { x: nibBox.left - at.left + nibBox.width * 0.08, y: nibBox.top - at.top + nibBox.height * 0.97 };
+      const density = Math.min(3, window.devicePixelRatio || 1);
+
+      const LIFT = 55;
+      const speed = size / 235;   /* px a millisecond */
+      let now = 0;
+      const moves = [];           /* where the nib is, and when */
+      const pieces = [];
+      const go = (x, y, lean) => moves.push({ at: now, x: x - rest.x, y: y - rest.y, lean });
+      const lift = (to) => {
+        const from = moves[moves.length - 1];
+        now += LIFT / 2;
+        go((from.x + rest.x + to.x) / 2, Math.min(from.y + rest.y, to.y) - size * 0.05, 4);
+        now += LIFT / 2;
+      };
+
+      [...'Quill'].forEach((letter, i) => {
+        const range = document.createRange();
+        range.setStart(word.firstChild, i);
+        range.setEnd(word.firstChild, i + 1);
+        const x = range.getBoundingClientRect().left - at.left;
+        const { own, wide, paths } = strokesOf(letter, x, base, measure);
+        const strokes = paths.map((d) => pointsAlong(d, size * 0.09));
+        strokes.forEach((points, s) => {
+          if (moves.length) lift(points[0]);
+          else {
+            go(points[0].x + size * 0.5, points[0].y - size * 0.4, 14);
+            now += 200;
+          }
+          go(points[0].x, points[0].y, 0);
+          for (let p = 1; p < points.length; p++) {
+            const a = points[p - 1], b = points[p];
+            const last = s === strokes.length - 1 && p === points.length - 1;
+            /* The last piece is the whole letter, so no sliver is left out. */
+            const l = Math.floor(last ? own.l - 2 : Math.max(own.l - 2, Math.min(a.x, b.x) - wide / 2));
+            const r = Math.ceil(last ? own.r + 2 : Math.min(own.r + 2, Math.max(a.x, b.x) + wide / 2));
+            const t = Math.floor(last ? own.t - 2 : Math.max(own.t - 2, Math.min(a.y, b.y) - wide / 2));
+            const m = Math.ceil(last ? own.b + 2 : Math.min(own.b + 2, Math.max(a.y, b.y) + wide / 2));
+            now += Math.hypot(b.x - a.x, b.y - a.y) / speed;
+            go(b.x, b.y, 7 * (b.y - base + size * 0.35) / size);
+            if (r <= l || m <= t) continue;
+            const canvas = document.createElement('canvas');
+            canvas.width = (r - l) * density;
+            canvas.height = (m - t) * density;
+            canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
+            const ctx = canvas.getContext('2d');
+            ctx.scale(density, density);
+            ctx.translate(-l, -t);
+            if (!last) {
+              ctx.lineWidth = wide;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              ctx.stroke();
+              ctx.globalCompositeOperation = 'source-in';
+            }
+            ctx.font = font;
+            ctx.fillStyle = style.color;
+            ctx.fillText(letter, x, base);
+            pieces.push({ canvas, at: now });
+          }
+        });
+      });
+      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
+
+      /* The squiggle under the feather, then back to where the feather sits. */
+      const across = (part) => rest.x + nibBox.width * part;
+      lift({ x: across(0.1), y: rest.y });
+      go(across(0.1), rest.y, 0);
+      const inked = now;
+      [[0.3, -0.04], [0.52, -0.03], [0.72, -0.08], [0.88, -0.09]].forEach(([part, up]) => {
+        now += 50;
+        go(across(part), rest.y + nibBox.height * up, 5);
+      });
+      const drawn = now;
+      now += 90;
+      go(across(0.35), rest.y - nibBox.height * 0.14, 4);
+      now += 90;
+      go(rest.x, rest.y, 0);
+      now += 130;
+
+      const total = now;
+      const run = (el, frames) => el.animate(frames, { duration: total, fill: 'both' });
+      const step = (when) => [
+        { opacity: 0, offset: 0 }, { opacity: 0, offset: Math.max(0, when - 40) / total },
+        { opacity: 1, offset: when / total }, { opacity: 1, offset: 1 }
+      ];
+      const wipe = (sign) => [
+        { transform: 'translateX(' + sign * 100 + '%)', offset: 0 }, { transform: 'translateX(' + sign * 100 + '%)', offset: inked / total },
+        { transform: 'none', offset: drawn / total }, { transform: 'none', offset: 1 }
+      ];
+      const pose = (m) => 'translate(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px) rotate(' + m.lean.toFixed(2) + 'deg)';
+      return [
+        run(feather, moves.map((m) => ({ transform: pose(m), offset: m.at / total })).concat({ transform: 'none', offset: 1 })),
+        run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
+        run(word, step(inked)),
+        run(flourish, wipe(-1)),
+        run(flourish.firstElementChild, wipe(1)),
+        ...pieces.map((p) => run(p.canvas, step(p.at)))
+      ];
+    }
+
+    /* The title waits in the middle for sign-in, in place of the "Connecting"
+       page. If that takes long, that page shows after all, to say so. */
+    function pageReady() {
+      const boot = byId('boot-view');
+      return new Promise((resolve) => {
+        if (boot.hidden) return resolve();
+        new MutationObserver(resolve).observe(boot, { attributes: true, attributeFilter: ['hidden'] });
+        setTimeout(resolve, 2500);
+      });
+    }
+
+    /* From the middle of the screen onto the title of whichever page is open. */
+    function land(title, word, nib) {
+      const real = document.querySelector('.wrap:not([hidden]) .logo-row');
+      const fade = { duration: 350, easing: 'ease-out', fill: 'both' };
+      const moves = [byId('opening-paper').animate([{ opacity: 1 }, { opacity: 0 }], fade)];
+      if (!real) return moves.concat(title.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      if (!real.querySelector('.feather')) moves.push(nib.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      const from = word.getBoundingClientRect(), to = real.querySelector('.wordmark').getBoundingClientRect();
+      const box = title.getBoundingClientRect();
+      const scale = to.width / from.width;
+      const pose = (s) => 'translate(' + (to.left - box.left - (from.left - box.left) * s) + 'px,' +
+        (to.top + to.height / 2 - box.top - (from.top + from.height / 2 - box.top) * s) + 'px) scale(' + s + ')';
+      return moves.concat(title.animate([
+        { transform: 'none', easing: 'cubic-bezier(0.55, 0, 0.3, 1)' },
+        { transform: pose(scale * 0.9), offset: 0.7, easing: 'ease-out' },
+        { transform: pose(scale * 1.08), offset: 0.86, easing: 'ease-in-out' },
+        { transform: pose(scale) }
+      ], { duration: 620, fill: 'both' }));
+    }
+
+    async function perform() {
+      const title = byId('opening-title');
+      const word = title.querySelector('.wordmark');
+      const nib = title.querySelector('.nib');
+      const flourish = nib.querySelector('.flourish');
+      const feather = document.querySelector('#boot-view .feather').cloneNode(true);
+      const squiggle = feather.cloneNode(true);
+      feather.querySelector('.quill-squiggle').remove();
+      squiggle.querySelector('.quill-body').remove();
+      flourish.firstElementChild.replaceChildren(squiggle);
+      nib.appendChild(feather);
+
+      const style = getComputedStyle(word);
+      const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      /* A font picked in the settings may still be loading. */
+      await Promise.race([document.fonts.load(style.fontWeight + ' 40px ' + style.fontFamily, 'Quil'), pause(500)]).catch(() => {});
+
+      const rem = parseFloat(getComputedStyle(root).fontSize);
+      title.style.setProperty('--k', '1');
+      const small = title.getBoundingClientRect().width;
+      title.style.setProperty('--k', Math.min(window.innerWidth * 0.62, 20 * rem) / small);
+      const box = title.getBoundingClientRect();
+      title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
+      title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
+
+      const writing = write(title, word, nib, feather, flourish);
+      title.style.opacity = '1';
+      /* A tap goes straight to the end. */
+      byId('opening').addEventListener('pointerdown', () => writing.forEach((a) => a.finish()), { once: true });
+      await Promise.all(writing.map((a) => a.finished));
+      byId('opening-ink').remove();
+      await pageReady();
+      await Promise.all(land(title, word, nib).map((a) => a.finished));
+    }
+
+    function play() {
+      if (played || !Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      played = true;
+      root.classList.add('opening');
+      /* Whatever goes wrong, never leave it covering the page. */
+      const giveUp = new Promise((resolve) => setTimeout(resolve, 8000));
+      done = Promise.race([perform().catch((e) => console.error(e)), giveUp]).then(() => {
+        root.classList.remove('opening');
+        byId('opening').remove();
+      });
+    }
+
+    try {
+      const saved = localStorage.getItem(KEY);
+      /* Nothing saved yet: go by who signed in here last. */
+      const zach = (localStorage.getItem('quill.lastUsername') || '').toLowerCase() === 'zreid';
+      if (saved ? saved === 'on' : zach) play();
+    } catch (e) { /* private browsing */ }
+
+    return {
+      /* Resolves once it's over, or right away if it isn't playing. */
+      get done() { return done; },
+      /* Called when sign-in is known. On a new device that is also the first
+         chance to play it. */
+      allow(yes, opening) {
+        try {
+          localStorage.setItem(KEY, yes ? 'on' : 'off');
+        } catch (e) { /* private browsing */ }
+        if (yes && opening) play();
+      }
+    };
+  })();
+</script>
 
 <!-- ============ Sign-in page (#/login) ============ -->
 <div class="wrap" id="login-view" hidden>
@@ -3974,6 +4273,11 @@
     return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
 
+  /* The quill that writes the title when Quill is opened (window.quillOpening).
+     Zach is trying it out first; to give it to everyone, make this return true
+     and drop the zreid check in the script beside #opening. */
+  function opensWithAnimation() { return isAdmin(); }
+
   /* Friends added before August 24, 2026 were saved on one side only, and the
      database now lets someone send quotes only to people who have them as a
      friend too. Asking once fixes the pair for good. */
@@ -4292,6 +4596,7 @@
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      window.quillOpening.allow(false);
       $('swipe-lesson').close();
       tabScroll = {};
       allQuotes = [];
@@ -4320,6 +4625,7 @@
     }
 
     me = { uid: user.uid, name: user.displayName || usernameOf(user) };
+    window.quillOpening.allow(opensWithAnimation(), currentPage === 'boot');
     setAccountName(me.name);
     rememberUsername(usernameOf(user));
     if (hasRecoveryEmail(user)) rememberLoginEmail(usernameOf(user), user.email);
@@ -5508,10 +5814,10 @@
   function offerSwipeLesson() {
     if (lessonSeenBy === me.uid) return;
     try { if (localStorage.getItem(SWIPE_LESSON_KEY + me.uid)) return; } catch (e) { /* private browsing */ }
-    /* Let the page settle first. */
-    setTimeout(() => {
+    /* Let the opening finish and the page settle first. */
+    window.quillOpening.done.then(() => setTimeout(() => {
       if (me && lessonSeenBy !== me.uid && currentPage === 'app' && !document.querySelector('dialog[open]')) openSwipeLesson();
-    }, 700);
+    }, 700));
   }
 
   function openSwipeLesson() {
