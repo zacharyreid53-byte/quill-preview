@@ -688,8 +688,7 @@
   }
   .filter-menu[hidden] { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
-  #collections-add-menu, #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
-  #collections-add-menu { top: auto; bottom: calc(100% + var(--s1)); }
+  #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   .filter-menu-label {
@@ -834,13 +833,9 @@
     cursor: pointer;
   }
 
-  .code-row { display: flex; align-items: center; gap: var(--s1); flex-wrap: wrap; margin-top: var(--s1); }
-  .code-row[hidden] { display: none; }
-  .code-row strong {
-    font-family: var(--font-mono);
-    letter-spacing: 0.08em;
-    color: var(--ink);
-  }
+  .role-choice .option-group { margin-bottom: 0; }
+  .role-choice .option-group label { flex-direction: row; min-height: var(--s4); }
+  .role-choice input { flex: none; margin: 0; }
   #mg-name { margin-bottom: var(--half); }
   .back-btn {
     display: inline-flex;
@@ -1291,7 +1286,7 @@
     border-radius: 50%;
   }
   .dock-add .icon { width: 1.5rem; height: 1.5rem; }
-  .dock-add[hidden], #collections-add-wrap[hidden] { display: none; }
+  .dock-add[hidden] { display: none; }
 
   /* Collection covers. --cover is the collection's colour. */
   .cover {
@@ -1418,7 +1413,6 @@
     dialog.add-dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
     .filter-menu, .account-menu, .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
-    #collections-add-menu { transform-origin: bottom right; }
     button { transition: transform 0.15s, background-color 0.15s; }
     .dock-add:active, .icon-btn:active, .tab:active, .col-card:active { transform: scale(0.94); }
   }
@@ -2182,7 +2176,7 @@
     </div>
     <p class="form-hint page-status" id="collections-status" role="status"></p>
     <ul class="collections" id="collection-list"></ul>
-    <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one, or join one with a code.</div>
+    <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one.</div>
   </section>
 
   <section id="sent-join-section" hidden>
@@ -2199,27 +2193,11 @@
         </label>
         <div class="cover-picker" id="new-cover"></div>
       </div>
-      <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
+      <p class="form-hint">A collection is shared. Once it’s made, open it and tap Manage to invite people.</p>
       <div class="form-actions">
         <button class="primary" type="submit" id="collection-submit">Create collection</button>
         <button type="button" id="collection-cancel">Cancel</button>
         <p class="form-error" id="collection-error" role="alert"></p>
-      </div>
-    </form>
-  </dialog>
-
-  <dialog class="add-dialog glass" id="collection-join-dialog" aria-labelledby="collection-join-title">
-    <h2 id="collection-join-title">Join a collection</h2>
-    <form class="add" id="join-form">
-      <div class="glass-pane">
-        <label>Join code
-          <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the code you were given">
-        </label>
-      </div>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="join-submit">Join</button>
-        <button type="button" id="join-cancel">Cancel</button>
-        <p class="form-error" id="join-error" role="alert"></p>
       </div>
     </form>
   </dialog>
@@ -2327,28 +2305,31 @@
   </section>
 
   <section id="cd-manage-section" hidden>
-    <h2>Add people</h2>
+    <h2>Invite people</h2>
+
+    <div class="people-block role-choice" id="cd-role">
+      <p class="share-title" id="cd-role-label">Invite them as</p>
+      <div class="option-group" role="radiogroup" aria-labelledby="cd-role-label">
+        <label><input type="radio" name="cd-role" value="member" checked> <span><strong>Member</strong>: sees the quotes and adds their own</span></label>
+        <label><input type="radio" name="cd-role" value="admin"> <span><strong>Admin</strong>: can also invite people, remove members and remove anyone’s quotes</span></label>
+      </div>
+    </div>
 
     <div id="cd-invite-wrap" class="people-block">
       <p class="share-title">From your friends</p>
       <div class="share-row" id="cd-friend-picker"></div>
-      <p class="form-hint" id="cd-no-friends" hidden>You haven't added any friends yet — add them on the <a href="#/friends">Friends page</a>, or add by username below.</p>
+      <p class="form-hint" id="cd-no-friends" hidden>You haven't added any friends yet — add them on the <a href="#/friends">Friends page</a>, or invite by username below.</p>
     </div>
 
     <form class="add" id="cd-invite-username-form">
-      <label>Add by username
+      <label>Invite by username
         <input id="cd-invite-username" autocapitalize="none" spellcheck="false" placeholder="their username">
       </label>
       <div class="form-actions">
-        <button class="primary" type="submit" id="cd-invite-username-submit">Add to collection</button>
+        <button class="primary" type="submit" id="cd-invite-username-submit">Invite</button>
         <p class="form-error" id="cd-invite-username-error"></p>
       </div>
     </form>
-
-    <div class="people-block code-row" id="cd-code-wrap" hidden>
-      <span class="form-hint">Or share the join code: <strong id="cd-code"></strong></span>
-      <button type="button" class="quiet" id="cd-copy-code">Copy code</button>
-    </div>
 
     <p class="status" id="cd-invite-status"></p>
   </section>
@@ -2594,11 +2575,15 @@
       </details>
       <details>
         <summary>How do I start or join a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Collections tab and tap the + button. Choose <strong>Create new</strong>, or <strong>Join with a code</strong> if someone gave you one.</p>
+        <p>Open the Collections tab and tap the + button. Give it a name and a cover. To join someone else’s, ask its owner or an admin to invite you.</p>
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong>. Add a friend, or give someone the join code. People who aren’t your friends yet get an invite to accept.</p>
+        <p>Open it and tap <strong>Manage</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept.</p>
+      </details>
+      <details>
+        <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Members see the quotes, add their own, and can remove the ones they added. Admins can also invite people, remove members and remove anyone’s quotes. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2749,13 +2734,7 @@
   <button class="primary dock-add" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="cd-add-quote-toggle" type="button" aria-label="Add a quote to this collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="friend-add-toggle" type="button" aria-label="Add a friend" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
-  <div class="filter-wrap" id="collections-add-wrap" hidden>
-    <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
-    <div class="filter-menu" id="collections-add-menu" hidden>
-      <button type="button" class="filter-option" id="collections-add-create">Create new</button>
-      <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
-    </div>
-  </div>
+  <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create a collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
 </div>
 
 <script type="module">
@@ -2767,7 +2746,7 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get, serverTimestamp
+    getDatabase, ref, push, set, update, remove, onValue, get
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
@@ -2833,7 +2812,7 @@
   let unsubscribeCollectionQuotes = null;
   const collectionUnsubs = new Map(); /* cid -> [unsub, ...] for meta/members/joinRequests */
   let unsubscribeSentJoinRequests = null;
-  let sentJoinRequests = []; /* my own outgoing "let me join" requests, awaiting an owner */
+  let sentJoinRequests = []; /* my requests to join, from when join codes made them; no new ones */
   let unsubscribeCollectionInvites = null;
   let collectionInvites = []; /* invites sent to me, awaiting my answer */
   let editingId = null;
@@ -2858,7 +2837,7 @@
     if (name !== 'app') closeAddSection();
     if (name !== 'collection') closeCollectionAddSection();
     if (name !== 'collection') closeCollectionFilterMenu();
-    if (name !== 'collections') { closeCollectionsAddMenu(); closeCollectionsSortMenu(); closeCollectionDialogs(); }
+    if (name !== 'collections') { closeCollectionsSortMenu(); closeCollectionDialog(); }
     if (name !== 'friends') $('friend-dialog').close();
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
@@ -2951,7 +2930,7 @@
     $('dock').hidden = ['boot', 'login', 'edit'].includes(name);
     $('add-quote-toggle').hidden = name !== 'app';
     $('cd-add-quote-toggle').hidden = name !== 'collection';
-    $('collections-add-wrap').hidden = name !== 'collections';
+    $('collections-add-toggle').hidden = name !== 'collections';
     $('friend-add-toggle').hidden = name !== 'friends';
     const tab = PAGE_TAB[name];
     document.querySelectorAll('.tab').forEach((b) => {
@@ -3022,6 +3001,7 @@
       if (!wanted.has(cid)) {
         collectionUnsubs.get(cid).forEach((fn) => fn());
         collectionUnsubs.delete(cid);
+        stopWatchingInvites(cid);
         collections = collections.filter((c) => c.id !== cid);
       }
     }
@@ -3040,15 +3020,12 @@
       const onJoinReqs = onValue(ref(db, 'collections/' + cid + '/joinRequests'), (s) => {
         upsertCollection(cid, { joinRequests: s.val() || {} });
       }, () => upsertCollection(cid, { joinRequests: {} }));
-      const onInvites = onValue(ref(db, 'collections/' + cid + '/invites'), (s) => {
-        upsertCollection(cid, { invites: s.val() || {} });
-      }, () => upsertCollection(cid, { invites: {} }));
       /* Quotes are watched for every collection, not just the open one, so the
          main list can mark which quotes already live in a collection. */
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
       }, () => upsertCollection(cid, { quotes: {} }));
-      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onInvites, onQuotes]);
+      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes]);
     });
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) {
@@ -3068,18 +3045,37 @@
       c.name = (patch.meta && patch.meta.name) || c.name || 'Untitled';
       c.ownerUid = patch.meta && patch.meta.ownerUid;
       c.ownerName = patch.meta && patch.meta.ownerName;
-      c.code = patch.meta && patch.meta.code;
     }
     if ('members' in patch) c.members = patch.members || {};
     if ('joinRequests' in patch) c.joinRequests = patch.joinRequests || {};
     if ('invites' in patch) c.invites = patch.invites || {};
     if ('quotes' in patch) c.quotes = patch.quotes || {};
     c.memberCount = Object.keys(c.members || {}).length;
+    if ('meta' in patch || 'members' in patch) watchInvites(c);
     collections.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
     refreshCollectionViews();
     updateRequestBadges();
     /* The main list shows which collections a quote is already in. */
     if ('quotes' in patch) renderList();
+  }
+
+  /* Only the owner and admins can read who is invited, and that changes while
+     the app is open when someone is made an admin or a member. */
+  const inviteWatchers = new Map(); /* cid -> unsub */
+  function stopWatchingInvites(cid) {
+    if (inviteWatchers.has(cid)) inviteWatchers.get(cid)();
+    inviteWatchers.delete(cid);
+  }
+  function watchInvites(c) {
+    if (!canManage(c)) {
+      stopWatchingInvites(c.id);
+      c.invites = {};
+    } else if (!inviteWatchers.has(c.id)) {
+      inviteWatchers.set(c.id, () => {}); /* the first answer can come at once */
+      inviteWatchers.set(c.id, onValue(ref(db, 'collections/' + c.id + '/invites'), (s) => {
+        upsertCollection(c.id, { invites: s.val() || {} });
+      }, () => {}));
+    }
   }
 
   function refreshCollectionViews() {
@@ -3101,59 +3097,17 @@
 
   function joinRequestCount(c) { return isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0; }
 
-  function makeJoinCode() {
-    /* No 0/O/1/I — these get read aloud and typed by hand. */
-    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return Array.from(crypto.getRandomValues(new Uint8Array(6)), (n) => alphabet[n % alphabet.length]).join('');
+  /* Everyone in a collection is its owner, an admin or a member. The owner is
+     named in meta; admins have role: 'admin' in members, and nothing there
+     means member. database.rules.json is what enforces all of this. */
+  function roleOf(c, uid) {
+    if (c.ownerUid === uid) return 'owner';
+    return ((c.members || {})[uid] || {}).role === 'admin' ? 'admin' : 'member';
   }
-
-  /* Looks up a join code. The database only answers for the code in my
-     joinAttempts entry, and its rules allow MAX_CODE_TRIES changes to that a
-     day, so nobody can run through codes until one works. Making a new code
-     uses a try too, or taken codes could be found that way instead. */
-  const MAX_CODE_TRIES = 30;
-  const TOO_MANY_CODES = 'too-many-codes';
-  const NO_NEW_CODES = 'This needs a new join code, and you’ve used all your code tries for today. Try again tomorrow.';
-  async function lookUpCode(code) {
-    const mine = ref(db, 'joinAttempts/' + me.uid);
-    const fresh = { code, n: 1, start: serverTimestamp() };
-    try {
-      const last = (await get(mine)).val();
-      if (!last) await set(mine, fresh);
-      else if (last.code !== code) {
-        if (last.n < MAX_CODE_TRIES) await set(mine, { code, n: last.n + 1, start: last.start });
-        else await set(mine, fresh); /* refused until a day after the first */
-      }
-    } catch (e) {
-      /* Out of tries, or the published rules have no limit yet. The lookup
-         itself tells which: only the first refuses it. */
-      if (!isDenied(e)) throw e;
-    }
-    try {
-      return (await get(ref(db, 'collectionCodes/' + code))).val();
-    } catch (e) {
-      if (!isDenied(e)) throw e;
-      const err = new Error('You’ve used all your join code tries for today. Try again tomorrow, or ask the owner to add you.');
-      err.code = TOO_MANY_CODES;
-      throw err;
-    }
-  }
-
-  /* Looks each code up first: the rules stop me taking someone else's code,
-     but would let me overwrite one from another collection of mine. */
-  async function unusedJoinCode() {
-    for (let i = 0; i < 5; i++) {
-      const code = makeJoinCode();
-      if (!(await lookUpCode(code))) return code;
-    }
-    throw new Error('no free join code');
-  }
-
-  /* Codes are stored in capitals; accept any case, and ignore spaces, dashes
-     or anything else that comes along when a code is typed or pasted. */
-  function normalizeJoinCode(raw) {
-    return (raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  }
+  function canManage(c) { return !!me && roleOf(c, me.uid) !== 'member'; }
+  /* How a role is saved: null leaves it out. */
+  const savedRole = (role) => (role === 'admin' ? 'admin' : null);
+  const asRole = (role) => (role === 'admin' ? 'an admin' : 'a member');
 
   function setActiveCollection(id) {
     activeCollectionId = id;
@@ -3454,7 +3408,7 @@
   async function respondToCollectionInvite(inv, accept) {
     if (accept) {
       await set(ref(db, 'collections/' + inv.cid + '/members/' + me.uid), {
-        name: me.name, joined: new Date().toISOString(), code: ''
+        name: me.name, joined: new Date().toISOString(), role: savedRole(inv.role)
       });
       await set(ref(db, 'users/' + me.uid + '/collections/' + inv.cid), true);
     }
@@ -3479,7 +3433,7 @@
 
       const from = document.createElement('span');
       from.className = 'col-count';
-      from.textContent = 'from ' + inv.ownerName;
+      from.textContent = 'from ' + inv.ownerName + (inv.role === 'admin' ? ', as an admin' : '');
       li.appendChild(from);
       if (inv.ownerUid) {
         li.appendChild(reportButton({
@@ -3535,69 +3489,42 @@
 
   function openManage() {
     $('cd-invite-username-form').reset();
+    document.querySelector('#cd-role [value="member"]').checked = true;
     manageCover.clear();
     ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status', 'mg-cover-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
   }
 
-  /* Create a shared collection: claim the code, write meta, add self as member,
-     then index it. Order matters — the members rule reads meta.ownerUid. */
+  /* Create a shared collection: write meta, add self as member, then index it.
+     Order matters — the members rule reads meta.ownerUid. */
   async function createCollection(name, cover = null) {
     const cid = push(ref(db, 'collections')).key;
-    const code = await unusedJoinCode();
-    await set(ref(db, 'collectionCodes/' + code), { cid, name });
     await set(ref(db, 'collections/' + cid + '/meta'), {
-      name, ownerUid: me.uid, ownerName: me.name, code, created: new Date().toISOString(), cover
+      name, ownerUid: me.uid, ownerName: me.name, created: new Date().toISOString(), cover
     });
     await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
-      name: me.name, joined: new Date().toISOString(), code
+      name: me.name, joined: new Date().toISOString()
     });
     await set(ref(db, 'users/' + me.uid + '/collections/' + cid), true);
     return cid;
   }
 
-  /* The + on the Collections page offers two choices, each its own pop-up. */
-  function closeCollectionsAddMenu() {
-    $('collections-add-menu').hidden = true;
-    $('collections-add-toggle').setAttribute('aria-expanded', 'false');
-  }
-
-  function closeCollectionDialogs() {
-    ['collection-create-dialog', 'collection-join-dialog'].forEach((id) => {
-      if ($(id).open) $(id).close();
-    });
-  }
-
-  function openCollectionDialog(dialogId, formId, errorId) {
-    closeCollectionsAddMenu();
-    $(formId).reset();
-    $(errorId).textContent = '';
-    if (!$(dialogId).open) $(dialogId).showModal();
+  function closeCollectionDialog() {
+    if ($('collection-create-dialog').open) $('collection-create-dialog').close();
   }
 
   $('collections-add-toggle').addEventListener('click', () => {
-    const willOpen = $('collections-add-menu').hidden;
-    $('collections-add-menu').hidden = !willOpen;
-    $('collections-add-toggle').setAttribute('aria-expanded', String(willOpen));
-  });
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#collections-add-wrap')) closeCollectionsAddMenu();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeCollectionsAddMenu();
-  });
-  $('collections-add-create').addEventListener('click', () => {
     /* Starts on whichever colour is used least so far. */
     const used = collections.map((c) => coverOf(c).colour);
     const times = (colour) => used.filter((x) => x === colour).length;
     const colour = Object.keys(COVER_COLOURS).reduce((a, b) => (times(b) < times(a) ? b : a));
     newCover.show({ colour, emoji: '' }, '');
     newCover.clear();
-    openCollectionDialog('collection-create-dialog', 'collection-form', 'collection-error');
+    $('collection-form').reset();
+    $('collection-error').textContent = '';
+    $('collection-create-dialog').showModal();
   });
-  $('collections-add-join').addEventListener('click', () => openCollectionDialog('collection-join-dialog', 'join-form', 'join-error'));
-  $('collection-cancel').addEventListener('click', closeCollectionDialogs);
-  $('join-cancel').addEventListener('click', closeCollectionDialogs);
+  $('collection-cancel').addEventListener('click', closeCollectionDialog);
 
   $('collection-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -3613,80 +3540,18 @@
     $('collection-submit').disabled = true;
     try {
       await createCollection(name, newCover.get());
-      closeCollectionDialogs();
-      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to add people or get its join code.', 6000);
+      closeCollectionDialog();
+      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to invite people.', 6000);
     } catch (e2) {
-      err.textContent = e2.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
+      err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('collection-submit').disabled = false;
     }
   });
 
-  /* Returns false if the rules refuse it. Membership goes first and on its own:
-     the index entry makes the app open the collection, which only members can. */
-  async function joinWithCode(cid, code) {
-    try {
-      await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
-        name: me.name, joined: new Date().toISOString(), code
-      });
-    } catch (e) {
-      if (/permission.denied/i.test((e.code || '') + ' ' + (e.message || ''))) return false;
-      throw e;
-    }
-    /* Also settles any request or invite left from before. */
-    await update(ref(db), {
-      ['users/' + me.uid + '/collections/' + cid]: true,
-      ['collections/' + cid + '/joinRequests/' + me.uid]: null,
-      ['users/' + me.uid + '/sentJoinRequests/' + cid]: null,
-      ['collections/' + cid + '/invites/' + me.uid]: null,
-      ['users/' + me.uid + '/collectionInvites/' + cid]: null
-    });
-    return true;
-  }
+  const chosenRole = () => document.querySelector('#cd-role input:checked').value;
 
-  /* Join by code: look up the code, then add ourselves. The database rules
-     check that the code we send really is this collection's. */
-  $('join-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const err = $('join-error');
-    err.textContent = '';
-    const code = normalizeJoinCode($('join-code').value);
-    if (!code) { err.textContent = 'Enter a join code.'; return; }
-    $('join-submit').disabled = true;
-    try {
-      /* Collections made before join requests existed stored just the id here. */
-      const val = await lookUpCode(code);
-      const info = typeof val === 'string' ? { cid: val } : val;
-      if (!info || !info.cid) { err.textContent = 'No collection has that code.'; return; }
-      const cid = info.cid;
-      const name = info.name || 'this collection';
-      if (collections.some((c) => c.id === cid)) {
-        err.textContent = 'You’re already in that collection.';
-        return;
-      }
-      if (await joinWithCode(cid, code)) {
-        closeCollectionDialogs();
-        openCollection(cid);
-        return;
-      }
-      /* The published rules don't allow joining by code yet: ask the owner. */
-      if (sentJoinRequests.some((r) => r.cid === cid)) {
-        err.textContent = 'You already asked to join “' + name + '” — waiting on the owner.';
-        return;
-      }
-      const now = new Date().toISOString();
-      await set(ref(db, 'collections/' + cid + '/joinRequests/' + me.uid), { name: me.name, sentAt: now });
-      await set(ref(db, 'users/' + me.uid + '/sentJoinRequests/' + cid), { name, sentAt: now });
-      closeCollectionDialogs();
-      alert('Request sent — you’ll see “' + name + '” once the owner accepts.');
-    } catch (e2) {
-      err.textContent = e2.code === TOO_MANY_CODES ? e2.message : 'Couldn’t join (' + (e2.code || e2.message || 'error') + ').';
-    } finally {
-      $('join-submit').disabled = false;
-    }
-  });
-
-  /* The owner adds people straight in — there's nothing for them to accept.
+  /* The owner and admins add friends straight in, with nothing to accept.
      Any older invite or join request between the two is settled by it. */
   async function addToCollection(c, person, statusEl) {
     if (c.members && c.members[person.uid]) {
@@ -3699,13 +3564,14 @@
       await inviteToCollection(c, person, statusEl);
       return;
     }
+    const role = chosenRole();
     statusEl.textContent = 'Adding ' + person.name + '…';
     /* One atomic write: their membership and their own index entry land
        together, so their app never opens a collection it can't read yet. */
     const base = 'collections/' + c.id + '/';
     const theirs = 'users/' + person.uid + '/';
     const changes = {
-      [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), code: c.code || '' },
+      [base + 'members/' + person.uid]: { name: person.name, joined: new Date().toISOString(), role: savedRole(role) },
       [theirs + 'collections/' + c.id]: 'new'
     };
     if (c.invites && c.invites[person.uid]) {
@@ -3718,7 +3584,7 @@
     }
     try {
       await update(ref(db), changes);
-      statusEl.textContent = '✓ Added ' + person.name + '.';
+      statusEl.textContent = '✓ Added ' + person.name + ' as ' + asRole(role) + '.';
     } catch (e) {
       /* Refused when only I have them as a friend; see confirmFriend(). */
       if (isDenied(e)) { await inviteToCollection(c, person, statusEl); return; }
@@ -3729,11 +3595,12 @@
   async function inviteToCollection(c, person, statusEl) {
     try {
       const sentAt = new Date().toISOString();
+      const role = chosenRole();
       await update(ref(db), {
-        ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, sentAt },
-        ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, sentAt }
+        ['collections/' + c.id + '/invites/' + person.uid]: { name: person.name, role: savedRole(role), sentAt },
+        ['users/' + person.uid + '/collectionInvites/' + c.id]: { name: c.name, ownerName: me.name, ownerUid: me.uid, role: savedRole(role), sentAt }
       });
-      statusEl.textContent = '✓ Invited ' + person.name + '. They’ll be in once they accept.';
+      statusEl.textContent = '✓ Invited ' + person.name + ' as ' + asRole(role) + '. They’ll be in once they accept.';
     } catch (e) {
       statusEl.textContent = 'Couldn’t invite ' + person.name + ' (' + (e.code || e.message || 'error') + ').';
     }
@@ -3763,7 +3630,7 @@
   async function respondToJoinRequest(c, r, accept) {
     if (accept) {
       await set(ref(db, 'collections/' + c.id + '/members/' + r.uid), {
-        name: r.name, joined: new Date().toISOString(), code: c.code || ''
+        name: r.name, joined: new Date().toISOString()
       });
       await set(ref(db, 'users/' + r.uid + '/collections/' + c.id), 'new');
     }
@@ -3852,34 +3719,52 @@
     return li;
   }
 
-  function removeButton(label, onClick) {
+  function personButton(label, onClick, danger) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'quiet danger';
+    b.className = danger ? 'quiet danger' : 'quiet';
     b.textContent = label;
     b.addEventListener('click', () => onClick(b));
     return b;
   }
 
+  /* An invite left behind would let them back in, or back to admin. */
+  function clearInvite(c, uid) {
+    return c.invites && c.invites[uid] ? {
+      ['users/' + uid + '/collectionInvites/' + c.id]: null,
+      ['collections/' + c.id + '/invites/' + uid]: null
+    } : {};
+  }
+
   async function removeMember(c, uid, name, btn) {
-    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay. The join code will change, so the old one stops working for everyone.')) return;
+    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay.')) return;
     btn.disabled = true;
     try {
-      /* Together, so their app never lists a collection it can't open, and the
-         code they know stops working the moment they're out. */
-      const code = await unusedJoinCode();
-      const changes = {
+      /* Together, so their app never lists a collection it can't open. */
+      await update(ref(db), {
         ['users/' + uid + '/collections/' + c.id]: null,
         ['collections/' + c.id + '/members/' + uid]: null,
-        ['collections/' + c.id + '/meta/code']: code,
-        ['collectionCodes/' + code]: { cid: c.id, name: c.name }
-      };
-      if (c.code) changes['collectionCodes/' + c.code] = null;
-      await update(ref(db), changes);
-      flashStatus('mg-members-status', 'Removed ' + name + '. The new join code is ' + code + '.', 8000);
+        ...clearInvite(c, uid)
+      });
+      flashStatus('mg-members-status', 'Removed ' + name + '.', 6000);
     } catch (e) {
       btn.disabled = false;
-      alert(e.code === TOO_MANY_CODES ? NO_NEW_CODES : 'Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+      alert('Couldn’t remove ' + name + ' (' + (e.code || e.message || 'error') + ').');
+    }
+  }
+
+  async function changeRole(c, uid, name, role, btn) {
+    if (role === 'admin' && !confirm('Make ' + name + ' an admin of “' + c.name + '”? They’ll be able to invite people, remove members and remove anyone’s quotes.')) return;
+    btn.disabled = true;
+    try {
+      await update(ref(db), {
+        ['collections/' + c.id + '/members/' + uid + '/role']: savedRole(role),
+        ...clearInvite(c, uid)
+      });
+      flashStatus('mg-members-status', name + ' is now ' + asRole(role) + '.', 6000);
+    } catch (e) {
+      btn.disabled = false;
+      alert('Couldn’t change that (' + (e.code || e.message || 'error') + ').');
     }
   }
 
@@ -3896,39 +3781,50 @@
     }
   }
 
-  /* The manage page: who's in the collection, and for its owner the controls
-     to add, invite and remove people. Everyone else can leave or report it. */
+  /* The manage page: who's in the collection and what they are. The owner and
+     admins can invite and remove people, and the owner can change roles.
+     Everyone but the owner can leave or report it. */
   function renderCollectionManage(c) {
     const owner = isOwner(c);
+    const manage = canManage(c);
+    const ownerName = c.ownerName || 'the owner';
     $('mg-name').textContent = 'Manage ' + c.name;
-    $('mg-owner').textContent = owner ? '' : 'Only ' + (c.ownerName || 'the owner') + ' can add or remove people.';
+    $('mg-owner').textContent = owner ? ''
+      : manage ? 'You’re an admin. You can invite people, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
+      : 'You’re a member. Only ' + ownerName + ' and admins can invite or remove people.';
 
     $('mg-cover-section').hidden = !owner;
     if (owner) manageCover.show(coverOf(c), c.name);
 
     const list = $('mg-members');
     list.textContent = '';
-    Object.keys(c.members || {}).forEach((uid) => {
-      const name = (c.members[uid] || {}).name || 'Someone';
-      const li = personLine(name, uid === me.uid ? 'you' : '');
-      if (uid !== me.uid) {
-        if (owner) li.appendChild(removeButton('Remove', (b) => removeMember(c, uid, name, b)));
-      }
-      list.appendChild(li);
-    });
-    if (owner) {
+    const order = ['owner', 'admin', 'member'];
+    Object.keys(c.members || {})
+      .map((uid) => ({ uid, name: (c.members[uid] || {}).name || 'Someone', role: roleOf(c, uid) }))
+      .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.name.localeCompare(b.name))
+      .forEach(({ uid, name, role }) => {
+        const li = personLine(name, (uid === me.uid ? 'you, ' : '') + role);
+        if (owner && role !== 'owner') {
+          const other = role === 'admin' ? 'member' : 'admin';
+          li.appendChild(personButton('Make ' + other, (b) => changeRole(c, uid, name, other, b)));
+        }
+        if (uid !== me.uid && (owner || (manage && role === 'member'))) {
+          li.appendChild(personButton('Remove', (b) => removeMember(c, uid, name, b), true));
+        }
+        list.appendChild(li);
+      });
+    if (manage) {
       Object.keys(c.invites || {}).filter((uid) => !(c.members && c.members[uid])).forEach((uid) => {
-        const li = personLine((c.invites[uid] || {}).name || 'Someone', 'invited');
-        li.appendChild(removeButton('Cancel invite', (b) => cancelInvite(c, uid, b)));
+        const invite = c.invites[uid] || {};
+        const li = personLine(invite.name || 'Someone', 'invited as ' + asRole(invite.role));
+        li.appendChild(personButton('Cancel invite', (b) => cancelInvite(c, uid, b), true));
         list.appendChild(li);
       });
     }
 
-    $('cd-manage-section').hidden = !owner;
-    if (owner) renderFriendPicker(c);
+    $('cd-manage-section').hidden = !manage;
+    if (manage) renderFriendPicker(c);
     renderJoinRequests(c);
-    $('cd-code-wrap').hidden = !c.code;
-    if (c.code) $('cd-code').textContent = c.code;
     $('cd-delete').hidden = !owner;
     $('cd-leave').hidden = owner;
     $('cd-report').hidden = owner;
@@ -4048,8 +3944,8 @@
           text: q.text, path: 'collections/' + c.id + '/quotes/' + q.id
         }));
       }
-      /* Anyone can add; only the person who added it, or the owner, can remove. */
-      if (q.addedByUid === me.uid || isOwner(c)) {
+      /* Anyone can add; only the person who added it, the owner or an admin can remove. */
+      if (q.addedByUid === me.uid || canManage(c)) {
         const del = document.createElement('button');
         del.type = 'button';
         del.className = 'quiet danger';
@@ -4138,16 +4034,6 @@
     } finally {
       $('cd-submit').disabled = false;
     }
-  });
-
-  $('cd-copy-code').addEventListener('click', () => {
-    const c = collections.find((x) => x.id === activeCollectionId);
-    if (!c || !c.code) return;
-    copyToClipboard(c.code, () => {
-      $('cd-invite-status').textContent = 'Code copied — anyone with it can join.';
-    }, () => {
-      $('cd-invite-status').textContent = 'Join code: ' + c.code;
-    });
   });
 
   $('cd-back').addEventListener('click', () => {
@@ -4251,7 +4137,9 @@
       await remove(ref(db, 'users/' + uid + '/collectionInvites/' + c.id));
       await remove(ref(db, 'collections/' + c.id + '/invites/' + uid));
     }
-    if (c.code) await remove(ref(db, 'collectionCodes/' + c.code));
+    /* Collections made while there were join codes still have one. */
+    const oldCode = c.meta && c.meta.code;
+    if (oldCode) await remove(ref(db, 'collectionCodes/' + oldCode));
     await remove(ref(db, 'collections/' + c.id + '/meta'));
   }
 
@@ -4604,6 +4492,7 @@
       quotesLoaded = false;
       collectionUnsubs.forEach((fns) => fns.forEach((fn) => fn()));
       collectionUnsubs.clear();
+      Array.from(inviteWatchers.keys()).forEach(stopWatchingInvites);
       setActiveCollection(null);
       collections = [];
       populateCollectionPicker();
@@ -4698,6 +4587,7 @@
           cid, name: (val[cid] || {}).name || 'a collection',
           ownerName: (val[cid] || {}).ownerName || 'someone',
           ownerUid: (val[cid] || {}).ownerUid || '',
+          role: (val[cid] || {}).role || '',
           sentAt: (val[cid] || {}).sentAt || ''
         }))
         .filter((r) => r && typeof r.name === 'string' && r.name && !blocks[r.ownerUid]);
@@ -6174,7 +6064,7 @@
           } else {
             const t1 = document.createElement('p');
             t1.className = 'share-title';
-            t1.textContent = 'You’re not in any collections yet — create or join one from the Collections tab.';
+            t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
             collectionPanel.appendChild(t1);
           }
           collectionPanel.appendChild(status);
@@ -6427,7 +6317,7 @@
     } else {
       const t1 = document.createElement('p');
       t1.className = 'share-title';
-      t1.textContent = 'You’re not in any collections yet — create or join one from the Collections tab.';
+      t1.textContent = 'You’re not in any collections yet — create one from the Collections tab.';
       panel.appendChild(t1);
     }
     panel.appendChild(status);
@@ -7620,10 +7510,10 @@
       const meta = await read('meta');
       const members = await read('members');
       const others = Object.keys(members).filter((m) => m !== uid)
-        .sort((a, b) => (members[a].joined || '').localeCompare(members[b].joined || ''));
+        .sort((a, b) => (members[b].role === 'admin') - (members[a].role === 'admin') || (members[a].joined || '').localeCompare(members[b].joined || ''));
       if (meta.ownerUid === uid && others.length === 0) {
         await destroyCollection({
-          id: cid, code: meta.code, members,
+          id: cid, meta, members,
           joinRequests: await read('joinRequests'), invites: await read('invites')
         });
         continue;
