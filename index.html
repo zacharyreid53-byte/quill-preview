@@ -65,6 +65,7 @@
     --glass-edge: rgba(255, 255, 255, 0.9);
     --glass-line: rgba(96, 80, 48, 0.2);
     --glass-soft: #59523F;
+    --glass-bar: rgba(253, 249, 240, 0.7);
     --glass-dim: rgba(38, 34, 28, 0.2);
     --glass-shadow: rgba(60, 48, 24, 0.14);
     --glow-blue: rgba(44, 85, 217, 0.2);
@@ -92,7 +93,8 @@
       --glass-edge: rgba(255, 255, 255, 0.16);
       --glass-line: rgba(255, 255, 255, 0.13);
       --glass-soft: #C2B8A4;
-      --glass-dim: rgba(0, 0, 0, 0.45);
+      --glass-bar: rgba(48, 43, 35, 0.68);
+    --glass-dim: rgba(0, 0, 0, 0.45);
       --glass-shadow: rgba(0, 0, 0, 0.3);
       --glow-blue: rgba(143, 169, 242, 0.2);
       --glow-gold: rgba(217, 167, 65, 0.17);
@@ -119,6 +121,7 @@
     --glass-edge: rgba(255, 255, 255, 0.16);
     --glass-line: rgba(255, 255, 255, 0.13);
     --glass-soft: #C2B8A4;
+    --glass-bar: rgba(48, 43, 35, 0.68);
     --glass-dim: rgba(0, 0, 0, 0.45);
     --glass-shadow: rgba(0, 0, 0, 0.3);
     --glow-blue: rgba(143, 169, 242, 0.2);
@@ -182,7 +185,7 @@
     max-width: 42rem;
     margin: 0 auto;
     /* The iPhone app draws under the clock and the home bar. */
-    padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s2) calc(var(--s8) + env(safe-area-inset-bottom));
+    padding: calc(var(--s4) + env(safe-area-inset-top)) var(--s2) calc(var(--s8) + var(--s5) + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     gap: var(--s4);
@@ -191,47 +194,9 @@
 
   /* The title block keeps its own sizes, by choice; it isn't on the grid. */
   header { line-height: 1.5; }
-  header button.nav-toggle-btn { width: 2.1rem; height: 2.1rem; font-size: 1.2rem; line-height: 1; border-radius: 4px; }
   header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
   .header-left { display: flex; align-items: center; gap: 0.75rem; }
 
-  #drawer-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.35);
-    z-index: 20;
-  }
-  #drawer-overlay[hidden] { display: none; }
-  #nav-drawer {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 15rem;
-    max-width: 80vw;
-    background: var(--card);
-    border-right: 1px solid var(--line);
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
-    z-index: 21;
-    display: flex;
-    flex-direction: column;
-    gap: var(--half);
-    padding: calc(var(--s3) + env(safe-area-inset-top)) var(--s2) var(--s3);
-  }
-  #nav-drawer[hidden] { display: none; }
-  .drawer-link {
-    text-align: left;
-    border: none;
-    background: none;
-    padding: var(--s1) var(--s2);
-    border-radius: var(--s1);
-    font-size: var(--type-body); line-height: var(--line-body);
-    font-weight: 600;
-    color: var(--ink-soft);
-    cursor: pointer;
-  }
-  .drawer-link:hover { background: var(--paper); }
-  .drawer-link[aria-current="page"] { color: var(--ink); background: var(--paper); }
   .logo-row { display: flex; align-items: flex-end; gap: 0.1rem; }
   .feather { width: 1.2rem; height: 2.35rem; flex-shrink: 0; margin-bottom: 0; }
   .feather .quill-body { fill: var(--ink); }
@@ -342,7 +307,7 @@
   button {
     font: inherit;
     cursor: pointer;
-    border-radius: var(--s1);
+    border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--card);
     color: var(--ink);
@@ -591,23 +556,7 @@
     flex-shrink: 0;
     position: relative;
   }
-  .nav-toggle-btn[data-waiting]::after {
-    content: attr(data-waiting);
-    box-sizing: border-box;
-    position: absolute;
-    top: calc(-1 * var(--s1));
-    right: calc(-1 * var(--s1));
-    min-width: var(--s2);
-    height: var(--s2);
-    padding: 0 var(--half);
-    border-radius: 999px;
-    background: var(--danger);
-    color: #fff;
-    font-size: var(--type-caption); line-height: var(--line-caption);
-    font-weight: 700;
-    text-align: center;
-  }
-  .drawer-badge {
+  .badge {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -621,7 +570,7 @@
     font-weight: 700;
     vertical-align: middle;
   }
-  .drawer-badge[hidden] { display: none; }
+  .badge[hidden] { display: none; }
   button.chip {
     font-size: var(--type-label); line-height: var(--line-label);
     padding: var(--in1) var(--in2);
@@ -639,9 +588,6 @@
     border-color: var(--accent);
     color: var(--accent-ink);
   }
-  /* The button itself is the circle around the check, as in Apple's Photos. */
-  #select-toggle { border-radius: 50%; }
-  #select-toggle[aria-pressed="false"] { border-color: currentColor; }
 
   .filter-wrap { position: relative; }
   .filter-menu {
@@ -662,7 +608,8 @@
   }
   .filter-menu[hidden] { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
-  #collections-add-menu, #collections-sort-menu, #cd-filter-menu { left: auto; right: 0; }
+  #collections-add-menu, #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
+  #collections-add-menu { top: auto; bottom: calc(100% + var(--s1)); }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   .filter-menu-label {
@@ -750,8 +697,8 @@
   ul.quotes .meta .hint { font-size: var(--type-caption); line-height: var(--line-caption); }
   ul.quotes .note { margin: 0; font-size: var(--type-label); line-height: var(--line-label); font-style: italic; color: var(--ink-soft); }
 
-  ul.collections, ul.friends { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
-  ul.collections li, ul.friends li {
+  ul.friends { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+  ul.friends li {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--s1);
@@ -773,10 +720,6 @@
     padding: 0 var(--s1);
   }
   ul.collections .col-badge.requests, ul.collections .col-badge.new { color: #fff; background: var(--danger); }
-  ul.collections li.legacy { border-style: dashed; }
-  ul.collections li.clickable { cursor: pointer; }
-  ul.collections li.clickable:hover { border-color: var(--accent); }
-  ul.collections .col-name-static { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
 
   /* Both of these carry their own [hidden] rules: an unconditional display
      would otherwise beat the UA's [hidden] { display: none }. */
@@ -793,7 +736,7 @@
     padding: var(--in2);
   }
   .note-card + .note-card { margin-top: var(--s1); }
-  .note-icon { font-size: var(--type-body); line-height: var(--line-label); }
+  .note-icon { margin-top: 0.125rem; color: var(--accent); }
   .note-body {
     flex: 1;
     margin: 0;
@@ -899,6 +842,7 @@
     color: var(--ink-soft);
     cursor: pointer;
   }
+  .recipient-chip .chip-remove .icon { display: block; width: 1rem; height: 1rem; }
   .recipient-chip .chip-remove:hover { color: var(--danger); }
   button.shared-already {
     color: var(--ink-soft);
@@ -983,11 +927,13 @@
   }
   #offline-note[hidden] { display: none; }
 
-  /* Layered glass. The add-a-quote window is a frosted sheet over the page,
-     with panes on it that hold the fields. Quote tiles are clear sheets, each
-     with a second one showing below it. Parts inside pick up the see-through
-     colours because --paper, --card and --line change here. */
-  #app-view::before, #collection-view::before {
+  /* Layered glass, on every page. A soft glow sits behind everything. Cards
+     and quote tiles are clear sheets over it; windows, menus and the bars at
+     the top and bottom are frosted, because words scroll behind them. Parts
+     inside pick up the see-through colours because --paper, --card and --line
+     change here. */
+  body { overflow-x: clip; }
+  body::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -998,11 +944,34 @@
       radial-gradient(28rem 28rem at 0% 48%, var(--glow-blue), transparent 100%),
       radial-gradient(26rem 24rem at 100% 92%, var(--glow-gold), transparent 100%);
   }
-  dialog.glass {
+  dialog.glass, form.add, .panel, .people-block, .note-card, .hero, #select-bar, #select-bar ~ .share-panel,
+  #import-view section, ul.quotes li, ul.collections li, ul.friends li {
     --paper: var(--glass-field);
     --card: var(--glass-pane);
     --line: var(--glass-line);
     --ink-soft: var(--glass-soft);
+  }
+  /* No blur on these: a long list of blurred ones scrolls badly on a phone,
+     and there is only soft colour behind them. */
+  form.add, .panel, .people-block, .note-card, .hero, #select-bar, #select-bar ~ .share-panel,
+  #import-view section, ul.quotes li, ul.friends li {
+    background: var(--glass-tile);
+    border-color: var(--glass-line);
+    border-radius: var(--s2);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+  }
+  .note-card { border-left-color: var(--accent); }
+  .empty { border-color: var(--glass-line); border-radius: var(--s2); color: var(--glass-soft); }
+  .list-tools input:not([type="radio"]):not([type="checkbox"]), button.icon-btn, .back-btn, .manage-btn {
+    background: var(--glass-tile);
+    border-color: var(--glass-line);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
+  }
+  .list-tools input:not([type="radio"]):not([type="checkbox"]) { padding-inline: var(--in2); }
+  button.icon-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+
+  dialog.glass {
     background: var(--glass-sheet);
     border-color: var(--glass-edge);
     border-radius: var(--s3);
@@ -1018,7 +987,7 @@
     -webkit-backdrop-filter: blur(3px);
     backdrop-filter: blur(3px);
   }
-  dialog.glass form.add { background: none; }
+  dialog.glass form.add { background: none; box-shadow: none; border-radius: 0; }
   dialog.glass ::placeholder { color: var(--ink-soft); opacity: 0.85; }
   .glass-pane {
     display: flex;
@@ -1030,28 +999,21 @@
     border-radius: var(--s2);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
   }
-  /* The name list floats above the panes, so it is a sheet of its own. */
-  dialog.glass .who-menu {
+  /* Menus float above the cards, so each is a frosted sheet of its own. */
+  .who-menu, .filter-menu, .account-menu {
+    --paper: var(--glass-field);
+    --line: var(--glass-line);
     background: var(--glass-menu);
+    border-color: var(--glass-line);
     border-radius: var(--s2);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 0, 0, 0.18);
   }
-  dialog.glass .who-option.new, dialog.glass .who-option.new:hover, dialog.glass .who-option.new.active { background: var(--glass-solid); }
+  .who-option.new, .who-option.new:hover, .who-option.new.active { background: var(--glass-solid); }
 
   ul.quotes { isolation: isolate; gap: var(--s2); padding-bottom: var(--s1); }
-  ul.quotes li {
-    --paper: var(--glass-field);
-    --card: var(--glass-pane);
-    --line: var(--glass-line);
-    --ink-soft: var(--glass-soft);
-    position: relative;
-    background: var(--glass-tile);
-    border-radius: var(--s2);
-    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
-  }
-  /* No blur on the tiles: a long list of blurred ones scrolls badly on a
-     phone, and there is only soft colour behind them. */
+  ul.quotes li { position: relative; scroll-margin: 5rem 0 7rem; }
   ul.quotes li::before {
     content: "";
     position: absolute;
@@ -1066,12 +1028,256 @@
   }
   ul.quotes li.open { border-color: var(--accent); }
 
+  /* Icons all share one line weight and one size. */
+  .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .note-dismiss, .fav-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .filter-option .icon { width: 1rem; height: 1rem; margin-right: var(--s1); vertical-align: -0.125rem; }
+  /* Easy to hit, without making the row taller. */
+  ul.quotes .meta .fav-toggle { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) calc(-1 * var(--s1)) calc(-1 * var(--s1)) 0; }
+  .fav-toggle.on .icon { fill: currentColor; }
+
+  /* The title stays in sight and gets smaller as the page scrolls. --shrink
+     goes from 0 to 1 (see fitHeader). The header's own size never changes, so
+     nothing below it moves. */
+  header {
+    position: sticky;
+    top: max(env(safe-area-inset-top), var(--offline-height, 0px));
+    z-index: 6;
+    align-items: center;
+    min-height: 2.5rem;
+  }
+  header::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: calc(-1 * env(safe-area-inset-top)) calc(50% - 50vw) calc(-1 * var(--half));
+    background: var(--glass-bar);
+    border-bottom: 1px solid var(--glass-line);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    backdrop-filter: blur(20px) saturate(1.6);
+    opacity: var(--shrink, 0);
+    pointer-events: none;
+  }
+  header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
+  #offline-note { z-index: 7; }
+  .avatar { position: relative; }
+  .avatar[data-waiting]::after {
+    content: "";
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 0.75rem;
+    height: 0.75rem;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    background: var(--danger);
+  }
+
+  /* Tabs and the + button, floating over the bottom of the page. */
+  #dock {
+    position: fixed;
+    z-index: 8;
+    left: 0;
+    right: 0;
+    /* An iPhone's home bar takes 34px; the tabs dip a little way into that. */
+    bottom: max(var(--s2), calc(env(safe-area-inset-bottom) - var(--s1)));
+    max-width: 30rem;
+    margin: 0 auto;
+    padding: 0 var(--s2);
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    pointer-events: none;
+  }
+  #dock[hidden], html.keyboard #dock { display: none; }
+  #dock > * { pointer-events: auto; }
+  #tab-bar, .dock-add {
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 0, 0, 0.18);
+  }
+  #tab-bar {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 3.5rem;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: calc(var(--half) - 1px);
+    background: var(--glass-bar);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+  }
+  /* Slides to the current tab. */
+  #tab-bar::before {
+    content: "";
+    position: absolute;
+    top: calc(var(--half) - 1px);
+    bottom: calc(var(--half) - 1px);
+    left: calc(var(--half) - 1px);
+    width: calc((100% - 2 * (var(--half) - 1px)) / 3);
+    border-radius: 999px;
+    background: var(--glass-field);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 4px var(--glass-shadow);
+    transform: translateX(calc(100% * var(--tab, 0)));
+    transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.2s;
+  }
+  #tab-bar.none::before { opacity: 0; }
+  .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--glass-soft);
+    font-size: var(--type-caption); line-height: var(--line-caption);
+    font-weight: 600;
+  }
+  .tab > span:not(.badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tab[aria-current="page"] { color: var(--accent); }
+  .tab .badge { position: absolute; top: 0; left: calc(50% + var(--half)); }
+  .dock-add {
+    width: 3.5rem;
+    height: 3.5rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .dock-add .icon { width: 1.5rem; height: 1.5rem; }
+  .dock-add[hidden], #collections-add-wrap[hidden] { display: none; }
+
+  /* Collection covers. --cover is the collection's colour. */
+  .cover {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #fff;
+    font-family: var(--font-display);
+    font-weight: 700;
+    background:
+      radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.38), transparent 60%),
+      linear-gradient(160deg, transparent 40%, rgba(0, 0, 0, 0.2)),
+      var(--cover);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+  ul.collections { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: var(--s2); }
+  ul.collections li { position: relative; min-width: 0; display: flex; flex-direction: column; }
+  ul.collections .cover { height: 7rem; border-radius: var(--s2); font-size: 3rem; line-height: 1; }
+  .col-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: var(--in1);
+    background: var(--glass-tile);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--s3);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
+  }
+  button.col-card:hover { border-color: var(--accent); }
+  .col-card.legacy { border-style: dashed; }
+  .col-card.legacy .cover { filter: grayscale(0.7); }
+  .col-card .quiet { align-self: flex-start; padding: var(--half) var(--s1); }
+  .col-name { margin: var(--s1) var(--s1) 0; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+  .col-card .col-count { margin: 0 var(--s1) var(--half); }
+  .col-badges { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--half); }
+  .collection-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
+  .collection-title h2 { margin: 0; min-width: 0; }
+  .collection-title .cover { width: var(--s6); height: var(--s6); border-radius: var(--s2); font-size: var(--type-title); line-height: 1; }
+
+  .cover-picker { display: flex; flex-direction: column; gap: var(--s2); }
+  .cover-top { display: flex; align-items: flex-end; gap: var(--s2); }
+  .cover-top > div { flex: 1; min-width: 0; }
+  .cover-top > .cover { width: 5.5rem; height: 5.5rem; border-radius: var(--s2); font-size: 2.75rem; line-height: 1; }
+  .cover-options { margin-top: var(--half); display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--s5), 1fr)); gap: var(--s1); }
+  .cover-options button {
+    width: var(--s5);
+    height: var(--s5);
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .cover-options button.colour { background: var(--cover); border: none; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+  .cover-options button[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* Motion. Quote tiles growing and arriving are in the script (see
+     playMotions). */
+  .quotes li:has(> .sides) { touch-action: pan-y pinch-zoom; }
+  /* A quote has two sides in the same spot, so the card is as tall as the
+     taller one and never changes size as it turns over. */
+  .sides { display: grid; }
+  .side { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
+  .side .meta { margin-top: auto; padding-top: var(--s1); }
+  .side.back, li.flipped .side.front { visibility: hidden; }
+  li.flipped .side.back { visibility: visible; }
+  .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
+  .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
+  .back-context.none { color: var(--ink-soft); font-style: italic; }
+  ul.quotes .meta .flip-btn { width: var(--s5); height: var(--s5); padding: 0; margin: calc(-1 * var(--s1)) 0; align-self: center; display: inline-flex; align-items: center; justify-content: center; }
+  ul.quotes .side.back .flip-btn { margin-right: calc(-1 * var(--s1)); }
+  ul.quotes li.turning { z-index: 1; will-change: transform; user-select: none; -webkit-user-select: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .wrap { animation: appear 0.2s ease-out; }
+    dialog.add-dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+    dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
+    .filter-menu, .account-menu, .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
+    #collections-add-menu { transform-origin: bottom right; }
+    button { transition: transform 0.15s, background-color 0.15s; }
+    .dock-add:active, .icon-btn:active, .tab:active, .col-card:active { transform: scale(0.94); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #tab-bar::before { transition: none; }
+  }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(var(--s3)) scale(0.97); } }
+  @keyframes unfold { from { opacity: 0; transform: scale(0.94); } }
+
   /* Solid again for anyone who has asked their device for less see-through. */
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-    #app-view::before, #collection-view::before { display: none; }
-    dialog.glass, dialog.glass .who-menu { background: var(--glass-solid); }
+    :root:root:root {
+      --glass-sheet: var(--glass-solid);
+      --glass-menu: var(--glass-solid);
+      --glass-bar: var(--glass-solid);
+      --glow-blue: transparent;
+      --glow-gold: transparent;
+    }
   }
 </style>
+<!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-quotes" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" /></symbol>
+  <symbol id="i-collections" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6 6.5h12M8 3h8" /></symbol>
+  <symbol id="i-friends" viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.7-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.4a3.5 3.5 0 0 1 0 6.3M18.5 15c1.9.8 3 2.5 3 5" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4" /></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" /></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.5 4.5 8.5-10" /></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></symbol>
+  <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16M12 3v3M12 10.5v3M12 18v3" /></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></symbol>
+</svg>
 
 <p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
 
@@ -1166,7 +1372,6 @@
 <div class="wrap" id="app-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
         <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
@@ -1177,12 +1382,13 @@
     </div>
     <div class="whoami">
       <span class="count" id="count"></span>
-      <div class="account">
+      <div class="account" id="account">
         <button class="avatar" id="account-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu"></button>
         <div class="account-menu" id="account-menu" hidden>
           <p class="account-name" id="account-name"></p>
           <button type="button" id="menu-account">Account &amp; settings</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
+          <button type="button" id="menu-reports" hidden>Reports <span class="badge" id="reports-badge" hidden></span></button>
           <button type="button" id="menu-signout">Sign out</button>
         </div>
       </div>
@@ -1191,14 +1397,14 @@
 
   <div id="notes" hidden>
     <div class="note-card" id="privacy-note" hidden>
-      <span class="note-icon" aria-hidden="true">&#128274;</span>
+      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
-      <button type="button" class="note-dismiss" id="privacy-note-x" aria-label="Dismiss this note">&times;</button>
+      <button type="button" class="note-dismiss" id="privacy-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
     <div class="note-card" id="install-note" hidden>
-      <span class="note-icon" aria-hidden="true">&#128241;</span>
+      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-phone" /></svg>
       <p class="note-body"><strong>Keep Quill on your Home Screen.</strong> <span id="install-note-how"></span></p>
-      <button type="button" class="note-dismiss" id="install-note-x" aria-label="Dismiss this note">&times;</button>
+      <button type="button" class="note-dismiss" id="install-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
   </div>
 
@@ -1207,11 +1413,11 @@
       <input id="search" type="search" placeholder="Search quotes" aria-label="Search quotes">
       <div class="filter-wrap">
         <button class="icon-btn" id="filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Filter quotes">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 4h16l-6 7v5l-4 2v-7z" /></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter" /></svg>
         </button>
         <div class="filter-menu" id="filter-menu" hidden>
           <p class="filter-menu-label">Show</p>
-          <button type="button" class="filter-option" id="filter-fav" aria-pressed="false">&#9733; Favorites only</button>
+          <button type="button" class="filter-option" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
           <p class="filter-menu-label">Whose quotes</p>
           <button type="button" class="filter-option" data-owner="mine" aria-pressed="true">My quotes</button>
           <button type="button" class="filter-option" data-owner="others" aria-pressed="false">Shared with me</button>
@@ -1219,9 +1425,8 @@
         </div>
       </div>
       <button class="icon-btn" id="select-toggle" type="button" aria-pressed="false" aria-label="Select quotes">
-        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5l3.7 3.7 7.3-8.2" /></svg>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check" /></svg>
       </button>
-      <button class="primary icon-btn" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
     </div>
     <div id="select-bar" hidden>
       <div class="select-bar-row">
@@ -1282,7 +1487,6 @@
 <div class="wrap" id="edit-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle-edit" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
       </div>
@@ -1290,7 +1494,7 @@
   </header>
 
   <section aria-label="Edit quote">
-    <button type="button" class="back-btn" id="edit-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
+    <button type="button" class="back-btn" id="edit-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
     <form class="add" id="edit-form">
       <label>The quote
         <span class="grow"><textarea id="e-text" required placeholder="Write it the way they said it&hellip;"></textarea></span>
@@ -1319,7 +1523,6 @@
 <div class="wrap" id="import-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle-import" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
         <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
@@ -1330,7 +1533,7 @@
     </div>
   </header>
 
-  <button type="button" class="back-btn" id="import-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
+  <button type="button" class="back-btn" id="import-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
 
   <section>
     <h2>Backup &amp; import</h2>
@@ -1387,7 +1590,6 @@
 <div class="wrap" id="collections-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle-collections" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
         <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
@@ -1396,6 +1598,7 @@
         </svg>
       </div>
     </div>
+    <div class="whoami"></div>
   </header>
 
   <section id="collection-invites-section" hidden>
@@ -1409,20 +1612,13 @@
       <div class="head-actions">
         <div class="filter-wrap" id="collections-sort-wrap">
           <button class="icon-btn" id="collections-sort-toggle" type="button" aria-label="Sort collections" aria-haspopup="true" aria-expanded="false">
-            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M6 16V4M3 7l3-3 3 3M14 4v12M11 13l3 3 3-3" /></svg>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sort" /></svg>
           </button>
           <div class="filter-menu" id="collections-sort-menu" hidden>
             <p class="filter-menu-label">Sort by</p>
             <button type="button" class="filter-option" data-sort="name" aria-pressed="true">Alphabetical</button>
             <button type="button" class="filter-option" data-sort="added" aria-pressed="false">Last quote added</button>
             <button type="button" class="filter-option" data-sort="created" aria-pressed="false">Date created</button>
-          </div>
-        </div>
-        <div class="filter-wrap" id="collections-add-wrap">
-          <button class="primary icon-btn" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false">+</button>
-          <div class="filter-menu" id="collections-add-menu" hidden>
-            <button type="button" class="filter-option" id="collections-add-create">Create new</button>
-            <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
           </div>
         </div>
       </div>
@@ -1437,12 +1633,15 @@
     <ul class="friends" id="sent-join-list"></ul>
   </section>
 
-  <dialog class="add-dialog" id="collection-create-dialog" aria-labelledby="collection-create-title">
+  <dialog class="add-dialog glass" id="collection-create-dialog" aria-labelledby="collection-create-title">
     <h2 id="collection-create-title">New collection</h2>
     <form class="add" id="collection-form">
-      <label>Name
-        <input id="collection-name" required maxlength="60" placeholder="Family reunions, Road trips, Kid quotes&hellip;">
-      </label>
+      <div class="glass-pane">
+        <label>Name
+          <input id="collection-name" required maxlength="60" placeholder="Family reunions, Road trips, Kid quotes&hellip;">
+        </label>
+        <div class="cover-picker" id="new-cover"></div>
+      </div>
       <p class="form-hint">A collection is shared — add people by username, or give them the join code.</p>
       <div class="form-actions">
         <button class="primary" type="submit" id="collection-submit">Create collection</button>
@@ -1452,12 +1651,14 @@
     </form>
   </dialog>
 
-  <dialog class="add-dialog" id="collection-join-dialog" aria-labelledby="collection-join-title">
+  <dialog class="add-dialog glass" id="collection-join-dialog" aria-labelledby="collection-join-title">
     <h2 id="collection-join-title">Join a collection</h2>
     <form class="add" id="join-form">
-      <label>Join code
-        <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the code you were given">
-      </label>
+      <div class="glass-pane">
+        <label>Join code
+          <input id="join-code" required maxlength="24" autocapitalize="characters" spellcheck="false" placeholder="the code you were given">
+        </label>
+      </div>
       <div class="form-actions">
         <button class="primary" type="submit" id="join-submit">Join</button>
         <button type="button" id="join-cancel">Cancel</button>
@@ -1471,32 +1672,30 @@
 <div class="wrap" id="collection-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle-collection" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
       </div>
     </div>
     <div class="whoami">
       <span class="count" id="cd-count"></span>
-      <button type="button" class="manage-btn" id="cd-manage">Manage<span class="drawer-badge" id="cd-manage-badge" hidden></span></button>
+      <button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button>
     </div>
   </header>
 
   <section>
-    <button type="button" class="back-btn" id="cd-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Collections</button>
-    <h2 id="cd-name"></h2>
+    <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
+    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2></div>
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
       <div class="filter-wrap" id="cd-filter-wrap">
         <button class="icon-btn" id="cd-filter-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-pressed="false" aria-label="Filter quotes">
-          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M2 4h16l-6 7v5l-4 2v-7z" /></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter" /></svg>
         </button>
         <div class="filter-menu" id="cd-filter-menu" hidden>
           <p class="filter-menu-label">Added by</p>
           <div class="filter-people" id="cd-filter-people"></div>
         </div>
       </div>
-      <button class="primary icon-btn" id="cd-add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog">+</button>
     </div>
     <dialog class="add-dialog glass" id="cd-add-section" aria-labelledby="cd-form-title">
       <h2 id="cd-form-title">Add a quote</h2>
@@ -1527,7 +1726,7 @@
     </dialog>
     <p class="form-hint add-status" id="cd-add-status" role="status"></p>
     <ul class="quotes" id="cd-list"></ul>
-    <div class="empty" id="cd-empty" hidden>Nothing here yet — add the first one above.</div>
+    <div class="empty" id="cd-empty" hidden>Nothing here yet — tap + to add the first one.</div>
   </section>
 </div>
 
@@ -1535,7 +1734,6 @@
 <div class="wrap" id="manage-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
       </div>
@@ -1543,9 +1741,17 @@
   </header>
 
   <section>
-    <button type="button" class="back-btn" id="mg-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back to quotes</button>
+    <button type="button" class="back-btn" id="mg-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back to quotes</button>
     <h2 id="mg-name"></h2>
     <p class="form-hint" id="mg-owner"></p>
+  </section>
+
+  <section id="mg-cover-section" hidden>
+    <h2>Cover</h2>
+    <div class="panel">
+      <div class="cover-picker" id="mg-cover"></div>
+      <p class="form-hint" id="mg-cover-status" role="status"></p>
+    </div>
   </section>
 
   <section id="cd-requests-section" hidden>
@@ -1598,7 +1804,6 @@
 <div class="wrap" id="friends-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" id="nav-toggle-friends" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
         <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
@@ -1607,6 +1812,7 @@
         </svg>
       </div>
     </div>
+    <div class="whoami"></div>
   </header>
 
   <section>
@@ -1644,7 +1850,6 @@
 <div class="wrap" id="account-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
       </div>
@@ -1652,7 +1857,7 @@
   </header>
 
   <section>
-    <button type="button" class="back-btn" id="account-back"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12.5 4l-6 6 6 6" /></svg>Back</button>
+    <button type="button" class="back-btn" id="account-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
     <h2>Account</h2>
     <div class="panel"><p>Signed in as <strong id="ac-name"></strong></p></div>
   </section>
@@ -1749,13 +1954,13 @@
 <div class="wrap" id="reports-view" hidden>
   <header>
     <div class="header-left">
-      <button class="icon-btn nav-toggle-btn" type="button" aria-label="Menu" aria-haspopup="true" aria-expanded="false">&#9776;</button>
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
       </div>
     </div>
   </header>
   <section>
+    <button type="button" class="back-btn" id="reports-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
     <h2>Reports and messages</h2>
     <ul class="quotes" id="reports-list"></ul>
     <div class="empty" id="reports-empty">Nothing to look at.</div>
@@ -1768,9 +1973,10 @@
 </div>
 
 <!-- ============ Report or block ============ -->
-<dialog class="add-dialog" id="report-dialog" aria-labelledby="report-title">
+<dialog class="add-dialog glass" id="report-dialog" aria-labelledby="report-title">
   <h2 id="report-title">Report</h2>
   <form class="add" id="report-form">
+    <div class="glass-pane">
     <p class="form-hint" id="report-subject"></p>
     <label>What’s wrong?
       <select id="report-reason">
@@ -1786,6 +1992,7 @@
       <textarea id="report-details" maxlength="1900"></textarea>
     </label>
     <label class="check-row" id="report-block-row"><input type="checkbox" id="report-block"> <span id="report-block-label"></span></label>
+    </div>
     <div class="form-actions">
       <button class="primary" type="submit" id="report-submit">Send report</button>
       <button type="button" id="report-just-block">Only block</button>
@@ -1795,14 +2002,23 @@
   </form>
 </dialog>
 
-<div id="drawer-overlay" hidden></div>
-<nav id="nav-drawer" hidden aria-label="Main navigation">
-  <button type="button" class="drawer-link" id="drawer-quotes" aria-current="page">Quotes</button>
-  <button type="button" class="drawer-link" id="drawer-collections">Collections <span class="drawer-badge" id="collections-req-badge" hidden></span></button>
-  <button type="button" class="drawer-link" id="drawer-friends">Friends <span class="drawer-badge" id="friends-req-badge" hidden></span></button>
-  <button type="button" class="drawer-link" id="drawer-account">Account &amp; settings</button>
-  <button type="button" class="drawer-link" id="drawer-reports" hidden>Reports <span class="drawer-badge" id="reports-badge" hidden></span></button>
-</nav>
+<!-- ============ Tabs and the + button, over the bottom of every page ============ -->
+<div id="dock" hidden>
+  <nav id="tab-bar" aria-label="Main navigation">
+    <button type="button" class="tab" data-tab="app"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg><span>Quotes</span></button>
+    <button type="button" class="tab" data-tab="collections"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-collections" /></svg><span>Collections</span><span class="badge" id="collections-req-badge" hidden></span></button>
+    <button type="button" class="tab" data-tab="friends"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-friends" /></svg><span>Friends</span><span class="badge" id="friends-req-badge" hidden></span></button>
+  </nav>
+  <button class="primary dock-add" id="add-quote-toggle" type="button" aria-label="Add a quote" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+  <button class="primary dock-add" id="cd-add-quote-toggle" type="button" aria-label="Add a quote to this collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+  <div class="filter-wrap" id="collections-add-wrap" hidden>
+    <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create or join a collection" aria-haspopup="true" aria-expanded="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+    <div class="filter-menu" id="collections-add-menu" hidden>
+      <button type="button" class="filter-option" id="collections-add-create">Create new</button>
+      <button type="button" class="filter-option" id="collections-add-join">Join with a code</button>
+    </div>
+  </div>
+</div>
 
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js';
@@ -1817,6 +2033,18 @@
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
+
+  /* One of the icons drawn at the top of the page. */
+  function icon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-' + name);
+    svg.appendChild(use);
+    return svg;
+  }
   const config = window.QUILL_FIREBASE_CONFIG;
 
   /* ---- Config check ---- */
@@ -1873,6 +2101,7 @@
   let editingId = null;
   let editPlace = null; /* where the list was when an edit began */
   let openId = null;
+  let sharingId = null; /* the open quote, while its Share panel shows */
   let favOnly = false;
   let ownerFilter = 'mine'; /* 'mine' | 'others' (shared with me) | 'all' */
   let selectMode = false;
@@ -1880,7 +2109,12 @@
   let authReady = false;
 
   /* ---- Routing: sign-in and app are separate pages ---- */
+  const TABS = ['app', 'collections', 'friends'];
+  let currentPage = 'boot';
+  let tabScroll = {};     /* how far down each tab was when it was left */
+  let lastTab = 'app';    /* where Back goes from Settings and the like */
   function showPage(name) {
+    if (TABS.includes(currentPage) && name !== currentPage) tabScroll[currentPage] = window.scrollY;
     /* The add forms only open from their + button, so never leave one open
        behind a page change. */
     if (name !== 'app') closeAddSection();
@@ -1898,17 +2132,12 @@
     $('edit-view').hidden = name !== 'edit';
     $('account-view').hidden = name !== 'account';
     $('reports-view').hidden = name !== 'reports';
-    $('drawer-account').setAttribute('aria-current', name === 'account' ? 'page' : 'false');
-    $('drawer-reports').setAttribute('aria-current', name === 'reports' ? 'page' : 'false');
-    $('drawer-quotes').setAttribute('aria-current', name === 'app' ? 'page' : 'false');
-    $('drawer-collections').setAttribute('aria-current', name === 'collections' ? 'page' : 'false');
-    $('drawer-friends').setAttribute('aria-current', name === 'friends' ? 'page' : 'false');
-    if (name === 'edit') {
-      window.scrollTo(0, 0);
-    } else {
-      if (name === 'app') returnToEditPlace();
-      editPlace = null;
-    }
+    showDock(name);
+    if (name === 'app' && editPlace) returnToEditPlace();
+    else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
+    if (name !== 'edit') editPlace = null;
+    currentPage = name;
+    fitHeader();
   }
 
   /* The list is hidden while the edit page shows, which loses its scroll
@@ -1920,7 +2149,6 @@
     editPlace = { y: window.scrollY, top: card ? card.getBoundingClientRect().top : null };
   }
   function returnToEditPlace() {
-    if (!editPlace) return;
     const card = $('list').querySelector('li.open');
     const y = card && editPlace.top !== null
       ? window.scrollY + card.getBoundingClientRect().top - editPlace.top
@@ -1969,41 +2197,45 @@
   }
   window.addEventListener('hashchange', route);
 
-  /* ---- Side drawer ---- */
-  function openDrawer() {
-    $('drawer-overlay').hidden = false;
-    $('nav-drawer').hidden = false;
-    document.querySelectorAll('.nav-toggle-btn').forEach((b) => b.setAttribute('aria-expanded', 'true'));
+  /* ---- Tabs and the + button ----
+     They stay on every page once signed in, except while editing a quote,
+     where a stray tap would lose the changes. */
+  const PAGE_TAB = { app: 'app', collections: 'collections', collection: 'collections', manage: 'collections', friends: 'friends' };
+  function showDock(name) {
+    $('dock').hidden = ['boot', 'login', 'edit'].includes(name);
+    $('add-quote-toggle').hidden = name !== 'app';
+    $('cd-add-quote-toggle').hidden = name !== 'collection';
+    $('collections-add-wrap').hidden = name !== 'collections';
+    const tab = PAGE_TAB[name];
+    document.querySelectorAll('.tab').forEach((b) => {
+      if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    $('tab-bar').classList.toggle('none', !tab);
+    if (tab) $('tab-bar').style.setProperty('--tab', TABS.indexOf(tab));
+    if (!TABS.includes(name)) return;
+    lastTab = name;
+    /* The account button is one element that moves to the tab being shown. */
+    closeAccountMenu();
+    $(name + '-view').querySelector('.whoami').appendChild($('account'));
   }
-  function closeDrawer() {
-    $('drawer-overlay').hidden = true;
-    $('nav-drawer').hidden = true;
-    document.querySelectorAll('.nav-toggle-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
-  }
-  document.querySelectorAll('.nav-toggle-btn').forEach((b) => b.addEventListener('click', openDrawer));
-  $('drawer-overlay').addEventListener('click', closeDrawer);
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDrawer(); });
-  $('drawer-quotes').addEventListener('click', () => {
-    closeDrawer();
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function scrollToTop() { window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); }
+  document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+    const tab = b.dataset.tab;
+    if (tab === currentPage) { scrollToTop(); return; }
     setActiveCollection(null);
-    location.hash = '#/app';
-  });
-  $('drawer-collections').addEventListener('click', () => {
-    closeDrawer();
-    location.hash = '#/collections';
-  });
-  $('drawer-friends').addEventListener('click', () => {
-    closeDrawer();
-    location.hash = '#/friends';
-  });
-  $('drawer-account').addEventListener('click', () => {
-    closeDrawer();
-    location.hash = '#/account';
-  });
-  $('drawer-reports').addEventListener('click', () => {
-    closeDrawer();
-    location.hash = '#/reports';
-  });
+    location.hash = '#/' + tab;
+  }));
+  function backToTab() { location.hash = '#/' + lastTab; }
+
+  /* Shrinks the title over the first bit of scrolling (see --shrink). */
+  function fitHeader() {
+    const shrink = Math.min(1, Math.max(0, window.scrollY / 40)).toFixed(3);
+    const root = document.documentElement.style;
+    if (root.getPropertyValue('--shrink') !== shrink) root.setProperty('--shrink', shrink);
+  }
+  window.addEventListener('scroll', fitHeader, { passive: true });
 
   /* ---- Collections (shared) ----
      users/$uid/collections is an index: cid -> true for shared collections,
@@ -2172,11 +2404,15 @@
     $('cd-search').value = '';
     closeCollectionFilterMenu();
     if (!id) return;
+    let loaded = false;
     unsubscribeCollectionQuotes = onValue(ref(db, 'collections/' + id + '/quotes'), (snap) => {
       const val = snap.val() || {};
+      const before = collectionQuotes;
       collectionQuotes = Object.keys(val).map((qid) => ({ id: qid, ...val[qid] }))
         .filter((q) => q && typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
       collectionQuotes.sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+      if (loaded) noticeNew(before, collectionQuotes, 'cd-add-section');
+      loaded = true;
       renderCollectionDetail();
     }, (err) => {
       $('cd-status').textContent = 'Couldn’t load these quotes (' + (err.code || 'error') + ').';
@@ -2239,65 +2475,179 @@
   });
   updateCollectionSortUI();
 
+  /* ---- Collection covers ----
+     A colour, and an emoji or else the first letter of the name. Saved as
+     cover in the collection's meta, which only its owner can change. One
+     without a cover gets a colour from its id, so it looks the same to
+     everyone. */
+  const COVER_COLOURS = {
+    blue: '#2C55D9', teal: '#17786F', green: '#4A7A2C', gold: '#AD7410',
+    orange: '#C2541D', red: '#B4372F', pink: '#B23A76', purple: '#6D49BA'
+  };
+  const COVER_EMOJI = ['😂', '❤️', '🏠', '👶', '👵', '🎓', '💼', '✈️', '🏕️', '🏖️', '🎄', '🦃', '🎉', '🍕', '🐶', '🐱', '⚽'];
+
+  function characters(text) {
+    return window.Intl && Intl.Segmenter
+      ? Array.from(new Intl.Segmenter().segment(text), (part) => part.segment)
+      : Array.from(text);
+  }
+  function lastEmoji(text) {
+    return characters(text || '').filter((ch) => ch.length <= 32 &&
+      /\p{Extended_Pictographic}|\p{Regional_Indicator}{2}|\u20E3/u.test(ch)).pop() || '';
+  }
+
+  function coverOf(c) {
+    const saved = (c.meta && c.meta.cover) || {};
+    const names = Object.keys(COVER_COLOURS);
+    const sum = Array.from(c.id || '').reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 0);
+    return {
+      colour: names.includes(saved.colour) ? saved.colour : names[sum % names.length],
+      emoji: typeof saved.emoji === 'string' ? lastEmoji(saved.emoji) : ''
+    };
+  }
+
+  function paintCover(el, cover, name) {
+    el.style.setProperty('--cover', COVER_COLOURS[cover.colour]);
+    el.textContent = cover.emoji || (characters((name || '').trim())[0] || '?').toUpperCase();
+  }
+
+  /* Fills a .cover-picker: a preview, the colours, and the emoji. onPick gets
+     the new cover after each choice. */
+  function setUpCoverPicker(wrap, onPick) {
+    let cover = { colour: 'blue', emoji: '' };
+    let name = '';
+    const preview = document.createElement('span');
+    preview.className = 'cover';
+    preview.setAttribute('aria-hidden', 'true');
+    const choose = (patch) => { cover = { ...cover, ...patch }; paint(); onPick(cover); };
+
+    const row = (label, choices) => {
+      const group = document.createElement('div');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', label);
+      const title = document.createElement('p');
+      title.className = 'share-title';
+      title.textContent = label;
+      const options = document.createElement('div');
+      options.className = 'cover-options';
+      options.append(...choices);
+      group.append(title, options);
+      return group;
+    };
+    const choice = (label, patch) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.addEventListener('click', () => choose(patch));
+      return b;
+    };
+    const colours = Object.keys(COVER_COLOURS).map((colour) => {
+      const b = choice(colour, { colour });
+      b.className = 'colour';
+      b.style.setProperty('--cover', COVER_COLOURS[colour]);
+      b.dataset.colour = colour;
+      return b;
+    });
+    const emojis = ['', ...COVER_EMOJI].map((emoji) => {
+      const b = choice(emoji || 'First letter of the name', { emoji });
+      b.textContent = emoji || 'A';
+      b.dataset.emoji = emoji;
+      return b;
+    });
+    const label = document.createElement('label');
+    label.textContent = 'Or type any other emoji';
+    const other = document.createElement('input');
+    other.autocomplete = 'off';
+    other.addEventListener('input', () => {
+      const emoji = lastEmoji(other.value);
+      if (emoji) choose({ emoji });
+    });
+    label.appendChild(other);
+    const top = document.createElement('div');
+    top.className = 'cover-top';
+    top.append(preview, row('Color', colours));
+    wrap.append(top, row('Picture', emojis), label);
+
+    function paint() {
+      paintCover(preview, cover, name);
+      colours.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.colour === cover.colour)));
+      emojis.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.emoji === cover.emoji)));
+    }
+    return {
+      get: () => cover,
+      show(newCover, newName) { cover = newCover; name = newName; paint(); },
+      clear() { other.value = ''; }
+    };
+  }
+
+  const newCover = setUpCoverPicker($('new-cover'), () => {});
+  $('collection-name').addEventListener('input', () => newCover.show(newCover.get(), $('collection-name').value));
+
+  const manageCover = setUpCoverPicker($('mg-cover'), async (cover) => {
+    const status = $('mg-cover-status');
+    status.textContent = '';
+    if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+    try {
+      await set(ref(db, 'collections/' + activeCollectionId + '/meta/cover'), cover);
+    } catch (e) {
+      status.textContent = 'Couldn’t save the cover (' + (e.code || e.message || 'error') + ').';
+    }
+  });
+
   function renderCollectionsList() {
     const list = $('collection-list');
     list.textContent = '';
     $('collections-empty').hidden = collections.length > 0 || legacyCollections.length > 0;
 
-    sortedCollections().forEach((c) => {
+    const cardFor = (tag, c, detail) => {
       const li = document.createElement('li');
-      li.className = 'clickable';
-      li.addEventListener('click', () => openCollection(c.id));
-
+      const card = document.createElement(tag);
+      card.className = 'col-card';
+      const cover = document.createElement('span');
+      cover.className = 'cover';
+      cover.setAttribute('aria-hidden', 'true');
+      paintCover(cover, coverOf(c), c.name);
       const name = document.createElement('span');
-      name.className = 'col-name-static';
+      name.className = 'col-name';
       name.textContent = c.name;
-      li.appendChild(name);
-
-      const countSpan = document.createElement('span');
-      countSpan.className = 'col-count';
-      countSpan.textContent = c.memberCount === 1 ? 'just you' : c.memberCount + ' members';
-      li.appendChild(countSpan);
-
-      if (newCollections.has(c.id)) {
-        const newBadge = document.createElement('span');
-        newBadge.className = 'col-badge new';
-        newBadge.textContent = 'new';
-        li.appendChild(newBadge);
-      }
-
-      const reqCount = joinRequestCount(c);
-      if (reqCount > 0) {
-        const reqBadge = document.createElement('span');
-        reqBadge.className = 'col-badge requests';
-        reqBadge.textContent = reqCount + ' request' + (reqCount === 1 ? '' : 's');
-        li.appendChild(reqBadge);
-      }
-
+      const count = document.createElement('span');
+      count.className = 'col-count';
+      count.textContent = detail;
+      card.append(cover, name, count);
+      li.appendChild(card);
       list.appendChild(li);
+      return card;
+    };
+
+    sortedCollections().forEach((c) => {
+      const card = cardFor('button', c, c.memberCount === 1 ? 'just you' : c.memberCount + ' members');
+      card.type = 'button';
+      card.addEventListener('click', () => openCollection(c.id));
+
+      const badges = document.createElement('span');
+      badges.className = 'col-badges';
+      const badge = (kind, text) => {
+        const b = document.createElement('span');
+        b.className = 'col-badge ' + kind;
+        b.textContent = text;
+        badges.appendChild(b);
+      };
+      if (newCollections.has(c.id)) badge('new', 'new');
+      const reqCount = joinRequestCount(c);
+      if (reqCount > 0) badge('requests', reqCount + ' request' + (reqCount === 1 ? '' : 's'));
+      card.appendChild(badges);
     });
 
-    if (legacyCollections.length) {
-      legacyCollections.forEach((c) => {
-        const li = document.createElement('li');
-        li.className = 'legacy';
-        const nameSpan = document.createElement('span');
-        nameSpan.className = 'col-name-static';
-        nameSpan.textContent = c.name;
-        li.appendChild(nameSpan);
-        const note = document.createElement('span');
-        note.className = 'col-count';
-        note.textContent = 'not shared yet';
-        li.appendChild(note);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'quiet';
-        btn.textContent = 'Convert';
-        btn.addEventListener('click', () => convertOneLegacy(c, btn));
-        li.appendChild(btn);
-        list.appendChild(li);
-      });
-    }
+    legacyCollections.forEach((c) => {
+      const card = cardFor('div', c, 'not shared yet');
+      card.classList.add('legacy');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiet';
+      btn.textContent = 'Convert';
+      btn.addEventListener('click', () => convertOneLegacy(c, btn));
+      card.appendChild(btn);
+    });
   }
 
   function renderSentJoinRequestsList() {
@@ -2424,18 +2774,19 @@
 
   function openManage() {
     $('cd-invite-username-form').reset();
-    ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status'].forEach((id) => { $(id).textContent = ''; });
+    manageCover.clear();
+    ['cd-invite-username-error', 'cd-invite-status', 'mg-members-status', 'mg-cover-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
   }
 
   /* Create a shared collection: claim the code, write meta, add self as member,
      then index it. Order matters — the members rule reads meta.ownerUid. */
-  async function createCollection(name) {
+  async function createCollection(name, cover = null) {
     const cid = push(ref(db, 'collections')).key;
     const code = await unusedJoinCode();
     await set(ref(db, 'collectionCodes/' + code), { cid, name });
     await set(ref(db, 'collections/' + cid + '/meta'), {
-      name, ownerUid: me.uid, ownerName: me.name, code, created: new Date().toISOString()
+      name, ownerUid: me.uid, ownerName: me.name, code, created: new Date().toISOString(), cover
     });
     await set(ref(db, 'collections/' + cid + '/members/' + me.uid), {
       name: me.name, joined: new Date().toISOString(), code
@@ -2474,7 +2825,15 @@
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeCollectionsAddMenu();
   });
-  $('collections-add-create').addEventListener('click', () => openCollectionDialog('collection-create-dialog', 'collection-form', 'collection-error'));
+  $('collections-add-create').addEventListener('click', () => {
+    /* Starts on whichever colour is used least so far. */
+    const used = collections.map((c) => coverOf(c).colour);
+    const times = (colour) => used.filter((x) => x === colour).length;
+    const colour = Object.keys(COVER_COLOURS).reduce((a, b) => (times(b) < times(a) ? b : a));
+    newCover.show({ colour, emoji: '' }, '');
+    newCover.clear();
+    openCollectionDialog('collection-create-dialog', 'collection-form', 'collection-error');
+  });
   $('collections-add-join').addEventListener('click', () => openCollectionDialog('collection-join-dialog', 'join-form', 'join-error'));
   $('collection-cancel').addEventListener('click', closeCollectionDialogs);
   $('join-cancel').addEventListener('click', closeCollectionDialogs);
@@ -2492,7 +2851,7 @@
     }
     $('collection-submit').disabled = true;
     try {
-      await createCollection(name);
+      await createCollection(name, newCover.get());
       closeCollectionDialogs();
       flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to add people or get its join code.', 6000);
     } catch (e2) {
@@ -2783,6 +3142,9 @@
     $('mg-name').textContent = 'Manage ' + c.name;
     $('mg-owner').textContent = owner ? '' : 'Only ' + (c.ownerName || 'the owner') + ' can add or remove people.';
 
+    $('mg-cover-section').hidden = !owner;
+    if (owner) manageCover.show(coverOf(c), c.name);
+
     const list = $('mg-members');
     list.textContent = '';
     Object.keys(c.members || {}).forEach((uid) => {
@@ -2815,6 +3177,7 @@
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
     $('cd-name').textContent = c.name;
+    paintCover($('cd-cover'), coverOf(c), c.name);
     const reqCount = joinRequestCount(c);
     $('cd-manage-badge').textContent = String(reqCount);
     $('cd-manage-badge').hidden = reqCount === 0;
@@ -2875,14 +3238,14 @@
   function renderCollectionQuotes(c) {
     renderCollectionFilter();
     const query = $('cd-search').value.trim().toLowerCase();
-    const shown = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query));
+    const shown = collectionQuotes.filter((q) => (!collectionAdder || q.addedByUid === collectionAdder) && matchesSearch(q, query) && !waitingToShow.has(q.id));
 
     const list = $('cd-list');
     list.textContent = '';
     const empty = $('cd-empty');
     empty.hidden = shown.length > 0;
     if (collectionQuotes.length === 0) {
-      empty.textContent = 'Nothing here yet — add the first one above.';
+      empty.textContent = 'Nothing here yet — tap + to add the first one.';
     } else if (shown.length === 0) {
       const adder = !collectionAdder ? ''
         : collectionAdder === me.uid ? 'you' : (collectionQuotes.find((q) => q.addedByUid === collectionAdder) || {}).addedBy || 'them';
@@ -2892,13 +3255,10 @@
     }
     shown.forEach((q) => {
       const li = document.createElement('li');
-      li.appendChild(quoteBlock(q));
-      if (q.note) {
-        const note = document.createElement('p');
-        note.className = 'note';
-        note.textContent = q.note;
-        li.appendChild(note);
-      }
+      li.dataset.id = q.id;
+      li.dataset.list = 'cd-list';
+      const front = document.createElement('div');
+      front.appendChild(quoteBlock(q));
       const meta = document.createElement('div');
       meta.className = 'meta';
       if (!partsOf(q)) {
@@ -2913,10 +3273,6 @@
         who.textContent = 'added by ' + q.addedBy;
         meta.appendChild(who);
       }
-      const date = document.createElement('span');
-      date.className = 'date';
-      date.textContent = q.added ? fmtDate(q.added) : '';
-      meta.appendChild(date);
       const spacer = document.createElement('span');
       spacer.className = 'spacer';
       meta.appendChild(spacer);
@@ -2942,9 +3298,14 @@
         });
         meta.appendChild(del);
       }
-      li.appendChild(meta);
+      front.appendChild(meta);
+      addSides(li, q, front);
+      li.addEventListener('click', (e) => {
+        if (flipped.has(q.id) && !e.target.closest('button')) turnOver(list, q.id);
+      });
       list.appendChild(li);
     });
+    playMotions(list);
     $('cd-count').textContent = collectionQuotes.length === 1 ? '1 quote' : collectionQuotes.length + ' quotes';
   }
 
@@ -3005,6 +3366,7 @@
       });
       resetCollectionAddForm();
       closeCollectionAddSection();
+      scrollToTop();
       flashStatus('cd-add-status', '✓ Added to ' + c.name + '.', 3000);
     } catch (e2) {
       status.textContent = 'Couldn’t add (' + (e2.code || e2.message || 'error') + ').';
@@ -3172,12 +3534,10 @@
   function updateRequestBadges() {
     const friendCount = friendRequests.length;
     const joinCount = totalCollectionActionable();
-    const waiting = friendCount + joinCount + reports.length;
-    document.querySelectorAll('.nav-toggle-btn').forEach((b) => {
-      if (waiting) b.dataset.waiting = waiting > 99 ? '99+' : String(waiting);
-      else delete b.dataset.waiting;
-      b.setAttribute('aria-label', waiting ? 'Menu, ' + waiting + ' waiting' : 'Menu');
-    });
+    /* Reports are under the account button, so it gets the dot for them. */
+    if (reports.length) $('account-toggle').dataset.waiting = '';
+    else delete $('account-toggle').dataset.waiting;
+    $('account-toggle').setAttribute('aria-label', reports.length ? 'Account menu, ' + reports.length + ' reports waiting' : 'Account menu');
     $('reports-badge').textContent = String(reports.length);
     $('reports-badge').hidden = reports.length === 0;
     const friendBadge = $('friends-req-badge');
@@ -3443,12 +3803,13 @@
     reports = [];
     banned = {};
     knownNames.clear();
-    $('drawer-reports').hidden = true;
+    $('menu-reports').hidden = true;
 
     if (!user) {
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      tabScroll = {};
       allQuotes = [];
       quotes = [];
       quotesLoaded = false;
@@ -3572,7 +3933,6 @@
     resetForm();
     closeAddSection();
     closeAccountMenu();
-    closeDrawer();
     $('search').value = '';
     $('backup-box').value = '';
     $('backup-status').textContent = '';
@@ -3867,9 +4227,12 @@
     closeAccountMenu();
     location.hash = '#/import';
   });
-  $('import-back').addEventListener('click', () => {
-    location.hash = '#/app';
+  $('menu-reports').addEventListener('click', () => {
+    closeAccountMenu();
+    location.hash = '#/reports';
   });
+  $('reports-back').addEventListener('click', backToTab);
+  $('import-back').addEventListener('click', backToTab);
 
   /* ---- Quote CRUD ---- */
   function quoteData(fields) {
@@ -3925,10 +4288,9 @@
     return push(ref(db, 'users/' + me.uid + '/quotes'), data);
   }
 
-  function fmtDate(iso) {
-    try {
-      return new Date(iso).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-    } catch (e) { return ''; }
+  function fmtFullDate(iso) {
+    const d = new Date(iso || NaN);
+    return isNaN(d) ? '' : d.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
   }
 
   function escapeRegExp(s) {
@@ -3989,11 +4351,16 @@
     }
   }
 
+  /* A light tap you can feel. Websites can only do it on Android. */
+  function buzz() {
+    if (native) native.tap();
+    else if (navigator.vibrate) navigator.vibrate(10);
+  }
+
   /* ---- Favorites ---- */
   async function toggleFav(id) {
     const q = quotes.find((x) => x.id === id);
     if (!q) return;
-    if (native) native.tap();
     try {
       await update(ref(db, 'users/' + me.uid + '/quotes/' + id), { fav: !q.fav });
     } catch (e) {
@@ -4152,6 +4519,221 @@
     renderList();
   }
 
+  /* ---- Motion ----
+     The lists are drawn again from scratch on every change, so a moving tile
+     is remembered here by its quote's id. If the list is redrawn partway, the
+     new tile picks the movement up where the old one was. */
+  const TILE_MS = 320;
+  const motions = new Map();      /* quote id -> {from: height, isNew, began} */
+  const waitingToShow = new Set(); /* just saved, held back until the add window closes */
+
+  function playMotions(list) {
+    motions.forEach((m, id) => {
+      const elapsed = performance.now() - m.began;
+      if (elapsed >= TILE_MS || calm.matches) { motions.delete(id); return; }
+      const li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
+      const to = li ? li.offsetHeight : 0;
+      if (!to || to === m.from) return;
+      /* Cuts off what doesn't fit yet, but not the second sheet below. */
+      const clipPath = 'inset(-24px -24px -9px)';
+      const start = { height: m.from + 'px', clipPath };
+      const end = { height: to + 'px', clipPath };
+      if (m.isNew) {
+        Object.assign(start, { opacity: 0, marginBottom: '-16px', paddingBlock: 0, transform: 'translateY(-16px)' });
+        Object.assign(end, { opacity: 1, marginBottom: 0, transform: 'none' });
+      }
+      li.animate([start, end], { duration: TILE_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' }).currentTime = elapsed;
+    });
+  }
+
+  /* Opens one quote and closes any other, both gently. */
+  function openQuote(id) {
+    [openId, id].forEach((x) => {
+      const li = x && $('list').querySelector('li[data-id="' + CSS.escape(x) + '"]');
+      if (li) motions.set(x, { from: li.offsetHeight, isNew: false, began: performance.now() });
+    });
+    openId = id;
+    sharingId = null;
+    renderList();
+  }
+
+  /* Quotes that weren't in the list a moment ago slide in. More than a few at
+     once is an import, which just appears. */
+  function noticeNew(before, after, addWindow) {
+    const known = new Set(before.map((q) => q.id));
+    const fresh = after.filter((q) => !known.has(q.id));
+    if (fresh.length > 3) return;
+    fresh.forEach((q) => {
+      if ($(addWindow).open) waitingToShow.add(q.id);
+      else motions.set(q.id, { from: 0, isNew: true, began: performance.now() });
+    });
+  }
+  function showWaiting() {
+    waitingToShow.forEach((id) => motions.set(id, { from: 0, isNew: true, began: performance.now() }));
+    waitingToShow.clear();
+  }
+  $('add-section').addEventListener('close', () => { showWaiting(); renderList(); });
+  $('cd-add-section').addEventListener('close', () => {
+    showWaiting();
+    if (activeCollectionId) renderCollectionDetail();
+  });
+
+  /* ---- Turning a quote over ----
+     The back has the context and the date. Swiping either way turns the card
+     with the finger; its turn button does the same for anyone who can't or
+     doesn't swipe. turn goes from 0 to 180 degrees, and at 90, with the card
+     edge on, the sides swap. From there it's drawn 180 degrees back, so the
+     words on the new side aren't mirrored. */
+  const FLIP_MS = 620;
+  const flipped = new Set();   /* ids of quotes showing their back */
+  let turning = null;          /* the card being turned */
+
+  /* The list can be redrawn at any moment, so look the card up each time. */
+  function drawTurn(t) {
+    const li = t.list.querySelector('li[data-id="' + CSS.escape(t.id) + '"]');
+    if (!li) return;
+    const past = t.turn >= 90;
+    const showBack = past !== t.startedOnBack;
+    if (showBack) flipped.add(t.id); else flipped.delete(t.id);
+    li.classList.toggle('flipped', showBack);
+    const flat = t.turn <= 0 || t.turn >= 180;
+    li.classList.toggle('turning', !flat);
+    const angle = t.way * (past ? t.turn - 180 : t.turn);
+    const lift = 1 - 0.08 * Math.sin(t.turn * Math.PI / 180);
+    li.style.transform = flat ? '' : 'perspective(1000px) scale(' + lift + ') rotateY(' + angle + 'deg)';
+  }
+
+  /* Carries the card on from wherever it is, all the way over or back again. */
+  function settleTurn(t, to) {
+    const from = t.turn;
+    const byHand = from > 0;   /* already moving, so only slow down */
+    const ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
+    const began = performance.now();
+    t.settling = true;
+    const step = (now) => {
+      if (turning !== t) return;
+      const p = ms ? Math.min(1, Math.max(0, (now - began) / ms)) : 1;
+      const eased = byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
+      t.turn = from + (to - from) * eased;
+      drawTurn(t);
+      if (p < 1) requestAnimationFrame(step);
+      else turning = null;
+    };
+    requestAnimationFrame(step);
+  }
+
+  function startTurn(list, id, way) {
+    /* One at a time: whatever was still turning lands now. */
+    if (turning) { turning.turn = turning.turn >= 90 ? 180 : 0; drawTurn(turning); }
+    turning = { list, id, way, turn: 0, startedOnBack: flipped.has(id) };
+    return turning;
+  }
+
+  function turnOver(list, id) {
+    buzz();
+    settleTurn(startTurn(list, id, 1), 180);
+  }
+
+  function setUpFlip(list) {
+    let s = null;
+    let lastSwipe = 0;
+
+    list.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' || !e.isPrimary) return;
+      const li = e.target.closest('li[data-id]');
+      /* Leave the screen's edge to the phone's own back swipe. */
+      if (!li || !li.querySelector('.side.back') || li.classList.contains('open') || e.clientX < 24) return;
+      s = { id: li.dataset.id, width: li.offsetWidth, x: e.clientX, y: e.clientY, lastX: e.clientX, lastAt: e.timeStamp, speed: 0, t: null };
+    });
+
+    list.addEventListener('pointermove', (e) => {
+      if (!s) return;
+      const dx = e.clientX - s.x;
+      const dy = e.clientY - s.y;
+      if (!s.t) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { s = null; return; }
+        if (Math.abs(dx) < 10) return;
+        list.setPointerCapture(e.pointerId);
+        s.t = startTurn(list, s.id, Math.sign(dx));
+        s.x += Math.sign(dx) * 10;   /* so the card doesn't jump as it starts */
+      }
+      const elapsed = e.timeStamp - s.lastAt;
+      if (elapsed > 0) s.speed = 0.6 * (e.clientX - s.lastX) / elapsed + 0.4 * s.speed;
+      s.lastX = e.clientX;
+      s.lastAt = e.timeStamp;
+      if (calm.matches) return;
+      const pastBefore = s.t.turn >= 90;
+      const pull = (e.clientX - s.x) * s.t.way;
+      s.t.turn = Math.max(0, Math.min(180, pull / (s.width * 0.75) * 180));
+      if (s.t.turn >= 90 !== pastBefore) buzz();
+      drawTurn(s.t);
+    });
+
+    const finish = (e) => {
+      const done = s;
+      s = null;
+      if (!done || !done.t || turning !== done.t) return;
+      lastSwipe = performance.now();
+      const t = done.t;
+      const far = (e.clientX - done.x) * t.way;
+      const flick = e.timeStamp - done.lastAt < 80 ? done.speed * t.way : 0;   /* px per ms */
+      const over = e.type === 'pointerup' && flick > -0.3 && (far > done.width * 0.25 || flick > 0.3);
+      if (over && t.turn < 90) buzz();
+      settleTurn(t, over ? 180 : 0);
+    };
+    list.addEventListener('pointerup', finish);
+    list.addEventListener('pointercancel', finish);
+    /* The end of a swipe isn't a tap. */
+    list.addEventListener('click', (e) => {
+      if (performance.now() - lastSwipe < 300) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+  }
+  setUpFlip($('list'));
+  setUpFlip($('cd-list'));
+
+  /* Puts a quote's front and back on its card. */
+  function addSides(li, q, front) {
+    const list = li.dataset.list;
+    const flipButton = (label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'quiet flip-btn';
+      b.setAttribute('aria-label', label);
+      b.title = label;
+      b.appendChild(icon('flip'));
+      b.addEventListener('click', (e) => { e.stopPropagation(); turnOver($(list), q.id); });
+      return b;
+    };
+    front.className = 'side front';
+    const star = front.querySelector('.fav-toggle');
+    if (star) star.before(flipButton('Show context and date'));
+    else front.querySelector('.meta .spacer').after(flipButton('Show context and date'));
+
+    const back = document.createElement('div');
+    back.className = 'side back';
+    const label = document.createElement('p');
+    label.className = 'back-label';
+    label.textContent = 'Context';
+    const context = document.createElement('p');
+    context.className = 'back-context' + (q.note ? '' : ' none');
+    context.textContent = q.note || 'None added';
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const date = document.createElement('span');
+    date.className = 'date';
+    date.textContent = fmtFullDate(q.added) || 'No date';
+    const spacer = document.createElement('span');
+    spacer.className = 'spacer';
+    meta.append(date, spacer, flipButton('Show the quote'));
+    back.append(label, context, meta);
+
+    const sides = document.createElement('div');
+    sides.className = 'sides';
+    sides.append(front, back);
+    li.appendChild(sides);
+    li.classList.toggle('flipped', flipped.has(q.id));
+  }
+
   /* ---- List ---- */
   function matchesOwner(q) {
     if (ownerFilter === 'mine') return !q.sharedBy;
@@ -4167,6 +4749,7 @@
 
     const shown = quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
+      if (waitingToShow.has(q.id)) return false;
       return matchesOwner(q) && matchesSearch(q, query);
     });
     shown.sort((a, b) => {
@@ -4206,11 +4789,12 @@
 
     shown.forEach((q) => {
       const li = document.createElement('li');
+      li.dataset.id = q.id;
       const isOpen = !selectMode && openId === q.id;
       if (isOpen) li.classList.add('open');
 
       let checkbox = null;
-      let body = li;
+      const body = document.createElement('div');
       if (selectMode) {
         li.classList.add('selecting');
         checkbox = document.createElement('input');
@@ -4219,19 +4803,11 @@
         checkbox.checked = selectedIds.has(q.id);
         checkbox.setAttribute('aria-label', 'Select this quote');
         li.appendChild(checkbox);
-        body = document.createElement('div');
         body.className = 'qbody';
         li.appendChild(body);
       }
 
       body.appendChild(quoteBlock(q));
-
-      if (q.note) {
-        const note = document.createElement('p');
-        note.className = 'note';
-        note.textContent = q.note;
-        body.appendChild(note);
-      }
 
       const meta = document.createElement('div');
       meta.className = 'meta';
@@ -4247,10 +4823,6 @@
         shared.textContent = 'shared by ' + q.sharedBy;
         meta.appendChild(shared);
       }
-      const date = document.createElement('span');
-      date.className = 'date';
-      date.textContent = q.added ? fmtDate(q.added) : '';
-      meta.appendChild(date);
       const inCols = collectionsContaining(q);
       if (inCols.length) {
         const inTag = document.createElement('span');
@@ -4275,17 +4847,20 @@
       const favStar = document.createElement('button');
       favStar.type = 'button';
       favStar.className = 'fav-toggle' + (q.fav ? ' on' : '');
-      favStar.textContent = q.fav ? '★' : '☆';
+      favStar.appendChild(icon('star'));
       favStar.disabled = selectMode;
       favStar.setAttribute('aria-pressed', String(!!q.fav));
       favStar.setAttribute('aria-label', q.fav ? 'Remove from favorites' : 'Add to favorites');
       favStar.title = q.fav ? 'Remove from favorites' : 'Add to favorites';
       favStar.addEventListener('click', (e) => {
         e.stopPropagation();
+        buzz();
         toggleFav(q.id);
       });
       meta.appendChild(favStar);
       body.appendChild(meta);
+      li.dataset.list = 'list';
+      if (!selectMode) addSides(li, q, body);
 
       if (isOpen) {
         const actions = document.createElement('div');
@@ -4344,7 +4919,7 @@
             const x = document.createElement('button');
             x.type = 'button';
             x.className = 'chip-remove';
-            x.textContent = '×';
+            x.appendChild(icon('close'));
             x.setAttribute('aria-label', 'Remove from ' + r.name);
             x.title = 'Remove from ' + r.name;
             x.addEventListener('click', (e) => {
@@ -4360,7 +4935,7 @@
 
         const sharePanel = document.createElement('div');
         sharePanel.className = 'share-panel';
-        sharePanel.hidden = true;
+        sharePanel.hidden = sharingId !== q.id;
 
         const shareStatus = document.createElement('p');
         shareStatus.className = 'status';
@@ -4418,6 +4993,7 @@
 
         shareBtn.addEventListener('click', () => {
           sharePanel.hidden = !sharePanel.hidden;
+          sharingId = sharePanel.hidden ? null : q.id;
         });
 
         const collectionPanel = document.createElement('div');
@@ -4479,8 +5055,8 @@
           return;
         }
         if (e.target.closest('button, input, form, a')) return;
-        openId = isOpen ? null : q.id;
-        renderList();
+        if (flipped.has(q.id)) { turnOver(list, q.id); return; }
+        openQuote(isOpen ? null : q.id);
       });
       if (checkbox) {
         checkbox.addEventListener('change', () => {
@@ -4491,6 +5067,7 @@
 
       list.appendChild(li);
     });
+    playMotions(list);
 
     const total = quotes.filter(matchesOwner).length;
     $('count').textContent = total === 1 ? '1 quote' : total + ' quotes';
@@ -5187,6 +5764,7 @@
       }
       if (shared.problems.length > 0) hint += ' ' + shared.problems.join('. ') + '.';
       closeAddSection();
+      scrollToTop();
       if (native) native.saved();
       flashStatus('add-status', hint, filed.failed.length + shared.problems.length > 0 ? 12000 : 4000);
     } catch (err) {
@@ -5415,12 +5993,17 @@
   /* ---- Offline ---- */
   const OFFLINE_MESSAGE = 'You’re offline — try again once you’re connected.';
   let offlineTimer = null;
+  /* The title sticks below the note, so it needs the note's height. */
+  function showOfflineNote(show) {
+    $('offline-note').hidden = !show;
+    document.documentElement.style.setProperty('--offline-height', $('offline-note').offsetHeight + 'px');
+  }
   onValue(ref(db, '.info/connected'), (snap) => {
     online = !!snap.val();
     clearTimeout(offlineTimer);
-    if (online) { $('offline-note').hidden = true; return; }
+    if (online) { showOfflineNote(false); return; }
     /* The connection also drops for a moment on every launch. */
-    offlineTimer = setTimeout(() => { $('offline-note').hidden = online || !me; }, 4000);
+    offlineTimer = setTimeout(() => showOfflineNote(!online && !!me), 4000);
   });
 
   /* The last quotes seen, so there's something to read before (or without) a
@@ -5437,6 +6020,7 @@
   }
 
   function setQuotes(list, loaded) {
+    if (quotesLoaded && loaded) noticeNew(allQuotes, list, 'add-section');
     allQuotes = list;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
     quotesLoaded = loaded;
@@ -5580,7 +6164,7 @@
 
   function watchReports() {
     const quiet = () => {};
-    $('drawer-reports').hidden = false;
+    $('menu-reports').hidden = false;
     userUnsubs.push(onValue(ref(db, 'reports'), (snap) => {
       const val = snap.val() || {};
       reports = Object.keys(val).map((id) => ({ id, ...val[id] }))
@@ -5713,7 +6297,7 @@
       $('reminder-time').value = saved || '09:00';
     }
   }
-  $('account-back').addEventListener('click', () => { location.hash = '#/app'; });
+  $('account-back').addEventListener('click', backToTab);
 
   $('font-choices').addEventListener('change', (e) => {
     document.documentElement.dataset.font = e.target.value;
