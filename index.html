@@ -1159,6 +1159,7 @@
     opacity: var(--shrink, 0);
     pointer-events: none;
   }
+  html.at-top:not([data-bg="photo"]) header::before { visibility: hidden; }
   header .logo-row { transform: scale(calc(1 - 0.3 * var(--shrink, 0))); transform-origin: left center; }
   #offline-note { z-index: 7; }
   .avatar { position: relative; }
@@ -1314,7 +1315,7 @@
 
   /* Motion. Quote tiles growing and arriving are in the script (see
      playMotions). */
-  .quotes li:has(> .sides) { touch-action: pan-y pinch-zoom; }
+  #list li, #cd-list li, #lesson-list li { touch-action: pan-y pinch-zoom; }
   /* A quote's two sides share one spot. The card is as tall as its front, and
      grows as it turns only if the back needs more room. */
   .sides { position: relative; display: grid; }
@@ -1323,7 +1324,6 @@
   .side.back, li.flipped .side.front { visibility: hidden; }
   .side.back { position: absolute; top: 0; left: 0; right: 0; }
   li.flipped .side.back { position: static; visibility: visible; }
-  li.turning .sides { overflow: clip; }
   /* The exclamation point on a flagged quote. The words make room for it. */
   .side.front, .qbody { position: relative; }
   ul.quotes blockquote.flagged { padding-right: var(--s4); }
@@ -2517,6 +2517,7 @@
     if (name !== currentPage) $('swipe-lesson').close();
     currentPage = name;
     fitHeader();
+    extendLists();
     if (name === 'app') offerSwipeLesson();
   }
 
@@ -2617,6 +2618,8 @@
     const shrink = Math.min(1, Math.max(0, window.scrollY / 40)).toFixed(3);
     const root = document.documentElement.style;
     if (root.getPropertyValue('--shrink') !== shrink) root.setProperty('--shrink', shrink);
+    /* An unseen blur still costs the phone work on every frame. */
+    document.documentElement.classList.toggle('at-top', shrink === '0.000');
   }
   window.addEventListener('scroll', fitHeader, { passive: true });
 
@@ -3627,7 +3630,6 @@
     const shown = matching.filter((q) => !hiddenByFlag(q));
 
     const list = $('cd-list');
-    list.textContent = '';
     const empty = $('cd-empty');
     empty.hidden = shown.length > 0;
     if (collectionQuotes.length === 0) {
@@ -3641,7 +3643,7 @@
         ? 'Nothing matches “' + $('cd-search').value.trim() + '”' + (adder ? ' in quotes added by ' + adder : '') + '.'
         : 'No quotes added by ' + adder + ' yet.';
     }
-    shown.forEach((q) => {
+    fillList(list, [c.id, query, collectionAdder, hideFlagged].join('|'), shown, (q) => {
       const li = document.createElement('li');
       li.dataset.id = q.id;
       li.dataset.list = 'cd-list';
@@ -3692,9 +3694,8 @@
       li.addEventListener('click', (e) => {
         if ((swipeOnly() || flipped.has(q.id)) && !e.target.closest('button')) turnOver(list, q.id);
       });
-      list.appendChild(li);
+      return li;
     });
-    playMotions(list);
     $('cd-count').textContent = collectionQuotes.length === 1 ? '1 quote' : collectionQuotes.length + ' quotes';
   }
 
@@ -4941,18 +4942,25 @@
     return (text || '').trim().toLowerCase().replace(/\s+/g, ' ');
   }
 
+  const collectionIndexes = new WeakMap(); /* made once each time a collection's quotes change */
+
   /* Copies made from the main list carry a sourceId, but quotes typed straight
      into a collection (or copied before sourceId existed) don't — so fall back
      to matching the wording itself. */
   function collectionHasQuote(c, q) {
-    const key = quoteKey(q.text);
     const cqs = c.quotes || {};
-    return Object.keys(cqs).some((qid) => {
-      const cq = cqs[qid];
-      if (!cq) return false;
-      if (cq.sourceId && cq.sourceId === q.id) return true;
-      return !!key && quoteKey(cq.text) === key;
-    });
+    let index = collectionIndexes.get(cqs);
+    if (!index) {
+      index = { ids: new Set(), keys: new Set() };
+      Object.values(cqs).forEach((cq) => {
+        if (!cq) return;
+        if (cq.sourceId) index.ids.add(cq.sourceId);
+        index.keys.add(quoteKey(cq.text));
+      });
+      collectionIndexes.set(cqs, index);
+    }
+    const key = quoteKey(q.text);
+    return index.ids.has(q.id) || (!!key && index.keys.has(key));
   }
 
   function collectionsContaining(q) {
@@ -5098,6 +5106,37 @@
     });
   }
 
+  /* ---- Long lists ----
+     Only the cards near the screen are made, and more are added while
+     scrolling. Hundreds of cards at once made every tap and swipe slow. */
+  const PAGE = 30;
+  const longLists = {};   /* list id -> {view, count, quotes, makeCard} */
+
+  /* view names what's being shown. While it stays the same, a redrawn list
+     keeps its length, so nobody loses their place. */
+  function fillList(list, view, quotes, makeCard) {
+    const old = longLists[list.id];
+    const count = old && old.view === view ? old.count : PAGE;
+    longLists[list.id] = { view, count, quotes, makeCard };
+    list.textContent = '';
+    list.append(...quotes.slice(0, count).map(makeCard));
+    playMotions(list);
+    resumeTurn(list);
+    extendList(list);
+  }
+
+  function extendList(list) {
+    const long = longLists[list.id];
+    if (!long || !list.offsetParent) return;
+    while (long.count < long.quotes.length && list.getBoundingClientRect().bottom < window.innerHeight + 2000) {
+      list.append(...long.quotes.slice(long.count, long.count + PAGE).map(long.makeCard));
+      long.count += PAGE;
+    }
+  }
+  const extendLists = () => ['list', 'cd-list'].forEach((id) => extendList($(id)));
+  window.addEventListener('scroll', extendLists, { passive: true });
+  window.addEventListener('resize', extendLists);
+
   /* Opens one quote and closes any other, both gently. */
   function openQuote(id) {
     [openId, id].forEach((x) => {
@@ -5141,51 +5180,110 @@
   const flipped = new Set();   /* ids of quotes showing their back */
   let turning = null;          /* the card being turned */
 
-  /* The list can be redrawn at any moment, so look the card up each time. */
-  function drawTurn(t) {
-    const li = t.list.querySelector('li[data-id="' + CSS.escape(t.id) + '"]');
-    if (!li) return;
-    const past = t.turn >= 90;
-    const showBack = past !== t.startedOnBack;
-    if (showBack) flipped.add(t.id); else flipped.delete(t.id);
-    li.classList.toggle('flipped', showBack);
-    const flat = t.turn <= 0 || t.turn >= 180;
-    li.classList.toggle('turning', !flat);
-    li.querySelector('.sides').style.height = flat ? '' : t.height + (t.otherHeight - t.height) * t.turn / 180 + 'px';
-    const angle = t.way * (past ? t.turn - 180 : t.turn);
-    const lift = 1 - 0.08 * Math.sin(t.turn * Math.PI / 180);
-    li.style.transform = flat ? '' : 'perspective(1000px) scale(' + lift + ') rotateY(' + angle + 'deg)';
+  /* Redrawing the list replaces the card, so look it up again if it's gone. */
+  function turningCard(t) {
+    if (!t.li || !t.li.isConnected) t.li = t.list.querySelector('li[data-id="' + CSS.escape(t.id) + '"]');
+    return t.li;
   }
 
-  /* Carries the card on from wherever it is, all the way over or back again. */
+  function turnTransform(way, turn, past) {
+    const lift = 1 - 0.08 * Math.sin(turn * Math.PI / 180);
+    return 'perspective(1000px) scale(' + lift.toFixed(4) + ') rotateY(' + (way * (past ? turn - 180 : turn)).toFixed(2) + 'deg)';
+  }
+
+  function showSide(t, back) {
+    if (back) flipped.add(t.id); else flipped.delete(t.id);
+    const li = turningCard(t);
+    if (!li || li.classList.contains('flipped') === back) return;
+    const before = li.offsetHeight;
+    li.classList.toggle('flipped', back);
+    const grew = li.offsetHeight - before;
+    if (!grew || calm.matches) return;
+    /* One side is taller. The card changes height once, edge on, and the cards
+       below slide to their new places. Changing the height bit by bit would
+       repaint the whole list on every frame. */
+    for (let next = li.nextElementSibling; next; next = next.nextElementSibling) {
+      if (next.getBoundingClientRect().top - grew > window.innerHeight) break;
+      next.animate([{ transform: 'translateY(' + -grew + 'px)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
+    }
+  }
+
+  /* Follows the finger. Only the card's transform changes, which the phone
+     can redraw without laying out or painting the list again. */
+  function drawTurn(t) {
+    const past = t.turn >= 90;
+    showSide(t, past !== t.startedOnBack);
+    const li = turningCard(t);
+    if (li) li.style.transform = turnTransform(t.way, t.turn, past);
+  }
+
+  function endTurn(t) {
+    clearTimeout(t.swap);
+    clearTimeout(t.end);
+    showSide(t, t.turn >= 90 !== t.startedOnBack);
+    const li = turningCard(t);
+    if (li) {
+      if (t.move) t.move.cancel();
+      li.classList.remove('turning');
+      li.style.transform = '';
+    }
+    if (turning === t) turning = null;
+  }
+
+  /* Carries the card on from wherever it is, all the way over or back again.
+     Handed to the browser as one animation, so it stays smooth even when the
+     page is busy. */
   function settleTurn(t, to) {
     const from = t.turn;
     const byHand = from > 0;   /* already moving, so only slow down */
-    const ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
-    const began = performance.now();
-    t.settling = true;
-    const step = (now) => {
-      if (turning !== t) return;
-      const p = ms ? Math.min(1, Math.max(0, (now - began) / ms)) : 1;
-      const eased = byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
-      t.turn = from + (to - from) * eased;
-      drawTurn(t);
-      if (p < 1) requestAnimationFrame(step);
-      else turning = null;
-    };
-    requestAnimationFrame(step);
+    t.ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
+    t.turn = to;
+    if (!t.ms || from === to) { endTurn(t); return; }
+    const ease = (p) => (byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+    const steps = 40;
+    t.frames = [];
+    let crossing = null;
+    let last = from;
+    for (let i = 0; i <= steps; i++) {
+      const turn = from + (to - from) * ease(i / steps);
+      if (turn >= 90 !== last >= 90) {
+        /* Edge on, where the sides swap: the same view drawn both ways. */
+        crossing = (i - (turn - 90) / (turn - last)) / steps;
+        t.frames.push({ offset: crossing, transform: turnTransform(t.way, 90, last >= 90) });
+        t.frames.push({ offset: crossing, transform: turnTransform(t.way, 90, turn >= 90) });
+      }
+      t.frames.push({ offset: i / steps, transform: turnTransform(t.way, turn, turn >= 90) });
+      last = turn;
+    }
+    t.began = performance.now();
+    playTurn(t);
+    if (crossing !== null) t.swap = setTimeout(() => showSide(t, to >= 90 !== t.startedOnBack), crossing * t.ms);
+    t.end = setTimeout(() => endTurn(t), t.ms);
+  }
+
+  function playTurn(t) {
+    const li = turningCard(t);
+    if (!li) return;
+    li.classList.add('turning');
+    li.style.transform = '';
+    t.move = li.animate(t.frames, { duration: t.ms, fill: 'forwards' });
+    const elapsed = performance.now() - t.began;
+    if (elapsed > 1) t.move.currentTime = elapsed;
+  }
+
+  /* After the list is redrawn, the new card carries on where the old one was. */
+  function resumeTurn(list) {
+    if (!turning || turning.list !== list || !turningCard(turning)) return;
+    if (turning.frames) { playTurn(turning); return; }
+    turning.li.classList.add('turning');
+    drawTurn(turning);
   }
 
   function startTurn(list, id, way) {
     /* One at a time: whatever was still turning lands now. */
-    if (turning) { turning.turn = turning.turn >= 90 ? 180 : 0; drawTurn(turning); }
+    if (turning) endTurn(turning);
     turning = { list, id, way, turn: 0, startedOnBack: flipped.has(id) };
-    const li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
-    const sides = li.querySelector('.sides');
-    turning.height = sides.offsetHeight;
-    li.classList.toggle('flipped');
-    turning.otherHeight = sides.offsetHeight;
-    li.classList.toggle('flipped');
+    turningCard(turning).classList.add('turning');
     return turning;
   }
 
@@ -5197,6 +5295,7 @@
   function setUpFlip(list) {
     let s = null;
     let lastSwipe = 0;
+    let frame = 0;
 
     list.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' || !e.isPrimary) return;
@@ -5226,7 +5325,9 @@
       const pull = (e.clientX - s.x) * s.t.way;
       s.t.turn = Math.max(0, Math.min(180, pull / (s.width * 0.75) * 180));
       if (s.t.turn >= 90 !== pastBefore) buzz();
-      drawTurn(s.t);
+      /* Fingers report more often than the screen redraws. */
+      const t = s.t;
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (turning === t && !t.frames) drawTurn(t); });
     });
 
     const finish = (e) => {
@@ -5234,6 +5335,8 @@
       s = null;
       if (!done || !done.t || turning !== done.t) return;
       lastSwipe = performance.now();
+      cancelAnimationFrame(frame);
+      frame = 0;
       const t = done.t;
       const far = (e.clientX - done.x) * t.way;
       const flick = e.timeStamp - done.lastAt < 80 ? done.speed * t.way : 0;   /* px per ms */
@@ -5370,7 +5473,6 @@
     const query = $('search').value.trim().toLowerCase();
     const list = $('list');
     const empty = $('empty');
-    list.textContent = '';
 
     const matching = quotes.filter((q) => {
       if (favOnly && !q.fav) return false;
@@ -5415,7 +5517,7 @@
       }
     }
 
-    shown.forEach((q) => {
+    fillList(list, [query, favOnly, ownerFilter, hideFlagged].join('|'), shown, (q) => {
       const li = document.createElement('li');
       li.dataset.id = q.id;
       const isOpen = !selectMode && openId === q.id;
@@ -5703,9 +5805,8 @@
         });
       }
 
-      list.appendChild(li);
+      return li;
     });
-    playMotions(list);
 
     const total = quotes.filter(matchesOwner).length;
     $('count').textContent = total === 1 ? '1 quote' : total + ' quotes';
