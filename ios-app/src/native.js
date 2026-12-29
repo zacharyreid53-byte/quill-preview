@@ -1,5 +1,6 @@
 /* What the iPhone app can do that the website can't. index.html looks for
    window.QuillNative and leaves these out when it isn't there. */
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -56,7 +57,17 @@ function inTurn(job) {
   return result;
 }
 
+/* The clock and battery follow the phone, so when Quill is set to the other
+   mode they'd be dark on dark or light on light. Style names say what's behind
+   them: Dark means light text. */
+function setTheme(theme) {
+  const style = { light: SystemBarsStyle.Light, dark: SystemBarsStyle.Dark }[theme] || SystemBarsStyle.Default;
+  SystemBars.setStyle({ style }).catch(() => {});
+}
+setTheme(document.documentElement.dataset.theme);
+
 window.QuillNative = {
+  setTheme,
   tap: () => { Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); },
   saved: () => { Haptics.notification({ type: NotificationType.Success }).catch(() => {}); },
   shareText: (text) => Share.share({ text }),
