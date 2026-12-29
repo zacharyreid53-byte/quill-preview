@@ -1222,13 +1222,15 @@
   /* Motion. Quote tiles growing and arriving are in the script (see
      playMotions). */
   .quotes li:has(> .sides) { touch-action: pan-y pinch-zoom; }
-  /* A quote has two sides in the same spot, so the card is as tall as the
-     taller one and never changes size as it turns over. */
-  .sides { display: grid; }
+  /* A quote's two sides share one spot. The card is as tall as its front, and
+     grows as it turns only if the back needs more room. */
+  .sides { position: relative; display: grid; }
   .side { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
-  .side .meta { margin-top: auto; padding-top: var(--s1); }
+  ul.quotes .side .meta { margin-top: auto; padding-top: var(--s1); }
   .side.back, li.flipped .side.front { visibility: hidden; }
-  li.flipped .side.back { visibility: visible; }
+  .side.back { position: absolute; top: 0; left: 0; right: 0; }
+  li.flipped .side.back { position: static; visibility: visible; }
+  li.turning .sides { overflow: clip; }
   .back-label { margin: 0; font-size: var(--type-caption); line-height: var(--line-caption); color: var(--ink-soft); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
   .back-context.none { color: var(--ink-soft); font-style: italic; }
@@ -4598,6 +4600,7 @@
     li.classList.toggle('flipped', showBack);
     const flat = t.turn <= 0 || t.turn >= 180;
     li.classList.toggle('turning', !flat);
+    li.querySelector('.sides').style.height = flat ? '' : t.height + (t.otherHeight - t.height) * t.turn / 180 + 'px';
     const angle = t.way * (past ? t.turn - 180 : t.turn);
     const lift = 1 - 0.08 * Math.sin(t.turn * Math.PI / 180);
     li.style.transform = flat ? '' : 'perspective(1000px) scale(' + lift + ') rotateY(' + angle + 'deg)';
@@ -4626,6 +4629,12 @@
     /* One at a time: whatever was still turning lands now. */
     if (turning) { turning.turn = turning.turn >= 90 ? 180 : 0; drawTurn(turning); }
     turning = { list, id, way, turn: 0, startedOnBack: flipped.has(id) };
+    const li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
+    const sides = li.querySelector('.sides');
+    turning.height = sides.offsetHeight;
+    li.classList.toggle('flipped');
+    turning.otherHeight = sides.offsetHeight;
+    li.classList.toggle('flipped');
     return turning;
   }
 
