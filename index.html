@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Quill</title>
+<script>
+  /* Quill moved to Firebase. Send visitors of the old GitHub address there,
+     except on a browser that still holds quotes from the offline version, which
+     can only be imported from the address they were saved at. */
+  if (location.hostname === 'zacharyreid53-byte.github.io') {
+    let offlineQuotes = false;
+    try { offlineQuotes = !!(localStorage.getItem('quill.quotes.v1') || localStorage.getItem('quill.profiles.v1')); } catch (e) { /* private browsing */ }
+    if (!offlineQuotes) location.replace('https://quill-230f3.web.app/' + location.search + location.hash);
+  }
+</script>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjgwIDE4IDc1IDE0OCI+PHBhdGggZmlsbD0iIzI2MjIxQyIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMTM1IDIxIFExMzUgMjEgMTM2LjAgMjIuNSBRMTM3IDI0IDEzNy41IDI1LjUgUTEzOCAyNyAxMzguNSAyOC41IFExMzkgMzAgMTM5LjUgMzEuNSBRMTQwIDMzIDE0MC4wIDM0LjUgUTE0MCAzNiAxMzkuNSAzNy41IFExMzkgMzkgMTQxLjAgNDAuNSBRMTQzIDQyIDE0My4wIDQzLjUgUTE0MyA0NSAxNDMuMCA0Ni41IFExNDMgNDggMTQzLjAgNDkuNSBRMTQzIDUxIDE0My4wIDUyLjUgUTE0MyA1NCAxNDMuMCA1NS41IFExNDMgNTcgMTQyLjUgNTguNSBRMTQyIDYwIDE0MS41IDYxLjUgUTE0MSA2MyAxNDAuNSA2NC41IFExNDAgNjYgMTM5LjAgNjcuNSBRMTM4IDY5IDEzOS41IDcwLjUgUTE0MSA3MiAxNDAuNSA3My41IFExNDAgNzUgMTM5LjUgNzYuNSBRMTM5IDc4IDEzOC41IDc5LjUgUTEzOCA4MSAxMzcuNSA4Mi41IFExMzcgODQgMTM2LjUgODUuNSBRMTM2IDg3IDEzNC41IDg4LjUgUTEzMyA5MCAxMzEuMCA5MS41IFExMjkgOTMgMTMwLjAgOTQuNSBRMTMxIDk2IDEzMC41IDk3LjUgUTEzMCA5OSAxMjkuMCAxMDAuNSBRMTI4IDEwMiAxMjcuNSAxMDMuNSBRMTI3IDEwNSAxMjUuNSAxMDYuNSBRMTI0IDEwOCAxMjIuNSAxMDkuNSBRMTIxIDExMSAxMTkuMCAxMTIuNSBRMTE3IDExNCAxMTguMCAxMTUuNSBRMTE5IDExNyAxMTcuNSAxMTguNSBRMTE2IDEyMCAxMTUuMCAxMjEuNSBRMTE0IDEyMyAxMTIuNSAxMjQuNSBRMTExIDEyNiAxMDkuNSAxMjcuNSBRMTA4IDEyOSAxMDYuMCAxMzAuNSBRMTA0IDEzMiAxMDAuMCAxMzMuNSBROTYgMTM1IDk2LjUgMTM2LjUgUTk3IDEzOCA5Mi4wIDEzOS41IFE4NyAxNDEgODcuMCAxNDIuNSBRODcgMTQ0IDg2LjUgMTQ1LjUgUTg2IDE0NyA4Ni4wIDE0OC41IFE4NiAxNTAgODYuMCAxNTEuNSBRODYgMTUzIDg2LjAgMTU0LjUgUTg2IDE1NiA4Ni4wIDE1Ny41IFE4NiAxNTkgODYuMCAxNjAuNSBMODYgMTYyIEw4NiAxNjIgUTg2IDE2MiA4Ni4wIDE2MC41IFE4NiAxNTkgODUuNSAxNTcuNSBRODUgMTU2IDg1LjAgMTU0LjUgUTg1IDE1MyA4NS4wIDE1MS41IFE4NSAxNTAgODUuMCAxNDguNSBRODUgMTQ3IDg1LjAgMTQ1LjUgUTg1IDE0NCA4NS4wIDE0Mi41IFE4NSAxNDEgODUuMCAxMzkuNSBRODUgMTM4IDg0LjUgMTM2LjUgUTg0IDEzNSA4NC4wIDEzMy41IFE4NCAxMzIgODMuNSAxMzAuNSBRODMgMTI5IDg0LjAgMTI3LjUgUTg1IDEyNiA4NC41IDEyNC41IFE4NCAxMjMgODQuMCAxMjEuNSBRODQgMTIwIDg0LjAgMTE4LjUgUTg0IDExNyA4NC41IDExNS41IFE4NSAxMTQgODUuNSAxMTIuNSBRODYgMTExIDg2LjUgMTA5LjUgUTg3IDEwOCA4OC4wIDEwNi41IFE4OSAxMDUgODkuNSAxMDMuNSBROTAgMTAyIDkxLjAgMTAwLjUgUTkyIDk5IDkzLjAgOTcuNSBROTQgOTYgOTUuMCA5NC41IFE5NiA5MyA5Ny4wIDkxLjUgUTk4IDkwIDk5LjAgODguNSBRMTAwIDg3IDEwMS4wIDg1LjUgUTEwMiA4NCAxMDQuMCA4Mi41IFExMDYgODEgMTA3LjAgNzkuNSBRMTA4IDc4IDEwOC41IDc2LjUgUTEwOSA3NSAxMTAuMCA3My41IFExMTEgNzIgMTExLjUgNzAuNSBRMTEyIDY5IDExMi41IDY3LjUgUTExMyA2NiAxMTQuMCA2NC41IFExMTUgNjMgMTE1LjUgNjEuNSBRMTE2IDYwIDExNi41IDU4LjUgUTExNyA1NyAxMTkuMCA1NS41IFExMjEgNTQgMTIxLjUgNTIuNSBRMTIyIDUxIDEyMi41IDQ5LjUgUTEyMyA0OCAxMjQuNSA0Ni41IFExMjYgNDUgMTI2LjUgNDMuNSBRMTI3IDQyIDEyNy4wIDQwLjUgUTEyNyAzOSAxMjcuNSAzNy41IFExMjggMzYgMTI5LjAgMzQuNSBRMTMwIDMzIDEzMC4wIDMxLjUgUTEzMCAzMCAxMzAuNSAyOC41IFExMzEgMjcgMTMyLjAgMjUuNSBRMTMzIDI0IDEzNC4wIDIyLjUgWiBNMTIwIDc2IFExMjAgNzYgMTE5LjAgNzguMCBRMTE4IDgwIDExNy41IDgxLjUgUTExNyA4MyAxMTYuMCA4NC41IFExMTUgODYgMTE0LjAgODcuNSBRMTEzIDg5IDExMi4wIDkwLjUgUTExMSA5MiAxMTAuMCA5My41IFExMDkgOTUgMTA4LjAgOTYuNSBRMTA3IDk4IDEwNi4wIDk5LjUgUTEwNSAxMDEgMTA0LjAgMTAyLjUgUTEwMyAxMDQgMTAyLjAgMTA1LjUgUTEwMSAxMDcgMTAwLjAgMTA4LjUgUTk5IDExMCA5OC4wIDExMS41IFE5NyAxMTMgOTYuMCAxMTQuNSBROTUgMTE2IDk0LjAgMTE3LjUgUTkzIDExOSA5Mi41IDEyMC41IFE5MiAxMjIgOTEuNSAxMjMuNSBROTEgMTI1IDkwLjUgMTI2LjUgUTkwIDEyOCA4OS41IDEyOS41IFE4OSAxMzEgODguNSAxMzIuNSBRODggMTM0IDg4LjAgMTM1LjUgUTg4IDEzNyA4OC4wIDEzOC4wIEw5MiAxMzkgTDkyIDEzOSBROTIgMTM5IDkyLjAgMTM4LjAgUTkyIDEzNyA5Mi41IDEzNS41IFE5MyAxMzQgOTMuMCAxMzIuNSBROTMgMTMxIDkzLjUgMTI5LjUgUTk0IDEyOCA5NC41IDEyNi41IFE5NSAxMjUgOTUuNSAxMjMuNSBROTYgMTIyIDk3LjAgMTIwLjUgUTk4IDExOSA5OC41IDExNy41IFE5OSAxMTYgMTAwLjAgMTE0LjUgUTEwMSAxMTMgMTAyLjAgMTExLjUgUTEwMyAxMTAgMTA0LjAgMTA4LjUgUTEwNSAxMDcgMTA2LjAgMTA1LjUgUTEwNyAxMDQgMTA4LjUgMTAyLjUgUTExMCAxMDEgMTExLjAgOTkuNSBRMTEyIDk4IDExMy4wIDk2LjUgUTExNCA5NSAxMTUuMCA5My41IFExMTYgOTIgMTE3LjAgOTAuNSBRMTE4IDg5IDExOC41IDg3LjUgUTExOSA4NiAxMjAuMCA4NC41IFExMjEgODMgMTIxLjUgODEuNSBRMTIyIDgwIDEyMy4wIDc4LjAgWiIvPjxwYXRoIGQ9Ik05MyAxNjMgQzk5IDE1NiAxMDUgMTYyIDExMSAxNTYgQzExOCAxNDkgMTI1IDE1NiAxMzIgMTUyIEMxMzkgMTQ4IDE0NSAxNTMgMTUyIDE0OSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjYyMjFDIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -2017,7 +2027,7 @@
       </label>
       <label class="check-row">
         <input id="su-agree" type="checkbox" required>
-        <span>I’m 13 or older and agree to the <a href="https://zacharyreid53-byte.github.io/Quill/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://zacharyreid53-byte.github.io/Quill/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+        <span>I’m 13 or older and agree to the <a href="https://quill-230f3.web.app/terms.html" target="_blank" rel="noopener">Terms</a> and <a href="https://quill-230f3.web.app/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
       </label>
       <p class="form-error" id="su-error" role="alert"></p>
       <button class="primary" type="submit" id="su-submit">Create account</button>
@@ -2772,8 +2782,8 @@
 
   <section>
     <p class="link-row">
-      <a href="https://zacharyreid53-byte.github.io/Quill/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
-      <a href="https://zacharyreid53-byte.github.io/Quill/terms.html" target="_blank" rel="noopener">Terms</a>
+      <a href="https://quill-230f3.web.app/privacy.html" target="_blank" rel="noopener">Privacy Policy</a>
+      <a href="https://quill-230f3.web.app/terms.html" target="_blank" rel="noopener">Terms</a>
     </p>
   </section>
 </div>
