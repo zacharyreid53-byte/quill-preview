@@ -767,6 +767,7 @@
     gap: var(--s2);
   }
   ul.collections .col-count, ul.friends .col-count { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  ul.friends li { flex-wrap: wrap; }
   ul.friends .friend-name { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
 
   ul.collections .col-badge {
@@ -1225,6 +1226,7 @@
     color: var(--glass-soft);
     font-size: var(--type-caption); line-height: var(--line-caption);
     font-weight: 600;
+    letter-spacing: -0.03em;
   }
   .tab > span:not(.badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab[aria-current="page"] { color: var(--accent); }
