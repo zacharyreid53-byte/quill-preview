@@ -1,10 +1,13 @@
 /* What the iPhone app can do that the website can't. index.html looks for
    window.QuillNative and leaves these out when it isn't there. */
-import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
+
+/* ios/App/App/StorePlugin.swift */
+const Store = registerPlugin('Store');
 
 const TIME_KEY = 'quill.reminder.time';
 /* iPhones keep at most 64 waiting notifications per app. They're topped up
@@ -76,6 +79,8 @@ window.QuillNative = {
     /* Closing the share menu without choosing counts as an error; it isn't one. */
     await Share.share({ files: [uri] }).catch(() => {});
   },
+  /* Apple allows links to pay outside the app only on its United States store. */
+  mayLinkToPayments: () => Store.country().then(({ country }) => country === 'USA', () => false),
   reminder: () => localStorage.getItem(TIME_KEY) || '',
   setReminder: (time, texts) => inTurn(() => schedule(time, texts)),
   clearReminder: () => inTurn(async () => {

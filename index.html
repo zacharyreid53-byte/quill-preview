@@ -347,7 +347,7 @@
     padding-bottom: var(--s1);
     border-bottom: 1px solid var(--line);
   }
-  .account-menu button {
+  .account-menu button, .account-menu a {
     border: none;
     background: none;
     text-align: left;
@@ -357,7 +357,9 @@
     color: var(--ink);
     cursor: pointer;
   }
-  .account-menu button:hover { background: var(--paper); }
+  .account-menu a { text-decoration: none; }
+  .account-menu a[hidden] { display: none; }
+  .account-menu button:hover, .account-menu a:hover { background: var(--paper); }
 
   /* Boot / connecting screen card */
   .hero {
@@ -1963,6 +1965,7 @@
           <button type="button" id="menu-import">Bulk import &amp; export</button>
           <button type="button" id="menu-reports" hidden>Reports <span class="badge" id="reports-badge" hidden></span></button>
           <button type="button" id="menu-help">Help &amp; support</button>
+          <a id="menu-support" target="_blank" rel="noopener" hidden>Support the creator</a>
           <button type="button" id="menu-signout">Sign out</button>
         </div>
       </div>
@@ -4960,6 +4963,16 @@
     closeAccountMenu();
     location.hash = '#/help';
   });
+  /* The page where people can pay Zach. "Support the creator" stays out of the
+     menu while this is empty, and in the iPhone app outside the United States. */
+  const SUPPORT_URL = '';
+  if (SUPPORT_URL) {
+    $('menu-support').href = SUPPORT_URL;
+    $('menu-support').addEventListener('click', closeAccountMenu);
+    Promise.resolve(native ? native.mayLinkToPayments() : true).then((allowed) => {
+      $('menu-support').hidden = !allowed;
+    });
+  }
   $('help-back').addEventListener('click', backToTab);
   $('reports-back').addEventListener('click', backToTab);
   $('import-back').addEventListener('click', backToTab);
