@@ -388,6 +388,30 @@
   }
   .account-menu button:hover { background: var(--paper); }
 
+  /* "Quote deleted", with Undo, just above the tabs for a few seconds. */
+  #undo-bar {
+    position: fixed;
+    z-index: 9;
+    left: var(--s2);
+    right: var(--s2);
+    bottom: calc(max(var(--s2), calc(env(safe-area-inset-bottom) - var(--s1))) + 3.5rem + var(--s1));
+    width: fit-content;
+    max-width: 28rem;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--s1);
+    padding: var(--half) var(--s1) var(--half) var(--s2);
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    font-size: var(--type-label); line-height: var(--line-label);
+  }
+  #undo-bar[hidden] { display: none; }
+  #undo-bar button { min-height: var(--s5); font-weight: 600; color: var(--accent); }
+
   /* Boot / connecting screen card */
   .hero {
     background: var(--card);
@@ -2109,6 +2133,7 @@
           <p class="account-name" id="account-name"></p>
           <button type="button" id="menu-account">Account &amp; settings</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
+          <button type="button" id="menu-deleted">Recently deleted</button>
           <button type="button" id="menu-reports" hidden>Reports <span class="badge" id="reports-badge" hidden></span></button>
           <button type="button" id="menu-help">Help &amp; support</button>
           <button type="button" id="menu-signout">Sign out</button>
@@ -2778,6 +2803,10 @@
         <p>Tap the quote to open it, then choose <strong>Edit</strong> or <strong>Delete</strong>.</p>
       </details>
       <details>
+        <summary>How do I get a deleted quote back?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Tap <strong>Undo</strong> right after you delete it. For 30 days, you can also tap your initial at the top, choose <strong>Recently deleted</strong>, and tap <strong>Restore</strong>. Quotes you removed from a collection are there too. Deleting a whole collection can’t be undone.</p>
+      </details>
+      <details>
         <summary>How do I find a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, or what one person said. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
@@ -2895,6 +2924,25 @@
   </section>
 </div>
 
+<!-- ============ Recently deleted (#/deleted) ============ -->
+<div class="wrap" id="deleted-view" hidden>
+  <header>
+    <div class="header-left">
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+      </div>
+    </div>
+  </header>
+  <section>
+    <button type="button" class="back-btn" id="deleted-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
+    <h2>Recently deleted</h2>
+    <p class="form-hint">Quotes you delete stay here for 30 days. Only you can see this list.</p>
+    <p class="status" id="deleted-status" role="status"></p>
+    <ul class="quotes" id="deleted-list"></ul>
+    <div class="empty" id="deleted-empty">Nothing here. Quotes you delete will show up here.</div>
+  </section>
+</div>
+
 <!-- ============ Reports, admin only (#/reports) ============ -->
 <div class="wrap" id="reports-view" hidden>
   <header>
@@ -2991,6 +3039,11 @@
   <button class="primary dock-add" id="cd-add-quote-toggle" type="button" aria-label="Add a quote to this collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="friend-add-toggle" type="button" aria-label="Add a friend" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
   <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create a collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
+</div>
+
+<div id="undo-bar" role="status" hidden>
+  <span id="undo-text"></span>
+  <button type="button" class="quiet" id="undo-button">Undo</button>
 </div>
 
 <script type="module">
@@ -3119,6 +3172,7 @@
     $('edit-view').hidden = name !== 'edit';
     $('account-view').hidden = name !== 'account';
     $('help-view').hidden = name !== 'help';
+    $('deleted-view').hidden = name !== 'deleted';
     $('reports-view').hidden = name !== 'reports';
     showDock(name);
     if (name === 'app' && editPlace) returnToEditPlace();
@@ -3174,6 +3228,9 @@
       else location.replace('#/login');
     } else if (location.hash === '#/help') {
       if (me) { $('contact-status').textContent = ''; showPage('help'); }
+      else location.replace('#/login');
+    } else if (location.hash === '#/deleted') {
+      if (me) { $('deleted-status').textContent = ''; renderDeleted(); showPage('deleted'); }
       else location.replace('#/login');
     } else if (location.hash === '#/reports') {
       if (isAdmin()) showPage('reports');
@@ -4268,10 +4325,10 @@
       del.className = 'quiet danger';
       del.textContent = 'Remove';
       del.addEventListener('click', async () => {
-        if (!confirm('Remove this quote from “' + c.name + '”?')) return;
         if (dropWaiting(q.id, 'collections/' + c.id + '/quotes/' + q.id)) return;
+        if (!confirm('Remove this quote from “' + c.name + '”? You can bring it back for 30 days.')) return;
         try {
-          await remove(ref(db, 'collections/' + c.id + '/quotes/' + q.id));
+          await moveToDeleted([deletedEntry(q, c)]);
         } catch (e) {
           alert('Couldn’t remove (' + (e.code || e.message || 'error') + ').');
         }
@@ -4986,6 +5043,8 @@
       collectionUnsubs.clear();
       Array.from(inviteWatchers.keys()).forEach(stopWatchingInvites);
       setActiveCollection(null);
+      deletedQuotes = [];
+      hideUndo();
       collections = [];
       populateCollectionPicker();
       legacyCollections = [];
@@ -5019,6 +5078,7 @@
     });
     checkLocalImport();
     watchSafety();
+    watchDeleted();
     startPush().catch(() => {});
     renderAccount();
 
@@ -5383,6 +5443,11 @@
     closeAccountMenu();
     location.hash = '#/import';
   });
+  $('menu-deleted').addEventListener('click', () => {
+    closeAccountMenu();
+    hideUndo();
+    location.hash = '#/deleted';
+  });
   $('menu-reports').addEventListener('click', () => {
     closeAccountMenu();
     location.hash = '#/reports';
@@ -5393,6 +5458,7 @@
   });
   $('help-back').addEventListener('click', backToTab);
   $('reports-back').addEventListener('click', backToTab);
+  $('deleted-back').addEventListener('click', backToTab);
   $('import-back').addEventListener('click', backToTab);
 
   /* ---- Quote CRUD ---- */
@@ -5881,12 +5947,20 @@
   }
 
   /* Deletes their copy (allowed because we stamped sharedByUid when sending),
-     then drops our record of the share. */
+     even if they had deleted it and could still bring it back. Refused when
+     there's nothing there, which is fine. */
+  async function eraseCopy(uid, qid) {
+    for (const node of ['deletedQuotes', 'quotes']) {
+      try { await remove(ref(db, 'users/' + uid + '/' + node + '/' + qid)); } catch (e) { if (!isDenied(e)) throw e; }
+    }
+  }
+
+  /* Takes a shared quote back, then drops our record of the share. */
   async function unshareFrom(quoteId, recipient, statusEl) {
     if (!confirm('Remove this quote from ' + recipient.name + '’s collection?')) return;
     try {
       if (recipient.theirQid) {
-        await remove(ref(db, 'users/' + recipient.uid + '/quotes/' + recipient.theirQid));
+        await eraseCopy(recipient.uid, recipient.theirQid);
       }
       await remove(ref(db, 'users/' + me.uid + '/shares/' + quoteId + '/' + recipient.uid));
       if (shareLog[quoteId]) delete shareLog[quoteId][recipient.uid];
@@ -6009,7 +6083,7 @@
       long.count += PAGE;
     }
   }
-  const extendLists = () => ['list', 'cd-list'].forEach((id) => extendList($(id)));
+  const extendLists = () => ['list', 'cd-list', 'deleted-list'].forEach((id) => extendList($(id)));
   window.addEventListener('scroll', extendLists, { passive: true });
   window.addEventListener('resize', extendLists);
 
@@ -7220,20 +7294,178 @@
   $('select-delete').addEventListener('click', async () => {
     const ids = Array.from(selectedIds);
     if (ids.length === 0) return;
-    if (!confirm('Delete ' + ids.length + ' quote' + (ids.length === 1 ? '' : 's') + '? This can’t be undone.')) return;
-    const btn = $('select-delete');
-    btn.disabled = true;
-    let done = 0;
-    for (const id of ids) {
-      try {
-        await remove(ref(db, 'users/' + me.uid + '/quotes/' + id));
-        done++;
-      } catch (e) { /* keep going; user can retry any that failed */ }
-    }
-    btn.disabled = false;
+    if (!confirm('Delete ' + (ids.length === 1 ? '1 quote' : ids.length + ' quotes') + '? You can bring ' + (ids.length === 1 ? 'it' : 'them') + ' back for 30 days.' +
+      (ids.some(unsentEntry) ? ' Any that are still waiting to send can’t be brought back.' : ''))) return;
+    ids.filter(unsentEntry).forEach((id) => dropUnsent(id, 'users/' + me.uid + '/quotes/' + id));
+    const entries = savedQuotes.filter((q) => ids.includes(q.id)).map((q) => deletedEntry(q));
     setSelectMode(false);
-    alert('Deleted ' + done + ' of ' + ids.length + ' selected quotes.');
+    try {
+      await moveToDeleted(entries);
+    } catch (e) {
+      alert('Couldn’t delete — check your connection.');
+    }
   });
+
+  /* ---- Recently deleted ----
+     Deleting moves a quote to users/$uid/deletedQuotes/$qid as {quote,
+     deletedAt}, plus the collection's cid and name if that's where it was. The
+     list belongs to whoever did the deleting. After 30 days, the entry is
+     erased the next time they open Quill. */
+  const KEEP_DAYS = 30;
+  let deletedQuotes = [];   /* [{id, quote, deletedAt, cid, collection}], newest first */
+  let clockOffset = null;   /* a phone with the wrong date mustn't erase anything early */
+  let undoEntries = [];
+  let undoTimer = null;
+
+  onValue(ref(db, '.info/serverTimeOffset'), (snap) => {
+    if (typeof snap.val() !== 'number') return;
+    clockOffset = snap.val();
+    eraseExpired();
+  });
+  function daysLeft(entry) {
+    return Math.min(KEEP_DAYS, Math.ceil((entry.deletedAt - Date.now() - (clockOffset || 0)) / DAY_MS + KEEP_DAYS));
+  }
+
+  function watchDeleted() {
+    userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/deletedQuotes'), (snap) => {
+      const val = snap.val() || {};
+      deletedQuotes = Object.keys(val).map((id) => ({ id, ...val[id] }))
+        .filter((d) => d.quote && typeof d.quote.text === 'string')
+        .sort((a, b) => b.deletedAt - a.deletedAt);
+      eraseExpired();
+      renderDeleted();
+    }, () => {})); /* denied until the new database rules are published */
+  }
+
+  function eraseExpired() {
+    if (!me || clockOffset === null) return;
+    const expired = deletedQuotes.filter((d) => daysLeft(d) <= 0);
+    if (!expired.length) return;
+    update(ref(db), Object.fromEntries(expired.map((d) => ['users/' + me.uid + '/deletedQuotes/' + d.id, null]))).catch(() => {});
+  }
+
+  function deletedEntry(q, c) {
+    const { id, ...quote } = q;
+    return c ? { id, quote, cid: c.id, collection: c.name } : { id, quote };
+  }
+  function placeOf(entry) {
+    return (entry.cid ? 'collections/' + entry.cid : 'users/' + me.uid) + '/quotes/' + entry.id;
+  }
+
+  async function moveToDeleted(entries) {
+    if (!entries.length) return;
+    const changes = {};
+    entries.forEach(({ id, ...entry }) => {
+      changes[placeOf({ id, ...entry })] = null;
+      changes['users/' + me.uid + '/deletedQuotes/' + id] = { ...entry, deletedAt: serverTimestamp() };
+    });
+    showUndo(entries);
+    try {
+      await update(ref(db), changes);
+    } catch (e) {
+      hideUndo();
+      if (!isDenied(e)) throw e;
+      if (!confirm('Quill can’t keep ' + (entries.length === 1 ? 'this one' : 'these') + ' for 30 days right now. Delete for good? This can’t be undone.')) return;
+      await update(ref(db), Object.fromEntries(entries.map((entry) => [placeOf(entry), null])));
+    }
+  }
+
+  /* Puts quotes back where they were. restoredAt tells the new quote
+     notifications that this one isn't new. */
+  async function restoreQuotes(entries) {
+    const changes = {};
+    entries.forEach((entry) => {
+      if (entry.cid && !collections.some((c) => c.id === entry.cid && c.meta)) {
+        throw new Error('“' + (entry.collection || 'That collection') + '” was deleted, or you’re no longer in it');
+      }
+      changes[placeOf(entry)] = entry.cid ? { ...entry.quote, restoredAt: new Date().toISOString() } : entry.quote;
+      changes['users/' + me.uid + '/deletedQuotes/' + entry.id] = null;
+    });
+    try {
+      await update(ref(db), changes);
+    } catch (e) {
+      throw isDenied(e) ? new Error('you may no longer be allowed to add quotes there') : e;
+    }
+  }
+
+  function showUndo(entries) {
+    undoEntries = entries;
+    const one = entries.length === 1;
+    $('undo-text').textContent = one && entries[0].cid ? 'Quote removed' : one ? 'Quote deleted' : entries.length + ' quotes deleted';
+    $('undo-bar').hidden = false;
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(hideUndo, 8000);
+  }
+  function hideUndo() {
+    clearTimeout(undoTimer);
+    undoEntries = [];
+    $('undo-bar').hidden = true;
+  }
+  $('undo-button').addEventListener('click', async () => {
+    const entries = undoEntries;
+    hideUndo();
+    try { await restoreQuotes(entries); } catch (e) { alert('Couldn’t bring it back: ' + (e.code || e.message || 'error') + '.'); }
+  });
+
+  function renderDeleted() {
+    const shown = deletedQuotes.filter((d) => daysLeft(d) > 0 && !blocks[d.quote.sharedByUid] && !blocks[d.quote.addedByUid]);
+    $('deleted-empty').hidden = shown.length > 0;
+    fillList($('deleted-list'), 'deleted', shown, deletedCard);
+  }
+
+  function deletedCard(entry) {
+    const q = entry.quote;
+    const li = document.createElement('li');
+    li.appendChild(quoteBlock(q));
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const add = (className, text) => {
+      const el = document.createElement('span');
+      el.className = className;
+      el.textContent = text;
+      meta.appendChild(el);
+      return el;
+    };
+    if (!partsOf(q)) nameWithInitial(add('by', ''), q.by);
+    if (entry.cid) add('in-collections', 'from ' + (entry.collection || 'a collection'));
+    else if (q.sharedBy) add('shared', 'from ' + q.sharedBy);
+    const left = daysLeft(entry);
+    add('date', left === 1 ? '1 day left' : left + ' days left');
+    li.appendChild(meta);
+
+    const status = $('deleted-status');
+    const button = (label, className, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = className;
+      b.textContent = label;
+      b.addEventListener('click', async () => {
+        if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+        b.disabled = true;
+        try { await run(); } catch (e) { status.textContent = 'That didn’t work: ' + (e.code || e.message || 'error') + '.'; }
+        b.disabled = false;
+      });
+      return b;
+    };
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    actions.append(
+      button('Restore', 'quiet', async () => {
+        await restoreQuotes([entry]);
+        hideUndo();
+        status.textContent = '✓ Back in ' + (entry.cid ? entry.collection || 'its collection' : 'your quotes') + '.';
+      }),
+      button('Delete now', 'quiet danger', async () => {
+        if (confirm('Delete this quote for good? This can’t be undone.')) {
+          await remove(ref(db, 'users/' + me.uid + '/deletedQuotes/' + entry.id));
+          hideUndo();
+          status.textContent = 'Deleted for good.';
+        }
+      })
+    );
+    li.appendChild(actions);
+    return li;
+  }
 
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
@@ -7635,12 +7867,12 @@
   async function removeQuote(id) {
     const q = quotes.find((x) => x.id === id);
     if (!q) return;
-    if (!confirm('Delete this quote by ' + (q.by || 'Unknown') + '? This can’t be undone.')) return;
+    if (!unsentEntry(id) && !confirm('Delete this quote by ' + (q.by || 'Unknown') + '? You can bring it back for 30 days.')) return;
+    if (dropWaiting(id, 'users/' + me.uid + '/quotes/' + id)) return;
     if (editingId === id) closeEditView();
     if (openId === id) openId = null;
-    if (dropWaiting(id, 'users/' + me.uid + '/quotes/' + id)) return;
     try {
-      await remove(ref(db, 'users/' + me.uid + '/quotes/' + id));
+      await moveToDeleted([deletedEntry(q)]);
     } catch (e) {
       alert('Couldn’t delete — check your connection.');
     }
@@ -8000,7 +8232,7 @@
   }
 
   /* Changes to a quote that's still waiting are made here. If it's on its way
-     at this moment, they follow it. Both return false for any other quote. */
+     at this moment, they follow it. False for any other quote. */
   function changeWaiting(id, fields) {
     if (!unsentEntry(id)) return false;
     changeEntry(id, (e) => ({ data: { ...e.data, ...fields }, failed: false }));
@@ -8011,12 +8243,20 @@
     }
     return true;
   }
+  /* Asks first. True means it's dealt with, whatever they answered: a quote
+     that was never sent can't go to Recently deleted. */
   function dropWaiting(id, path) {
     if (!unsentEntry(id)) return false;
+    if (!confirm('Delete this quote? It hasn’t been sent yet, so this can’t be undone.')) return true;
+    if (editingId === id) closeEditView();
+    if (openId === id) openId = null;
+    dropUnsent(id, path);
+    return true;
+  }
+  function dropUnsent(id, path) {
     savedQuotes = savedQuotes.filter((q) => q.id !== id);
     changeOutbox((list) => list.filter((e) => e.id !== id));
     if (sending && sending.id === id) remove(ref(db, path)).catch(() => {});
-    return true;
   }
 
   /* Saves a new quote. Gives back how it went, or null if it's waiting for a
@@ -8662,7 +8902,7 @@
     for (const quoteId of Object.keys(shares)) {
       for (const to of Object.keys(shares[quoteId] || {})) {
         const theirQid = (shares[quoteId][to] || {}).qid;
-        if (theirQid) await gone('users/' + to + '/quotes/' + theirQid);
+        if (theirQid) await eraseCopy(to, theirQid);
       }
     }
 
@@ -8710,6 +8950,9 @@
     for (const node of ['quotes', 'collections']) {
       for (const k of Object.keys(await mine(node))) await remove(ref(db, 'users/' + uid + '/' + node + '/' + k));
     }
+    try {
+      for (const k of Object.keys(await mine('deletedQuotes'))) await gone('users/' + uid + '/deletedQuotes/' + k);
+    } catch (e) { if (!isDenied(e)) throw e; }
     await remove(ref(db, 'users/' + uid + '/shares'));
     await gone('users/' + uid + '/blocks');
     await gone('users/' + uid + '/muted');
