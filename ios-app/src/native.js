@@ -67,7 +67,7 @@ function setTheme(theme) {
 }
 setTheme(document.documentElement.dataset.theme);
 
-/* Friend request notifications. iOS hands over an address for this phone, which
+/* Notifications sent from Firebase. iOS hands over an address for this phone, which
    index.html saves so functions/index.js knows where to send them. */
 let onPhone = () => {};
 let onOpenPage = null;
@@ -113,6 +113,11 @@ window.QuillNative = {
   async shareFile(name, data) {
     const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache, encoding: Encoding.UTF8 });
     /* Closing the share menu without choosing counts as an error; it isn't one. */
+    await Share.share({ files: [uri] }).catch(() => {});
+  },
+  /* data is base64, which is how pictures reach the phone. */
+  async sharePicture(name, data) {
+    const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
     await Share.share({ files: [uri] }).catch(() => {});
   },
   reminder: () => localStorage.getItem(TIME_KEY) || '',
