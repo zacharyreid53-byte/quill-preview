@@ -853,6 +853,7 @@
 
   .push-offer { display: flex; align-items: center; gap: var(--s2); }
   .push-offer[hidden] { display: none; }
+  #collections-view .push-offer { margin-bottom: var(--s2); }
   .push-offer p { flex: 1; margin: 0; font-size: var(--type-body); line-height: var(--line-body); }
 
   ul.collections .col-badge {
@@ -2345,6 +2346,11 @@
       </div>
     </div>
     <p class="form-hint page-status" id="collections-status" role="status"></p>
+    <!-- iPhone app only, until they've answered -->
+    <div class="panel push-offer" hidden>
+      <p>Get a notification when someone adds a quote to one of your collections or sends you a friend request.</p>
+      <button type="button" data-status="collections-status">Turn on</button>
+    </div>
     <ul class="collections" id="collection-list"></ul>
     <div class="empty" id="collections-empty" hidden>No collections yet — tap + to create one.</div>
   </section>
@@ -2480,6 +2486,15 @@
     <p class="form-hint add-status" id="mg-members-status" role="status"></p>
   </section>
 
+  <section id="mg-notify-section" hidden>
+    <h2>Notifications</h2>
+    <div class="panel">
+      <label class="check-row"><input type="checkbox" id="mg-notify" aria-describedby="mg-notify-hint"> <span>Tell me when someone adds a quote</span></label>
+      <p class="form-hint" id="mg-notify-hint"></p>
+      <p class="status" id="mg-notify-status" role="status"></p>
+    </div>
+  </section>
+
   <section>
     <div class="backup-actions">
       <button type="button" class="quiet" id="cd-report" hidden>Report collection</button>
@@ -2535,9 +2550,9 @@
   <p class="form-hint page-status" id="friends-status" role="status"></p>
 
   <!-- iPhone app only, until they've answered -->
-  <section class="panel push-offer" id="push-offer" hidden>
-    <p>Get a notification when someone sends you a friend request.</p>
-    <button type="button" id="push-on">Turn on</button>
+  <section class="panel push-offer" hidden>
+    <p>Get a notification when someone sends you a friend request or adds a quote to one of your collections.</p>
+    <button type="button" data-status="friends-status">Turn on</button>
   </section>
 
   <section id="requests-section" hidden>
@@ -2680,6 +2695,15 @@
     </div>
   </section>
 
+  <section id="notify-section" hidden>
+    <h2>New quotes</h2>
+    <div class="panel">
+      <p class="form-hint">To mute just one collection, open it and tap <strong>Manage</strong>.</p>
+      <label class="check-row"><input type="checkbox" id="notify-on"> <span>Tell me when someone adds a quote to my collections</span></label>
+      <p class="status" id="notify-status" role="status"></p>
+    </div>
+  </section>
+
   <section>
     <h2>Blocked people</h2>
     <ul class="friends" id="blocked-list"></ul>
@@ -2761,6 +2785,10 @@
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept.</p>
+      </details>
+      <details id="help-notify" hidden>
+        <summary>How do I mute new quote notifications?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>For one collection, open it, tap <strong>Manage</strong> and turn off <strong>Tell me when someone adds a quote</strong>. To mute them all, use <strong>New quotes</strong> in <a href="#/account">Account &amp; settings</a>.</p>
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3721,7 +3749,7 @@
 
   function openManage() {
     manageCover.clear();
-    ['mg-members-status', 'mg-cover-status'].forEach((id) => { $(id).textContent = ''; });
+    ['mg-members-status', 'mg-cover-status', 'mg-notify-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
   }
 
@@ -4057,6 +4085,8 @@
       });
     }
 
+    $('mg-notify-section').hidden = !(native && native.push);
+    renderNotify();
     $('mg-invite').hidden = !manage;
     if (manage) renderFriendPicker(c);
     else $('invite-dialog').close();
@@ -4538,16 +4568,22 @@
     });
   }
 
-  /* ---- Friend request notifications (iPhone app) ----
+  /* ---- Notifications (iPhone app) ----
+     For friend requests, and quotes others add to my collections.
      The phone's address goes under pushTokens, held by one account at a time.
      Reading "native.push" first keeps older app versions working. */
   let myPhone = '';
+  let pushState = '';   /* '', 'prompt', 'granted' or 'denied' */
+  let muted = {};       /* cid -> true, or all: true. functions/index.js reads it. */
+  let openWhenListed = ''; /* a collection to open once it's in my list */
   async function startPush() {
     if (!native || !native.push || !me) return;
     const uid = me.uid;
     const state = await native.push.state();
     if (!me || me.uid !== uid) return;
-    $('push-offer').hidden = state !== 'prompt';
+    pushState = state;
+    document.querySelectorAll('.push-offer').forEach((el) => { el.hidden = state !== 'prompt'; });
+    renderNotify();
     if (state !== 'granted') return;
     await native.push.start((phone) => {
       if (!me) return;
@@ -4569,18 +4605,72 @@
       new Promise((resolve) => setTimeout(resolve, 1500))
     ]);
   }
-  $('push-on').addEventListener('click', async () => {
-    $('push-on').disabled = true;
-    try {
-      const answer = await native.push.ask();
-      await startPush();
-      flashStatus('friends-status', answer === 'granted' ? 'Notifications are on.' : 'Notifications are off. You can turn them on in the iPhone’s Settings, under Quill.', 6000);
-    } catch (e) {
-      flashStatus('friends-status', 'Couldn’t turn on notifications. Try again.', 6000);
-    } finally {
-      $('push-on').disabled = false;
-    }
+  const PUSH_DENIED = 'Notifications are off for Quill. Turn them on in your iPhone’s Settings.';
+  document.querySelectorAll('.push-offer button').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true;
+      try {
+        const answer = await native.push.ask();
+        await startPush();
+        flashStatus(btn.dataset.status, answer === 'granted' ? 'Notifications are on.' : PUSH_DENIED, 6000);
+      } catch (e) {
+        flashStatus(btn.dataset.status, 'Couldn’t turn on notifications. Try again.', 6000);
+      } finally {
+        btn.disabled = false;
+      }
+    });
   });
+
+  /* The two boxes that mute new quotes: one for everything in Account &
+     settings, and one for each collection on its Manage page. */
+  function renderNotify() {
+    const on = pushState === 'granted' && !muted.all;
+    $('notify-on').checked = on;
+    $('mg-notify').checked = on && !muted[activeCollectionId];
+    $('mg-notify').disabled = !!muted.all;
+    $('mg-notify-hint').textContent = muted.all ? 'You’ve turned these off for every collection, in Account & settings.' : '';
+  }
+  async function changeNotify(box, key, statusId) {
+    const status = $(statusId);
+    const uid = me.uid;
+    const wanted = box.checked;
+    status.textContent = '';
+    if (!online) { renderNotify(); status.textContent = OFFLINE_MESSAGE; return; }
+    box.disabled = true;
+    try {
+      if (wanted && pushState !== 'granted') {
+        /* Once they've said no, iOS doesn't ask again. */
+        const answer = await native.push.ask();
+        await startPush();
+        if (answer !== 'granted') { status.textContent = PUSH_DENIED; return; }
+      }
+      await set(ref(db, 'users/' + uid + '/muted/' + key), wanted ? null : true);
+      status.textContent = wanted ? '✓ You’ll get a notification.' : 'Muted.';
+    } catch (e) {
+      status.textContent = 'Couldn’t change that (' + (e.code || e.message || 'error') + ').';
+    } finally {
+      box.disabled = false;
+      renderNotify();
+    }
+  }
+  $('notify-on').addEventListener('change', () => changeNotify($('notify-on'), 'all', 'notify-status'));
+  $('mg-notify').addEventListener('change', () => changeNotify($('mg-notify'), activeCollectionId, 'mg-notify-status'));
+
+  /* Where a tapped notification leads: 'friends' or 'collection/<id>'. */
+  function openFromPush(page) {
+    if (!me) return;
+    if (page === 'friends') location.hash = '#/friends';
+    if (page.startsWith('collection/')) {
+      openWhenListed = page.slice('collection/'.length);
+      openListedCollection();
+    }
+  }
+  function openListedCollection() {
+    if (!openWhenListed || !collectionUnsubs.has(openWhenListed)) return;
+    const cid = openWhenListed;
+    openWhenListed = '';
+    openCollection(cid);
+  }
 
   function daysText(ms, round) {
     const days = round(ms / DAY_MS);
@@ -4835,6 +4925,7 @@
     userUnsubs.forEach((fn) => fn());
     userUnsubs = [];
     blocks = {};
+    muted = {};
     reports = [];
     banned = {};
     knownNames.clear();
@@ -4844,6 +4935,7 @@
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      openWhenListed = '';
       window.quillOpening.allow(false);
       $('swipe-lesson').close();
       tabScroll = {};
@@ -4888,7 +4980,6 @@
     checkLocalImport();
     watchSafety();
     startPush().catch(() => {});
-    if (native && native.push) native.push.onOpen((page) => { if (page === 'friends' && me) location.hash = '#/friends'; });
     renderAccount();
 
     setQuotes(cachedQuotes(me.uid), false);
@@ -4904,6 +4995,7 @@
 
     unsubscribeCollections = onValue(ref(db, 'users/' + me.uid + '/collections'), (snap) => {
       syncCollectionIndex(snap.val() || {});
+      openListedCollection();
     });
 
     unsubscribeFriends = onValue(ref(db, 'users/' + me.uid + '/friends'), (snap) => {
@@ -4981,6 +5073,8 @@
     $('backup-status').textContent = '';
 
     if (location.hash === '#/app') { showPage('app'); } else { location.hash = '#/app'; route(); }
+    /* Last, or the line above would leave the page it opens. */
+    if (native && native.push) native.push.onOpen(openFromPush);
   });
 
   /* "." can't be used in a database key; "," can't be in a username. */
@@ -7688,6 +7782,12 @@
   /* Runs at sign-in, and stops at sign-out through userUnsubs. */
   function watchSafety() {
     const quiet = () => {}; /* denied until the new database rules are published */
+    if (native && native.push) {
+      userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/muted'), (snap) => {
+        muted = snap.val() || {};
+        renderNotify();
+      }, quiet));
+    }
     userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/blocks'), (snap) => {
       blocks = snap.val() || {};
       setQuotes(allQuotes, quotesLoaded);
@@ -7836,7 +7936,10 @@
     $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
     $('help-reminder').hidden = !native;
-    $('help-push').hidden = !(native && native.push);
+    const canPush = !!(native && native.push);
+    $('help-push').hidden = $('help-notify').hidden = $('notify-section').hidden = !canPush;
+    $('notify-status').textContent = '';
+    renderNotify();
     ['rec-status', 'bg-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
     $('delete-form').reset();
@@ -8065,6 +8168,7 @@
     }
     await remove(ref(db, 'users/' + uid + '/shares'));
     await gone('users/' + uid + '/blocks');
+    await gone('users/' + uid + '/muted');
     if (native && native.push) native.push.stop();
     myPhone = '';
     try {

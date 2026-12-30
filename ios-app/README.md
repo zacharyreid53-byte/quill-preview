@@ -20,7 +20,7 @@ Or run **Upload to TestFlight** from the repository's Actions tab. It needs an A
 
 Every pull request that touches the app is also built and opened in an iPhone simulator by `.github/workflows/ios.yml`. No Mac is needed for that check.
 
-## Friend request notifications
+## Friend request and new quote notifications
 
 `../functions` runs on Firebase (pay-as-you-go plan) and sends them. It isn't deployed by merging: run `firebase deploy --only functions --project quill-230f3`. It needs the Push Notifications key from the Apple developer account, saved in Google Secret Manager as `APNS_KEY`, and that key's id in `../functions/.env.quill-230f3` as `APNS_KEY_ID`. The app id also needs the Push Notifications capability, or the TestFlight upload stops.
 
