@@ -5,6 +5,7 @@
   "backgroundColor": "#FDF9F0",
   "ios": { "contentInset": "never", "scrollEnabled": true },
   "plugins": {
-    "LocalNotifications": { "presentationOptions": ["banner", "sound"] }
+    "LocalNotifications": { "presentationOptions": ["banner", "sound"] },
+    "PushNotifications": { "presentationOptions": ["banner", "sound"] }
   }
 }

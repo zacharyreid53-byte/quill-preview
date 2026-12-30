@@ -4,6 +4,7 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { PushNotifications } from '@capacitor/push-notifications';
 import { Share } from '@capacitor/share';
 
 const TIME_KEY = 'quill.reminder.time';
@@ -66,7 +67,45 @@ function setTheme(theme) {
 }
 setTheme(document.documentElement.dataset.theme);
 
+/* Friend request notifications. iOS hands over an address for this phone, which
+   index.html saves so functions/index.js knows where to send them. */
+let onPhone = () => {};
+let onOpenPage = null;
+let openedPage = '';
+function openWaiting() {
+  if (!onOpenPage || !openedPage) return;
+  onOpenPage(openedPage);
+  openedPage = '';
+}
+PushNotifications.addListener('registration', ({ value }) => onPhone(value.toLowerCase()));
+PushNotifications.addListener('registrationError', (e) => console.error('No push address', e.error));
+PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
+  openedPage = (notification.data || {}).page || '';
+  openWaiting();
+});
+
+const push = {
+  /* 'prompt' until they've been asked, then 'granted' or 'denied'. */
+  state: async () => {
+    const { receive } = await PushNotifications.checkPermissions();
+    return receive === 'prompt-with-rationale' ? 'prompt' : receive;
+  },
+  ask: async () => (await PushNotifications.requestPermissions()).receive,
+  /* Safe to call every time; the address can change after a restore. */
+  start(gotPhone) {
+    onPhone = gotPhone;
+    return PushNotifications.register();
+  },
+  stop() { onPhone = () => {}; },
+  /* Also called for the notification that opened Quill, which can come first. */
+  onOpen(go) {
+    onOpenPage = go;
+    openWaiting();
+  }
+};
+
 window.QuillNative = {
+  push,
   setTheme,
   tap: () => { Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); },
   saved: () => { Haptics.notification({ type: NotificationType.Success }).catch(() => {}); },

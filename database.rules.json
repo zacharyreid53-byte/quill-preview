@@ -79,6 +79,22 @@
         }
       }
     },
+    "pushTokens": {
+      ".read": "auth != null && query.orderByChild === 'uid' && query.equalTo === auth.uid",
+      ".indexOn": ["uid"],
+      "$token": {
+        ".write": "auth != null && ((!newData.exists() && data.child('uid').val() === auth.uid) || newData.child('uid').val() === auth.uid)",
+        ".validate": "$token.matches(/^[0-9a-f]+$/) && $token.length >= 64 && $token.length <= 200 && newData.hasChildren(['uid', 'at'])",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "pushSent": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && !newData.exists()"
+      }
+    },
     "users": {
       "$uid": {
         "quotes": {
