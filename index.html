@@ -995,6 +995,8 @@
     overflow-wrap: anywhere;
   }
   .quote-preview[hidden] { display: none; }
+  .share-picture { display: block; width: 100%; height: 14rem; object-fit: contain; }
+  .share-picture:not([src]) { visibility: hidden; }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
   .check-pill {
@@ -2770,7 +2772,7 @@
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap the quote, then <strong>Share</strong>. A window opens where you can pick a friend, send it with another app or copy it. Friends find it by tapping the filter button and turning on <strong>Shared with me</strong>.</p>
+        <p>Tap the quote, then <strong>Share</strong>. A window opens where you can pick a friend, send it as a picture or as text with another app, or copy it. Friends find it by tapping the filter button and turning on <strong>Shared with me</strong>.</p>
       </details>
       <details>
         <summary>How do I start or join a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3040,6 +3042,7 @@
   let editingId = null;
   let editPlace = null; /* where the list was when an edit began */
   let openId = null;
+  let sharingPicture = null; /* the open quote as a picture: { key, img, file, failed } */
   let sharingIds = [];  /* the quotes the Share window is about */
   let sharingBusy = false; /* while they're on their way to a friend */
   let collectingIds = [];  /* the quotes the Add to collection window is about */
@@ -6752,9 +6755,11 @@
     const one = qs.length === 1;
     const status = $('share-status');
     $('share-title').textContent = one ? 'Share this quote' : 'Share ' + qs.length + ' quotes';
-    $('share-preview').hidden = !one;
-    $('share-preview').textContent = one ? shareAsText(qs[0]) : '';
     $('share-body').textContent = '';
+    /* The picture shows the quote, so the words are only needed without one. */
+    const pictured = one && renderSharePicture(qs[0], status);
+    $('share-preview').hidden = !one || pictured;
+    $('share-preview').textContent = one ? shareAsText(qs[0]) : '';
 
     if (friends.length > 0) {
       const row = windowSection('share-body', 'Send to a friend in Quill');
@@ -6792,7 +6797,7 @@
       noOne.remove();
     }
 
-    const row = windowSection('share-body', 'Send in a message');
+    const row = windowSection('share-body', 'Send as text');
     const text = () => getSharingQuotes().map(shareAsText).join('\n\n');
     if (canShareText()) row.appendChild(shareTextButton(text));
     const copy = document.createElement('button');
@@ -6806,6 +6811,223 @@
       });
     });
     row.appendChild(copy);
+  }
+
+  /* ---- A quote as a picture ----
+     Drawn on this device in the font, colours and light or dark look picked
+     under Account & settings. A photo background is personal, so it's left
+     out. Square, and taller only when a long quote needs it. */
+  const PICTURE_SIZE = 1080;
+  const PICTURE_TALLEST = 5400; /* phones refuse much bigger ones */
+
+  /* Splits words into lines that fit, keeping the quote's own line breaks. */
+  function wrapWords(ctx, text, width) {
+    const lines = [];
+    text.trim().split(/\n+/).forEach((paragraph) => {
+      let line = '';
+      paragraph.trim().split(/\s+/).forEach((word) => {
+        const longer = line ? line + ' ' + word : word;
+        if (ctx.measureText(longer).width <= width) { line = longer; return; }
+        if (line) lines.push(line);
+        line = '';
+        /* A word wider than the picture is cut wherever it has to be. */
+        const letters = window.Intl && Intl.Segmenter
+          ? Array.from(new Intl.Segmenter().segment(word), (s) => s.segment) : Array.from(word);
+        letters.forEach((letter) => {
+          if (line && ctx.measureText(line + letter).width > width) { lines.push(line); line = ''; }
+          line += letter;
+        });
+      });
+      lines.push(line);
+    });
+    return lines;
+  }
+
+  async function drawQuotePicture(q) {
+    const look = getComputedStyle(document.documentElement);
+    const colour = (name) => look.getPropertyValue(name).trim();
+    const display = colour('--font-display');
+    const ui = colour('--font-ui');
+    const parts = partsOf(q) || [q];
+    const words = shareAsText(q);
+    /* A canvas doesn't wait for fonts by itself. */
+    await Promise.all(['400 40px ' + display, '700 40px ' + display, '400 40px ' + ui, '600 40px ' + ui]
+      .map((font) => document.fonts.load(font, words + 'Quill').catch(() => {})));
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const edge = 56;       /* from the picture to the card on it */
+    const left = edge + 72;
+    const width = PICTURE_SIZE - 2 * left;
+    const top = edge + 184;    /* under the quotation mark */
+    const bottom = edge + 152; /* above the card's end, room for the logo */
+
+    /* The biggest words that fit the square, or the smallest and a taller picture. */
+    let rows, tall;
+    for (let size = 80; size >= 40; size -= 4) {
+      rows = [];
+      const add = (text, font, height, ink, gap) => {
+        if (!text || !text.trim()) return;
+        ctx.font = font;
+        wrapWords(ctx, text, width).forEach((line, i) => rows.push({ line, font, height, ink, gap: i ? 0 : gap }));
+      };
+      const small = Math.max(32, Math.round(size * 0.5));
+      parts.forEach((part, i) => {
+        add('“' + part.text.trim() + '”', '400 ' + size + 'px ' + display, size * 1.3, '--ink', i ? 48 : 0);
+        add(part.by && '— ' + part.by, '600 ' + small + 'px ' + ui, small * 1.4, '--ink', 24);
+      });
+      add(q.note, '400 ' + (small - 4) + 'px ' + ui, small * 1.3, '--glass-soft', 12);
+      tall = rows.reduce((sum, row) => sum + row.gap + row.height, 0);
+      if (tall <= PICTURE_SIZE - top - bottom) break;
+    }
+    const height = Math.max(PICTURE_SIZE, Math.ceil(top + tall + bottom));
+    if (height > PICTURE_TALLEST) throw new Error('Too long for a picture');
+    canvas.width = PICTURE_SIZE;
+    canvas.height = height;
+
+    /* The background */
+    ctx.fillStyle = colour('--paper');
+    ctx.fillRect(0, 0, PICTURE_SIZE, height);
+    const stops = colour('--bg').startsWith('linear-gradient') && colour('--bg').match(/#[0-9a-f]{6}/gi);
+    if (stops) {
+      const fade = ctx.createLinearGradient(PICTURE_SIZE * 0.4, 0, PICTURE_SIZE * 0.6, height);
+      stops.forEach((stop, i) => fade.addColorStop(i / (stops.length - 1), stop));
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = colour('--bg-wash-colour');
+      ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      ctx.globalAlpha = 1;
+    } else {
+      [['--glow-gold', PICTURE_SIZE, height * 0.15], ['--glow-blue', 0, height * 0.8]].forEach(([name, x, y]) => {
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, PICTURE_SIZE * 0.9);
+        const tint = colour(name);
+        glow.addColorStop(0, tint);
+        glow.addColorStop(1, tint.replace(/[\d.]+\)$/, '0)'));
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      });
+    }
+
+    /* The card, with round corners */
+    const right = PICTURE_SIZE - edge, end = height - edge, bend = 48;
+    ctx.beginPath();
+    ctx.moveTo(edge + bend, edge);
+    ctx.arcTo(right, edge, right, end, bend);
+    ctx.arcTo(right, end, edge, end, bend);
+    ctx.arcTo(edge, end, edge, edge, bend);
+    ctx.arcTo(edge, edge, right, edge, bend);
+    ctx.closePath();
+    ctx.fillStyle = colour('--glass-tile');
+    ctx.fill();
+    ctx.strokeStyle = colour('--glass-edge');
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = colour('--mark');
+    ctx.font = '400 220px Georgia, serif';
+    ctx.fillText('“', left - 12, edge + 216);
+
+    /* The words, in the middle of the space they have */
+    let y = top + (height - top - bottom - tall) / 2;
+    rows.forEach((row) => {
+      y += row.gap;
+      ctx.font = row.font;
+      ctx.fillStyle = colour(row.ink);
+      ctx.fillText(row.line, left, y + row.height * 0.74);
+      y += row.height;
+    });
+
+    /* The small logo: the same name and feather as at the top of every page */
+    const baseline = end - 64;
+    const feather = 72;
+    const feathered = feather * 75 / 148;
+    ctx.fillStyle = ctx.strokeStyle = colour('--ink');
+    ctx.font = '700 46px ' + display;
+    ctx.fillText('Quill', right - 56 - feathered - 3 - ctx.measureText('Quill').width, baseline);
+    ctx.translate(right - 56 - feathered, baseline + 18 - feather);
+    ctx.scale(feather / 148, feather / 148);
+    ctx.translate(-80, -18);
+    ctx.fill(new Path2D(document.querySelector('.feather .quill-body').getAttribute('d')), 'evenodd');
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.stroke(new Path2D(document.querySelector('.feather .quill-squiggle').getAttribute('d')));
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('No picture');
+    return new File([blob], 'quill-quote.png', { type: 'image/png' });
+  }
+
+  function canSharePicture(file) {
+    return !!native || !!(navigator.canShare && navigator.canShare({ files: [file] }));
+  }
+
+  /* Adds the picture and its buttons to the Share window. It's drawn as soon
+     as the window opens, because a browser only opens its share menu straight
+     after a tap. False means there's no picture for this quote. */
+  function renderSharePicture(q, status) {
+    const root = document.documentElement.dataset;
+    const key = JSON.stringify([shareAsText(q), root.font, root.bg, root.theme, matchMedia('(prefers-color-scheme: dark)').matches]);
+    if (!sharingPicture || sharingPicture.key !== key) {
+      if (sharingPicture && sharingPicture.img.src) URL.revokeObjectURL(sharingPicture.img.src);
+      const picture = sharingPicture = { key, img: document.createElement('img'), file: null, failed: false };
+      picture.img.className = 'share-picture';
+      picture.img.alt = 'Picture of the quote: ' + shareAsText(q);
+      drawQuotePicture(q).then((file) => {
+        if (sharingPicture !== picture) return;
+        picture.file = file;
+        picture.img.src = URL.createObjectURL(file);
+      }, () => { picture.failed = true; }).then(() => {
+        if (sharingPicture === picture && $('share-dialog').open) renderShareDialog();
+      });
+    }
+    const { img, file, failed } = sharingPicture;
+    if (failed) return false;
+    const row = windowSection('share-body', 'Send as a picture');
+    row.before(img);
+    const button = (words, action) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = words;
+      b.disabled = !file;
+      b.addEventListener('click', action);
+      row.appendChild(b);
+    };
+    const sendable = !file || canSharePicture(file);
+    if (sendable) {
+      button('Send picture…', () => {
+        status.textContent = '';
+        (native ? sendPictureFromApp(file) : navigator.share({ files: [file] })).catch((e) => {
+          /* Closing the share menu without choosing isn't a problem. */
+          if (e && e.name === 'AbortError') return;
+          status.textContent = 'Couldn’t send the picture. Try again.';
+        });
+      });
+    }
+    /* On phones, saving is part of the share menu. */
+    if (!native && (!sendable || matchMedia('(hover: hover)').matches)) {
+      button('Save picture', () => {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        status.textContent = 'Saved the picture to your downloads.';
+      });
+    }
+    return true;
+  }
+
+  async function sendPictureFromApp(file) {
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(file);
+    });
+    await native.sharePicture(file.name, data);
   }
 
   async function addQuotesToCollection(qs, c, statusEl) {
