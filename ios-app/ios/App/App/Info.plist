@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo to use as your Quill background. It stays on this iPhone.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save a quote to your photos as a picture.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
