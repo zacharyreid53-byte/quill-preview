@@ -1,7 +1,7 @@
 {
   "name": "quill-functions",
   "private": true,
-  "description": "Sends Quill's friend request notifications to iPhones",
+  "description": "Sends Quill's friend request and new quote notifications to iPhones",
   "main": "index.js",
   "engines": { "node": "22" },
   "dependencies": {
