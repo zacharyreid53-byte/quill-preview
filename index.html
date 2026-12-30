@@ -892,6 +892,8 @@
   #join-text { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
   .link-box .status:empty { display: none; }
   .link-box .status { margin: 0; overflow-wrap: anywhere; }
+  .link-box .form-hint button.quiet { min-height: 0; padding: var(--s1); margin: calc(-1 * var(--s1)); font-size: inherit; line-height: inherit; }
+  .link-box .share-row button { flex: 1; padding-inline: var(--s1); white-space: nowrap; }
   .push-offer { display: flex; align-items: center; gap: var(--s2); }
   .push-offer[hidden] { display: none; }
   #collections-view .push-offer { margin-bottom: var(--s2); }
@@ -941,9 +943,14 @@
   }
 
   #mg-invite { margin-top: var(--s2); }
-  .role-choice .option-group { margin: 0; }
-  .role-choice .option-group label { flex-direction: row; min-height: var(--s4); }
-  .role-choice input { flex: none; margin: 0; }
+  #cd-role { margin: 0; }
+  #cd-role-hint { margin-top: calc(-1 * var(--s1)); }
+  #cd-friend-picker:empty { display: none; }
+  #cd-friend-picker button { max-width: 100%; overflow-wrap: anywhere; }
+  .invite-row { display: flex; gap: var(--s1); }
+  .invite-row input { flex: 1; min-width: 0; }
+  #invite-dialog .glass-pane > .form-error, #invite-dialog .glass-pane > .status { margin: 0; overflow-wrap: anywhere; }
+  #invite-dialog .glass-pane > .form-error:empty, #invite-dialog .glass-pane > .status:empty { display: none; }
   #mg-name { margin-bottom: var(--half); }
   .back-btn {
     display: inline-flex;
@@ -2568,35 +2575,27 @@
   <dialog class="add-dialog glass" id="invite-dialog" aria-labelledby="invite-title">
     <h2 id="invite-title">Invite people</h2>
     <form class="add" id="cd-invite-username-form">
-      <div class="glass-pane role-choice" id="cd-role">
-        <p class="share-title" id="cd-role-label">Invite them as</p>
-        <div class="option-group" role="radiogroup" aria-labelledby="cd-role-label">
-          <label><input type="radio" name="cd-role" value="member" checked> <span><strong>Member</strong>: sees the quotes and adds their own</span></label>
-          <label><input type="radio" name="cd-role" value="admin"> <span><strong>Admin</strong>: can also invite people, remove members and remove anyone’s quotes</span></label>
+      <div class="glass-pane">
+        <div class="auth-switch" id="cd-role" role="group" aria-label="Invite them as">
+          <button type="button" data-role="member" aria-pressed="true" aria-describedby="cd-role-hint">Member</button>
+          <button type="button" data-role="admin" aria-pressed="false" aria-describedby="cd-role-hint">Admin</button>
         </div>
-      </div>
-      <div class="glass-pane">
-        <p class="share-title">From your friends</p>
-        <div class="share-row" id="cd-friend-picker"></div>
-        <p class="form-hint" id="cd-no-friends" hidden>You haven’t added any friends yet. Add them on the <a href="#/friends">Friends page</a>, or invite by username below.</p>
-      </div>
-      <div class="glass-pane">
-        <label>Or by username
-          <input id="cd-invite-username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="their username">
-        </label>
+        <p class="form-hint" id="cd-role-hint" role="status"></p>
+        <div class="share-row" id="cd-friend-picker" role="group" aria-label="Your friends"></div>
+        <div class="invite-row">
+          <input id="cd-invite-username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Their username">
+          <button type="submit" id="cd-invite-username-submit">Invite</button>
+        </div>
+        <p class="form-error" id="cd-invite-username-error" role="alert"></p>
+        <p class="status" id="cd-invite-status" aria-live="polite"></p>
       </div>
       <div class="glass-pane link-box" id="cd-link">
         <p class="share-title">Or send a link</p>
-        <p class="form-hint">Anyone who opens the link can join as a member, even if they’re new to Quill.</p>
         <div class="share-row"></div>
+        <p class="form-hint"></p>
         <p class="status" role="status"></p>
       </div>
-      <div class="form-actions">
-        <button class="primary" type="submit" id="cd-invite-username-submit">Invite</button>
-        <button type="button" id="invite-done">Done</button>
-        <p class="form-error" id="cd-invite-username-error" role="alert"></p>
-      </div>
-      <p class="status" id="cd-invite-status" aria-live="polite"></p>
+      <div class="form-actions"><button type="button" id="invite-done">Done</button></div>
     </form>
   </dialog>
 </div>
@@ -2650,8 +2649,8 @@
       <p class="form-hint">They’ll get a request to accept.</p>
       <div class="glass-pane link-box" id="friend-link">
         <p class="share-title">Or send a link</p>
-        <p class="form-hint">Anyone who opens the link can become your friend, even if they’re new to Quill.</p>
         <div class="share-row"></div>
+        <p class="form-hint"></p>
         <p class="status" role="status"></p>
       </div>
       <div class="form-actions">
@@ -3892,7 +3891,8 @@
   }
 
   $('mg-invite').addEventListener('click', () => {
-    $('cd-invite-username-form').reset(); /* back to inviting members */
+    $('cd-invite-username-form').reset();
+    chooseRole('member');
     ['cd-invite-username-error', 'cd-invite-status'].forEach((id) => { $(id).textContent = ''; });
     openLinkBox('cd-link', collections.find((c) => c.id === activeCollectionId));
     $('invite-dialog').showModal();
@@ -3953,7 +3953,16 @@
     }
   });
 
-  const chosenRole = () => document.querySelector('#cd-role input:checked').value;
+  let chosenRole = 'member';
+  function chooseRole(role) {
+    chosenRole = role;
+    $('cd-role').classList.toggle('second', role === 'admin');
+    document.querySelectorAll('#cd-role button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+    $('cd-role-hint').textContent = role === 'admin'
+      ? 'Can also invite people, and remove members and anyone’s quotes.'
+      : 'Can see the quotes and add their own.';
+  }
+  document.querySelectorAll('#cd-role button').forEach((b) => b.addEventListener('click', () => chooseRole(b.dataset.role)));
 
   /* The owner and admins add friends straight in, with nothing to accept.
      Any older invite or join request between the two is settled by it. */
@@ -4011,22 +4020,20 @@
   function renderFriendPicker(c) {
     const wrap = $('cd-friend-picker');
     wrap.textContent = '';
-    $('cd-no-friends').hidden = friends.length > 0;
-    friends.forEach((f) => {
-      const isMember = !!(c.members && c.members[f.uid]);
+    /* Only friends who aren't in it yet. */
+    const left = friends.filter((f) => !(c.members && c.members[f.uid]));
+    left.forEach((f) => {
       const b = document.createElement('button');
       b.type = 'button';
-      if (isMember) {
-        b.textContent = '✓ ' + f.name;
-        b.className = 'shared-already';
-        b.disabled = true;
-        b.title = f.name + ' is already in this collection';
-      } else {
-        b.textContent = f.name;
-        b.addEventListener('click', () => addToCollection(c, f, $('cd-invite-status'), chosenRole()));
-      }
+      b.textContent = f.name;
+      b.setAttribute('aria-label', 'Add ' + f.name);
+      b.addEventListener('click', () => {
+        $('cd-invite-username-error').textContent = '';
+        addToCollection(c, f, $('cd-invite-status'), chosenRole);
+      });
       wrap.appendChild(b);
     });
+    $('cd-invite-username').placeholder = left.length ? 'or type a username' : 'username';
   }
 
   async function respondToJoinRequest(c, r, accept) {
@@ -4418,10 +4425,11 @@
     if (!c) return;
     const err = $('cd-invite-username-error');
     err.textContent = '';
+    $('cd-invite-status').textContent = '';
     const input = normalizeUsername($('cd-invite-username').value);
     if (!input) { err.textContent = 'Enter a username.'; return; }
     if (input === normalizeUsername(me.name)) { err.textContent = 'That’s your own username.'; return; }
-    const role = chosenRole(); /* as it was when they tapped Invite */
+    const role = chosenRole; /* as it was when they tapped Invite */
     $('cd-invite-username-submit').disabled = true;
     try {
       const match = await findPerson(input);
@@ -4637,9 +4645,10 @@
     if (id === 'cd-link' && !c) return;
     const row = $(id).querySelector('.share-row');
     const status = $(id).querySelector('.status');
+    const hint = $(id).querySelector('.form-hint');
     const code = (c ? c.inviteLink : myInviteLink) || '';
     if (code && !linkDetails.has(code)) {
-      row.textContent = '';
+      row.textContent = hint.textContent = '';
       $(id).dataset.showing = '';
       linkDetails.set(code, 'loading');
       readLink(code).then((details) => {
@@ -4661,14 +4670,15 @@
     if ($(id).dataset.showing === showing) return;
     $(id).dataset.showing = showing;
     row.textContent = '';
-    const button = (label, run, className) => {
+    const button = (label, run, place = row) => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = label;
-      if (className) b.className = className;
       b.addEventListener('click', () => run(b));
-      row.appendChild(b);
+      place.appendChild(b);
+      return b;
     };
+    const what = 'Anyone who opens it can ' + (c ? 'join as a member' : 'become your friend');
     const saving = async (b, job, problem) => {
       if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
       b.disabled = true;
@@ -4680,6 +4690,7 @@
 
     if (!live) {
       button('Create a link', (b) => saving(b, () => createLink(c, code), 'Couldn’t create a link'));
+      hint.textContent = what + ' for 7 days, even if they’re new to Quill.';
       return;
     }
     const url = INVITE_SITE + code;
@@ -4691,11 +4702,12 @@
       });
     }
     button('Copy link', () => copyToClipboard(url, () => { status.textContent = 'Copied. Paste it in a message.'; }, () => { status.textContent = url; }));
+    const until = new Date(details.at + INVITE_MS).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+    hint.textContent = what + ' until ' + until + '. ';
     button('Turn off', (b) => saving(b, async () => {
       await update(ref(db), clearLink(linkPath(c), code));
       status.textContent = 'That link no longer works.';
-    }, 'Couldn’t turn it off'), 'quiet danger');
-    status.textContent = 'Works until ' + new Date(details.at + INVITE_MS).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + '.';
+    }, 'Couldn’t turn it off'), hint).className = 'quiet danger';
   }
 
   /* ---- Opening someone's invite link ----
