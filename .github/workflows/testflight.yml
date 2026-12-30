@@ -43,5 +43,22 @@ jobs:
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
             DEVELOPMENT_TEAM=5J6D9KXM34 CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO -quiet archive
+          # The archive isn't signed, so say here which permissions the app needs. Signing
+          # it for the App Store, below, keeps them. Without this, notifications don't work.
+          app="$RUNNER_TEMP/Quill.xcarchive/Products/Applications/App.app"
+          for part in "$app"/Frameworks/*; do
+            if [ -e "$part" ]; then codesign --force --sign - "$part"; fi
+          done
+          codesign --force --sign - --entitlements ios/App/App/App.entitlements "$app"
+          # Sign a copy first and check that Apple's signing kept them.
+          cp ExportOptions.plist "$RUNNER_TEMP/check.plist"
+          plutil -replace destination -string export "$RUNNER_TEMP/check.plist"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/check.plist" -exportPath "$RUNNER_TEMP/check" "${auth[@]}"
+          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
+          codesign -d --entitlements - --xml "$RUNNER_TEMP/check/Payload/App.app" > "$RUNNER_TEMP/signed.plist"
+          if [ "$(plutil -extract aps-environment raw "$RUNNER_TEMP/signed.plist")" != production ]; then
+            echo "::error::The signed app can't receive notifications"; exit 1
+          fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
             -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${auth[@]}"

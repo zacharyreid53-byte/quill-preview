@@ -851,6 +851,10 @@
 
   ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
 
+  .push-offer { display: flex; align-items: center; gap: var(--s2); }
+  .push-offer[hidden] { display: none; }
+  .push-offer p { flex: 1; margin: 0; font-size: var(--type-body); line-height: var(--line-body); }
+
   ul.collections .col-badge {
     font-size: var(--type-caption); line-height: var(--line-caption);
     text-transform: uppercase;
@@ -2530,6 +2534,12 @@
 
   <p class="form-hint page-status" id="friends-status" role="status"></p>
 
+  <!-- iPhone app only, until they've answered -->
+  <section class="panel push-offer" id="push-offer" hidden>
+    <p>Get a notification when someone sends you a friend request.</p>
+    <button type="button" id="push-on">Turn on</button>
+  </section>
+
   <section id="requests-section" hidden>
     <h2>Friend requests</h2>
     <ul class="friends" id="requests-list"></ul>
@@ -2738,7 +2748,7 @@
       </details>
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.</p>
+        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.<span id="help-push" hidden> To hear about requests sent to you, turn on notifications at the top of the Friends tab.</span></p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2939,7 +2949,8 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get, runTransaction
+    getDatabase, ref, push, set, update, remove, onValue, get, runTransaction,
+    query, orderByChild, equalTo, serverTimestamp
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
   const $ = (id) => document.getElementById(id);
@@ -4527,6 +4538,50 @@
     });
   }
 
+  /* ---- Friend request notifications (iPhone app) ----
+     The phone's address goes under pushTokens, held by one account at a time.
+     Reading "native.push" first keeps older app versions working. */
+  let myPhone = '';
+  async function startPush() {
+    if (!native || !native.push || !me) return;
+    const uid = me.uid;
+    const state = await native.push.state();
+    if (!me || me.uid !== uid) return;
+    $('push-offer').hidden = state !== 'prompt';
+    if (state !== 'granted') return;
+    await native.push.start((phone) => {
+      if (!me) return;
+      myPhone = phone;
+      set(ref(db, 'pushTokens/' + phone), { uid: me.uid, at: serverTimestamp() })
+        .catch(() => {}); /* denied until the new database rules are published */
+    });
+  }
+  /* While still signed in, because the rules only let the account itself do it.
+     Not waited on for long: offline, a write never finishes. */
+  async function stopPush() {
+    if (!native || !native.push) return;
+    native.push.stop();
+    const phone = myPhone;
+    myPhone = '';
+    if (!phone) return;
+    await Promise.race([
+      remove(ref(db, 'pushTokens/' + phone)).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, 1500))
+    ]);
+  }
+  $('push-on').addEventListener('click', async () => {
+    $('push-on').disabled = true;
+    try {
+      const answer = await native.push.ask();
+      await startPush();
+      flashStatus('friends-status', answer === 'granted' ? 'Notifications are on.' : 'Notifications are off. You can turn them on in the iPhone’s Settings, under Quill.', 6000);
+    } catch (e) {
+      flashStatus('friends-status', 'Couldn’t turn on notifications. Try again.', 6000);
+    } finally {
+      $('push-on').disabled = false;
+    }
+  });
+
   function daysText(ms, round) {
     const days = round(ms / DAY_MS);
     return days + (days === 1 ? ' day' : ' days');
@@ -4832,6 +4887,8 @@
     });
     checkLocalImport();
     watchSafety();
+    startPush().catch(() => {});
+    if (native && native.push) native.push.onOpen((page) => { if (page === 'friends' && me) location.hash = '#/friends'; });
     renderAccount();
 
     setQuotes(cachedQuotes(me.uid), false);
@@ -5208,7 +5265,7 @@
   });
   $('menu-signout').addEventListener('click', () => {
     closeAccountMenu();
-    signOut(auth);
+    stopPush().finally(() => signOut(auth));
   });
   $('menu-account').addEventListener('click', () => {
     closeAccountMenu();
@@ -7779,6 +7836,7 @@
     $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
     $('help-reminder').hidden = !native;
+    $('help-push').hidden = !(native && native.push);
     ['rec-status', 'bg-status', 'contact-status', 'delete-error', 'reminder-status'].forEach((id) => { $(id).textContent = ''; });
     $('contact-form').reset();
     $('delete-form').reset();
@@ -8007,6 +8065,13 @@
     }
     await remove(ref(db, 'users/' + uid + '/shares'));
     await gone('users/' + uid + '/blocks');
+    if (native && native.push) native.push.stop();
+    myPhone = '';
+    try {
+      const phones = (await get(query(ref(db, 'pushTokens'), orderByChild('uid'), equalTo(uid)))).val() || {};
+      for (const phone of Object.keys(phones)) await gone('pushTokens/' + phone);
+    } catch (e) { if (!isDenied(e)) throw e; }
+    await gone('pushSent/' + uid);
     await gone('usernames/' + usernameKey(myUsername()));
     await remove(ref(db, 'directory/' + uid));
   }

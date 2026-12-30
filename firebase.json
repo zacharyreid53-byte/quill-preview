@@ -1,4 +1,5 @@
 {
+  "functions": { "source": "functions", "ignore": ["node_modules", "*.local", ".git"] },
   "hosting": {
     "public": ".",
     "ignore": [
@@ -7,6 +8,7 @@
       "README.md",
       "archive/**",
       "ios-app/**",
+      "functions/**",
       "**/.*",
       "**/.*/**",
       "**/*.log",
