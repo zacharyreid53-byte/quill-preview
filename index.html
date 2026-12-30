@@ -13,7 +13,18 @@
     try { offlineQuotes = !!(localStorage.getItem('quill.quotes.v1') || localStorage.getItem('quill.profiles.v1')); } catch (e) { /* private browsing */ }
     if (!offlineQuotes) location.replace('https://quill-230f3.web.app/' + location.search + location.hash);
   }
+  /* An invite link: /join#code. The code is kept until it's used, in case the
+     page is reloaded while signing up. */
+  if (location.pathname === '/join') {
+    window.quillInvite = location.hash.slice(1);
+    try { sessionStorage.setItem('quill.invite', window.quillInvite); } catch (e) { /* private browsing */ }
+    history.replaceState(null, '', '/');
+  }
 </script>
+<meta name="description" content="A book for the funny things your friends and family say.">
+<meta property="og:title" content="Quill">
+<meta property="og:description" content="A book for the funny things your friends and family say.">
+<meta property="og:image" content="https://quill-230f3.web.app/icon-512.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjgwIDE4IDc1IDE0OCI+PHBhdGggZmlsbD0iIzI2MjIxQyIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMTM1IDIxIFExMzUgMjEgMTM2LjAgMjIuNSBRMTM3IDI0IDEzNy41IDI1LjUgUTEzOCAyNyAxMzguNSAyOC41IFExMzkgMzAgMTM5LjUgMzEuNSBRMTQwIDMzIDE0MC4wIDM0LjUgUTE0MCAzNiAxMzkuNSAzNy41IFExMzkgMzkgMTQxLjAgNDAuNSBRMTQzIDQyIDE0My4wIDQzLjUgUTE0MyA0NSAxNDMuMCA0Ni41IFExNDMgNDggMTQzLjAgNDkuNSBRMTQzIDUxIDE0My4wIDUyLjUgUTE0MyA1NCAxNDMuMCA1NS41IFExNDMgNTcgMTQyLjUgNTguNSBRMTQyIDYwIDE0MS41IDYxLjUgUTE0MSA2MyAxNDAuNSA2NC41IFExNDAgNjYgMTM5LjAgNjcuNSBRMTM4IDY5IDEzOS41IDcwLjUgUTE0MSA3MiAxNDAuNSA3My41IFExNDAgNzUgMTM5LjUgNzYuNSBRMTM5IDc4IDEzOC41IDc5LjUgUTEzOCA4MSAxMzcuNSA4Mi41IFExMzcgODQgMTM2LjUgODUuNSBRMTM2IDg3IDEzNC41IDg4LjUgUTEzMyA5MCAxMzEuMCA5MS41IFExMjkgOTMgMTMwLjAgOTQuNSBRMTMxIDk2IDEzMC41IDk3LjUgUTEzMCA5OSAxMjkuMCAxMDAuNSBRMTI4IDEwMiAxMjcuNSAxMDMuNSBRMTI3IDEwNSAxMjUuNSAxMDYuNSBRMTI0IDEwOCAxMjIuNSAxMDkuNSBRMTIxIDExMSAxMTkuMCAxMTIuNSBRMTE3IDExNCAxMTguMCAxMTUuNSBRMTE5IDExNyAxMTcuNSAxMTguNSBRMTE2IDEyMCAxMTUuMCAxMjEuNSBRMTE0IDEyMyAxMTIuNSAxMjQuNSBRMTExIDEyNiAxMDkuNSAxMjcuNSBRMTA4IDEyOSAxMDYuMCAxMzAuNSBRMTA0IDEzMiAxMDAuMCAxMzMuNSBROTYgMTM1IDk2LjUgMTM2LjUgUTk3IDEzOCA5Mi4wIDEzOS41IFE4NyAxNDEgODcuMCAxNDIuNSBRODcgMTQ0IDg2LjUgMTQ1LjUgUTg2IDE0NyA4Ni4wIDE0OC41IFE4NiAxNTAgODYuMCAxNTEuNSBRODYgMTUzIDg2LjAgMTU0LjUgUTg2IDE1NiA4Ni4wIDE1Ny41IFE4NiAxNTkgODYuMCAxNjAuNSBMODYgMTYyIEw4NiAxNjIgUTg2IDE2MiA4Ni4wIDE2MC41IFE4NiAxNTkgODUuNSAxNTcuNSBRODUgMTU2IDg1LjAgMTU0LjUgUTg1IDE1MyA4NS4wIDE1MS41IFE4NSAxNTAgODUuMCAxNDguNSBRODUgMTQ3IDg1LjAgMTQ1LjUgUTg1IDE0NCA4NS4wIDE0Mi41IFE4NSAxNDEgODUuMCAxMzkuNSBRODUgMTM4IDg0LjUgMTM2LjUgUTg0IDEzNSA4NC4wIDEzMy41IFE4NCAxMzIgODMuNSAxMzAuNSBRODMgMTI5IDg0LjAgMTI3LjUgUTg1IDEyNiA4NC41IDEyNC41IFE4NCAxMjMgODQuMCAxMjEuNSBRODQgMTIwIDg0LjAgMTE4LjUgUTg0IDExNyA4NC41IDExNS41IFE4NSAxMTQgODUuNSAxMTIuNSBRODYgMTExIDg2LjUgMTA5LjUgUTg3IDEwOCA4OC4wIDEwNi41IFE4OSAxMDUgODkuNSAxMDMuNSBROTAgMTAyIDkxLjAgMTAwLjUgUTkyIDk5IDkzLjAgOTcuNSBROTQgOTYgOTUuMCA5NC41IFE5NiA5MyA5Ny4wIDkxLjUgUTk4IDkwIDk5LjAgODguNSBRMTAwIDg3IDEwMS4wIDg1LjUgUTEwMiA4NCAxMDQuMCA4Mi41IFExMDYgODEgMTA3LjAgNzkuNSBRMTA4IDc4IDEwOC41IDc2LjUgUTEwOSA3NSAxMTAuMCA3My41IFExMTEgNzIgMTExLjUgNzAuNSBRMTEyIDY5IDExMi41IDY3LjUgUTExMyA2NiAxMTQuMCA2NC41IFExMTUgNjMgMTE1LjUgNjEuNSBRMTE2IDYwIDExNi41IDU4LjUgUTExNyA1NyAxMTkuMCA1NS41IFExMjEgNTQgMTIxLjUgNTIuNSBRMTIyIDUxIDEyMi41IDQ5LjUgUTEyMyA0OCAxMjQuNSA0Ni41IFExMjYgNDUgMTI2LjUgNDMuNSBRMTI3IDQyIDEyNy4wIDQwLjUgUTEyNyAzOSAxMjcuNSAzNy41IFExMjggMzYgMTI5LjAgMzQuNSBRMTMwIDMzIDEzMC4wIDMxLjUgUTEzMCAzMCAxMzAuNSAyOC41IFExMzEgMjcgMTMyLjAgMjUuNSBRMTMzIDI0IDEzNC4wIDIyLjUgWiBNMTIwIDc2IFExMjAgNzYgMTE5LjAgNzguMCBRMTE4IDgwIDExNy41IDgxLjUgUTExNyA4MyAxMTYuMCA4NC41IFExMTUgODYgMTE0LjAgODcuNSBRMTEzIDg5IDExMi4wIDkwLjUgUTExMSA5MiAxMTAuMCA5My41IFExMDkgOTUgMTA4LjAgOTYuNSBRMTA3IDk4IDEwNi4wIDk5LjUgUTEwNSAxMDEgMTA0LjAgMTAyLjUgUTEwMyAxMDQgMTAyLjAgMTA1LjUgUTEwMSAxMDcgMTAwLjAgMTA4LjUgUTk5IDExMCA5OC4wIDExMS41IFE5NyAxMTMgOTYuMCAxMTQuNSBROTUgMTE2IDk0LjAgMTE3LjUgUTkzIDExOSA5Mi41IDEyMC41IFE5MiAxMjIgOTEuNSAxMjMuNSBROTEgMTI1IDkwLjUgMTI2LjUgUTkwIDEyOCA4OS41IDEyOS41IFE4OSAxMzEgODguNSAxMzIuNSBRODggMTM0IDg4LjAgMTM1LjUgUTg4IDEzNyA4OC4wIDEzOC4wIEw5MiAxMzkgTDkyIDEzOSBROTIgMTM5IDkyLjAgMTM4LjAgUTkyIDEzNyA5Mi41IDEzNS41IFE5MyAxMzQgOTMuMCAxMzIuNSBROTMgMTMxIDkzLjUgMTI5LjUgUTk0IDEyOCA5NC41IDEyNi41IFE5NSAxMjUgOTUuNSAxMjMuNSBROTYgMTIyIDk3LjAgMTIwLjUgUTk4IDExOSA5OC41IDExNy41IFE5OSAxMTYgMTAwLjAgMTE0LjUgUTEwMSAxMTMgMTAyLjAgMTExLjUgUTEwMyAxMTAgMTA0LjAgMTA4LjUgUTEwNSAxMDcgMTA2LjAgMTA1LjUgUTEwNyAxMDQgMTA4LjUgMTAyLjUgUTExMCAxMDEgMTExLjAgOTkuNSBRMTEyIDk4IDExMy4wIDk2LjUgUTExNCA5NSAxMTUuMCA5My41IFExMTYgOTIgMTE3LjAgOTAuNSBRMTE4IDg5IDExOC41IDg3LjUgUTExOSA4NiAxMjAuMCA4NC41IFExMjEgODMgMTIxLjUgODEuNSBRMTIyIDgwIDEyMy4wIDc4LjAgWiIvPjxwYXRoIGQ9Ik05MyAxNjMgQzk5IDE1NiAxMDUgMTYyIDExMSAxNTYgQzExOCAxNDkgMTI1IDE1NiAxMzIgMTUyIEMxMzkgMTQ4IDE0NSAxNTMgMTUyIDE0OSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMjYyMjFDIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -875,6 +886,11 @@
 
   ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
 
+  .invite-note p { margin: 0; font-size: var(--type-body); line-height: var(--line-body); overflow-wrap: anywhere; }
+  #login-view .invite-note { margin-bottom: var(--s2); }
+  #join-text { margin: 0 0 var(--s2); overflow-wrap: anywhere; }
+  .link-box .status:empty { display: none; }
+  .link-box .status { margin: 0; overflow-wrap: anywhere; }
   .push-offer { display: flex; align-items: center; gap: var(--s2); }
   .push-offer[hidden] { display: none; }
   #collections-view .push-offer { margin-bottom: var(--s2); }
@@ -2062,6 +2078,7 @@
 
   <section>
     <button type="button" class="back-btn" id="reset-back" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
+    <div class="panel invite-note" id="login-invite" role="status" hidden><p id="login-invite-text"></p></div>
     <h2 id="auth-heading">Sign in</h2>
     <div class="auth-switch" id="auth-switch" role="group" aria-label="Sign in or create an account">
       <button type="button" id="auth-signin" aria-pressed="true">Sign in</button>
@@ -2567,6 +2584,12 @@
           <input id="cd-invite-username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="their username">
         </label>
       </div>
+      <div class="glass-pane link-box" id="cd-link">
+        <p class="share-title">Or send a link</p>
+        <p class="form-hint">Anyone who opens the link can join as a member, even if they’re new to Quill.</p>
+        <div class="share-row"></div>
+        <p class="status" role="status"></p>
+      </div>
       <div class="form-actions">
         <button class="primary" type="submit" id="cd-invite-username-submit">Invite</button>
         <button type="button" id="invite-done">Done</button>
@@ -2624,6 +2647,12 @@
         </label>
       </div>
       <p class="form-hint">They’ll get a request to accept.</p>
+      <div class="glass-pane link-box" id="friend-link">
+        <p class="share-title">Or send a link</p>
+        <p class="form-hint">Anyone who opens the link can become your friend, even if they’re new to Quill.</p>
+        <div class="share-row"></div>
+        <p class="status" role="status"></p>
+      </div>
       <div class="form-actions">
         <button class="primary" type="submit" id="friend-submit">Send request</button>
         <button type="button" id="friend-cancel">Cancel</button>
@@ -2821,7 +2850,7 @@
       </details>
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.<span id="help-push" hidden> To hear about requests sent to you, turn on notifications at the top of the Friends tab.</span></p>
+        <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. Or create a link there and text it to them. It works for people who aren’t on Quill yet. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.<span id="help-push" hidden> To hear about requests sent to you, turn on notifications at the top of the Friends tab.</span></p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2833,7 +2862,7 @@
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept.</p>
+        <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
       <details id="help-notify" hidden>
         <summary>How do I mute new quote notifications?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2980,6 +3009,16 @@
     <p class="status" id="collect-status" role="status"></p>
     <div class="form-actions"><button type="submit" id="collect-done">Done</button></div>
   </form>
+</dialog>
+
+<!-- ============ Opened from an invite link while signed in ============ -->
+<dialog class="add-dialog glass" id="join-dialog" aria-labelledby="join-title">
+  <h2 id="join-title"></h2>
+  <p id="join-text"></p>
+  <div class="form-actions">
+    <button type="button" class="primary" id="join-yes"></button>
+    <button type="button" id="join-no">Not now</button>
+  </div>
 </dialog>
 
 <!-- ============ Report or block ============ -->
@@ -3379,6 +3418,7 @@
     if ('members' in patch) c.members = patch.members || {};
     if ('joinRequests' in patch) c.joinRequests = patch.joinRequests || {};
     if ('invites' in patch) c.invites = patch.invites || {};
+    if ('inviteLink' in patch) c.inviteLink = patch.inviteLink;
     if ('quotes' in patch) c.quotes = patch.quotes || {};
     c.memberCount = Object.keys(c.members || {}).length;
     if ('meta' in patch || 'members' in patch) watchInvites(c);
@@ -3400,11 +3440,18 @@
     if (!canManage(c)) {
       stopWatchingInvites(c.id);
       c.invites = {};
+      c.inviteLink = '';
     } else if (!inviteWatchers.has(c.id)) {
       inviteWatchers.set(c.id, () => {}); /* the first answer can come at once */
-      inviteWatchers.set(c.id, onValue(ref(db, 'collections/' + c.id + '/invites'), (s) => {
-        upsertCollection(c.id, { invites: s.val() || {} });
-      }, () => {}));
+      const stops = [
+        onValue(ref(db, 'collections/' + c.id + '/invites'), (s) => {
+          upsertCollection(c.id, { invites: s.val() || {} });
+        }, () => {}),
+        onValue(ref(db, 'collections/' + c.id + '/inviteLink'), (s) => {
+          upsertCollection(c.id, { inviteLink: s.val() || '' });
+        }, () => {})
+      ];
+      inviteWatchers.set(c.id, () => stops.forEach((stop) => stop()));
     }
   }
 
@@ -3834,6 +3881,7 @@
   $('mg-invite').addEventListener('click', () => {
     $('cd-invite-username-form').reset(); /* back to inviting members */
     ['cd-invite-username-error', 'cd-invite-status'].forEach((id) => { $(id).textContent = ''; });
+    openLinkBox('cd-link', collections.find((c) => c.id === activeCollectionId));
     $('invite-dialog').showModal();
   });
   $('invite-done').addEventListener('click', () => $('invite-dialog').close());
@@ -4085,7 +4133,9 @@
       await update(ref(db), {
         ['users/' + uid + '/collections/' + c.id]: null,
         ['collections/' + c.id + '/members/' + uid]: null,
-        ...clearInvite(c, uid)
+        ...clearInvite(c, uid),
+        /* Or they could use it to come straight back. */
+        ...(c.inviteLink ? clearLink(linkPath(c), c.inviteLink) : {})
       });
       flashStatus('mg-members-status', 'Removed ' + name + '.', 6000);
     } catch (e) {
@@ -4166,7 +4216,7 @@
     $('mg-notify-section').hidden = !(native && native.push);
     renderNotify();
     $('mg-invite').hidden = !manage;
-    if (manage) renderFriendPicker(c);
+    if (manage) { renderFriendPicker(c); renderLinkBox('cd-link', c); }
     else $('invite-dialog').close();
     renderJoinRequests(c);
     $('cd-delete').hidden = !owner;
@@ -4486,6 +4536,7 @@
     const members = Object.keys(c.members || {}).filter((uid) => uid !== me.uid).concat(me.uid);
     const pendingRequesters = Object.keys(c.joinRequests || {});
     const pendingInvitees = Object.keys(c.invites || {});
+    await dropCollectionLink(c.id);
     await remove(ref(db, 'collections/' + c.id + '/quotes'));
     for (const uid of members) {
       await remove(ref(db, 'users/' + uid + '/collections/' + c.id));
@@ -4503,6 +4554,275 @@
     const oldCode = c.meta && c.meta.code;
     if (oldCode) await remove(ref(db, 'collectionCodes/' + oldCode));
     await remove(ref(db, 'collections/' + c.id + '/meta'));
+  }
+
+  /* ---- Invite links ----
+     A link to become my friend (saved under users/$me/inviteLink) or to join a
+     collection (collections/$cid/inviteLink), one of each at a time. What it's
+     for is in inviteLinks under its code, which anyone who has the code can
+     read, even signed out. It stops working after a week, when it's turned off,
+     or when whoever made it can no longer invite people. The database rules
+     check all of that when someone uses it. */
+  const INVITE_SITE = 'https://quill-230f3.web.app/join#';
+  const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
+  let myInviteLink = '';
+  const linkDetails = new Map(); /* code -> what it's for, or null if it's dead */
+
+  /* c is the collection, or null for my friend link. */
+  function linkPath(c) { return c ? 'collections/' + c.id + '/inviteLink' : 'users/' + me.uid + '/inviteLink'; }
+  function clearLink(path, code) { return { [path]: null, ['inviteLinks/' + code]: null }; }
+
+  function watchMyInviteLink() {
+    userUnsubs.push(onValue(ref(db, linkPath(null)), (s) => {
+      myInviteLink = s.val() || '';
+      if ($('friend-dialog').open) renderLinkBox('friend-link', null);
+    }, () => {}));
+  }
+
+  /* null when it has expired or been turned off. */
+  async function readLink(code) {
+    if (!/^[A-Za-z0-9_-]{20,40}$/.test(code)) return null;
+    try { return (await get(ref(db, 'inviteLinks/' + code))).val(); }
+    catch (e) { if (isDenied(e)) return null; throw e; }
+  }
+
+  async function createLink(c, oldCode) {
+    const bytes = crypto.getRandomValues(new Uint8Array(18));
+    const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+    await update(ref(db), {
+      ...(oldCode ? { ['inviteLinks/' + oldCode]: null } : {}),
+      ['inviteLinks/' + code]: {
+        fromUid: me.uid, fromName: me.name, at: serverTimestamp(),
+        ...(c ? { cid: c.id, cname: c.name } : {})
+      },
+      [linkPath(c)]: code
+    });
+  }
+
+  /* When a collection goes, or its link was made by someone deleting their
+     account. */
+  async function dropCollectionLink(cid, onlyFrom) {
+    let code;
+    try { code = (await get(ref(db, 'collections/' + cid + '/inviteLink'))).val(); }
+    catch (e) { if (isDenied(e)) return; throw e; }
+    if (!code) return;
+    if (onlyFrom && ((await readLink(code)) || {}).fromUid !== onlyFrom) return;
+    await update(ref(db), clearLink('collections/' + cid + '/inviteLink', code));
+  }
+
+  function openLinkBox(id, c) {
+    linkDetails.clear();
+    $(id).querySelector('.status').textContent = '';
+    $(id).dataset.showing = '';
+    renderLinkBox(id, c);
+  }
+
+  function renderLinkBox(id, c) {
+    if (id === 'cd-link' && !c) return;
+    const row = $(id).querySelector('.share-row');
+    const status = $(id).querySelector('.status');
+    const code = (c ? c.inviteLink : myInviteLink) || '';
+    if (code && !linkDetails.has(code)) {
+      row.textContent = '';
+      $(id).dataset.showing = '';
+      linkDetails.set(code, 'loading');
+      readLink(code).then((details) => {
+        linkDetails.set(code, details);
+        renderLinkBox(id, c && collections.find((x) => x.id === activeCollectionId));
+      }).catch(() => {
+        linkDetails.delete(code);
+        status.textContent = 'Couldn’t load your link. Check your internet connection.';
+      });
+      return;
+    }
+    const details = linkDetails.get(code);
+    if (details === 'loading') return;
+    const live = !!details && !(c && roleOf(c, details.fromUid) === 'member');
+
+    /* Drawn again whenever the collection changes, so leave the buttons alone
+       when they're already right. */
+    const showing = (c ? c.id : 'me') + (live ? code : ' none');
+    if ($(id).dataset.showing === showing) return;
+    $(id).dataset.showing = showing;
+    row.textContent = '';
+    const button = (label, run, className) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      if (className) b.className = className;
+      b.addEventListener('click', () => run(b));
+      row.appendChild(b);
+    };
+    const saving = async (b, job, problem) => {
+      if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+      b.disabled = true;
+      status.textContent = '';
+      try { await job(); }
+      catch (e) { status.textContent = problem + ' (' + (e.code || e.message || 'error') + ').'; }
+      b.disabled = false;
+    };
+
+    if (!live) {
+      button('Create a link', (b) => saving(b, () => createLink(c, code), 'Couldn’t create a link'));
+      return;
+    }
+    const url = INVITE_SITE + code;
+    const text = (c ? 'Join “' + c.name + '” on Quill' : 'Be my friend on Quill') + ', a book for the funny things people say: ' + url;
+    if (canShareText()) {
+      button('Send link…', () => {
+        /* Closing the share menu without choosing also lands in catch. */
+        (native ? native.shareText(text) : navigator.share({ text })).catch(() => {});
+      });
+    }
+    button('Copy link', () => copyToClipboard(url, () => { status.textContent = 'Copied. Paste it in a message.'; }, () => { status.textContent = url; }));
+    button('Turn off', (b) => saving(b, async () => {
+      await update(ref(db), clearLink(linkPath(c), code));
+      status.textContent = 'That link no longer works.';
+    }, 'Couldn’t turn it off'), 'quiet danger');
+    status.textContent = 'Works until ' + new Date(details.at + INVITE_MS).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) + '.';
+  }
+
+  /* ---- Opening someone's invite link ----
+     invite is the link that opened Quill, until it's been dealt with. Someone
+     signed out sees who it's from above the sign-up form, and signing up or in
+     from there accepts it. Someone already signed in is asked first. */
+  let invite = null;
+  let signingUp = false; /* the account may still be undone if the username is taken */
+  (() => {
+    let code = window.quillInvite || '';
+    try { code = code || sessionStorage.getItem('quill.invite') || ''; } catch (e) { /* private browsing */ }
+    if (!code) return;
+    invite = { code, state: 'loading' };
+    readLink(code).then((details) => {
+      invite.details = details;
+      invite.state = details ? 'ready' : 'dead';
+    }).catch(() => { invite.state = 'unreachable'; }).then(showInvite);
+  })();
+
+  function finishInvite() {
+    invite = null;
+    try { sessionStorage.removeItem('quill.invite'); } catch (e) { /* wasn't saved */ }
+    $('login-invite').hidden = true;
+  }
+
+  const DEAD_LINK = 'This invite link has expired or was turned off. Ask for a new one.';
+
+  function showInvite() {
+    if (!invite || !authReady || signingUp || invite.state === 'loading') return;
+    const { state, details } = invite;
+    if (!me) {
+      $('login-invite').hidden = false;
+      $('login-invite-text').textContent = state === 'dead' ? DEAD_LINK
+        : state === 'unreachable' ? 'Couldn’t load your invite. Check your internet connection and reload the page.'
+        : details.cid ? details.fromName + ' invited you to “' + details.cname + '” on Quill, a book for the funny things people say. Create an account or sign in to join.'
+        : details.fromName + ' wants to be your friend on Quill, a book for the funny things people say. Create an account or sign in to connect.';
+      if (state === 'ready') {
+        invite.accepted = true;
+        if (!lastUsername() && authMode === 'signin' && !$('si-username').value) setAuthMode('signup');
+      }
+      return;
+    }
+    if (state !== 'ready') {
+      tellAboutInvite('Invite link', state === 'dead' ? DEAD_LINK : 'Couldn’t load your invite. Check your internet connection and open the link again.');
+    } else if (details.fromUid === me.uid) {
+      tellAboutInvite('Your invite link', 'This is your own link. Send it to someone else.');
+    } else if (invite.accepted) {
+      acceptInvite();
+    } else {
+      askAboutInvite().catch(() => tellAboutInvite('Invite link', 'Couldn’t load your invite. Check your internet connection and open the link again.'));
+    }
+  }
+
+  function openJoinDialog(title, text, yes) {
+    $('join-title').textContent = title;
+    $('join-text').textContent = text;
+    $('join-yes').hidden = !yes;
+    $('join-yes').textContent = yes || '';
+    $('join-no').textContent = yes ? 'Not now' : 'OK';
+    if (!$('join-dialog').open) $('join-dialog').showModal();
+  }
+  function tellAboutInvite(title, text) {
+    finishInvite();
+    openJoinDialog(title, text, '');
+  }
+
+  async function askAboutInvite() {
+    const { details } = invite;
+    const uid = me.uid;
+    const has = async (path) => (await get(ref(db, 'users/' + uid + '/' + path))).exists();
+    if (await has('blocks/' + details.fromUid)) {
+      tellAboutInvite('Invite link', 'You’ve blocked ' + details.fromName + '. To use their link, unblock them in Account & settings first.');
+    } else if (details.cid && await has('collections/' + details.cid)) {
+      finishInvite();
+      openCollection(details.cid);
+    } else if (!details.cid && await has('friends/' + details.fromUid)) {
+      tellAboutInvite('Invite link', 'You and ' + details.fromName + ' are already friends.');
+    } else if (!me || me.uid !== uid || !invite) {
+      return;
+    } else if (details.cid) {
+      openJoinDialog('Join “' + details.cname + '”?', details.fromName + ' invited you to this collection. Everyone in it can see the quotes you add to it.', 'Join');
+    } else {
+      openJoinDialog('Be friends with ' + details.fromName + '?', 'Friends can send each other quotes and add each other to collections.', 'Accept');
+    }
+  }
+  $('join-yes').addEventListener('click', () => {
+    if (!invite) return;
+    invite.accepted = true;
+    $('join-dialog').close();
+    acceptInvite();
+  });
+  $('join-no').addEventListener('click', () => $('join-dialog').close());
+  $('join-dialog').addEventListener('close', () => {
+    if (invite && !invite.accepted) finishInvite();
+    if (!invite && currentPage === 'app' && me) offerSwipeLesson();
+  });
+
+  async function acceptInvite() {
+    const { code, details } = invite;
+    const { fromUid, fromName, cid } = details;
+    const mine = 'users/' + me.uid + '/';
+    const theirs = 'users/' + fromUid + '/';
+    const claim = ref(db, 'inviteUses/' + me.uid);
+    if (invite.busy) return;
+    invite.busy = true;
+    try {
+      /* The rules look here for which link is being used. */
+      await set(claim, code);
+      const now = new Date().toISOString();
+      if (!cid) {
+        await update(ref(db), {
+          [mine + 'friends/' + fromUid]: { name: fromName, added: now },
+          [theirs + 'friends/' + me.uid]: { name: me.name, added: now },
+          [mine + 'friendRequests/' + fromUid]: null,
+          [theirs + 'sentRequests/' + me.uid]: null,
+          [mine + 'sentRequests/' + fromUid]: null,
+          [theirs + 'friendRequests/' + me.uid]: null
+        });
+      } else if (!(await get(ref(db, mine + 'collections/' + cid))).exists()) {
+        /* An invite that's already waiting may be to be an admin. */
+        const waiting = (await get(ref(db, mine + 'collectionInvites/' + cid))).val();
+        if (waiting) {
+          await respondToCollectionInvite({ cid, role: waiting.role }, true);
+        } else {
+          await update(ref(db), {
+            ['collections/' + cid + '/members/' + me.uid]: { name: me.name, joined: now },
+            [mine + 'collections/' + cid]: true
+          });
+        }
+      }
+      finishInvite();
+      if (cid) {
+        openCollection(cid);
+        flashStatus('cd-add-status', 'You’ve joined “' + details.cname + '”.', 8000);
+      } else {
+        location.hash = '#/friends';
+        flashStatus('friends-status', 'You and ' + fromName + ' are now friends.', 8000);
+      }
+    } catch (e) {
+      tellAboutInvite('Invite link', isDenied(e) ? DEAD_LINK : 'Couldn’t use the invite (' + (e.code || e.message || 'error') + '). Open the link again.');
+    } finally {
+      remove(claim).catch(() => {});
+    }
   }
 
   /* ---- Friend requests ----
@@ -4836,6 +5156,8 @@
       delBtn.addEventListener('click', async () => {
         if (!confirm('Remove ' + f.name + ' from your friends?')) return;
         try {
+          /* Or they could use it to become friends again. */
+          if (myInviteLink) await update(ref(db), clearLink(linkPath(null), myInviteLink));
           await remove(ref(db, 'users/' + me.uid + '/friends/' + f.uid));
           await remove(ref(db, 'users/' + f.uid + '/friends/' + me.uid));
         } catch (e) {
@@ -4856,6 +5178,7 @@
     $('friend-form').reset();
     $('friend-error').textContent = '';
     if (!$('friend-submit').disabled) $('friend-status').textContent = '';
+    openLinkBox('friend-link', null);
     $('friend-dialog').showModal();
   });
   $('friend-cancel').addEventListener('click', () => $('friend-dialog').close());
@@ -5009,6 +5332,7 @@
     banned = {};
     knownNames.clear();
     $('menu-reports').hidden = true;
+    myInviteLink = '';
 
     if (!user) {
       if (me) forgetCachedQuotes(me.uid);
@@ -5042,6 +5366,7 @@
       $('su-error').textContent = signupError;
       signupError = '';
       $('si-username').value = lastUsername();
+      showInvite();
       route();
       return;
     }
@@ -5060,6 +5385,7 @@
     });
     checkLocalImport();
     watchSafety();
+    watchMyInviteLink();
     watchDeleted();
     startPush().catch(() => {});
     renderAccount();
@@ -5155,6 +5481,7 @@
     $('backup-status').textContent = '';
 
     if (location.hash === '#/app') { showPage('app'); } else { location.hash = '#/app'; route(); }
+    showInvite();
     /* Last, or the line above would leave the page it opens. */
     if (native && native.push) native.push.onOpen(openFromPush);
   });
@@ -5342,6 +5669,7 @@
     if (!username) { $('su-error').textContent = 'Usernames can only use letters, numbers, dots, underscores, and hyphens.'; return; }
     if (notAllowed(rawUsername, username)) { $('su-error').textContent = 'That username isn’t allowed — try another.'; return; }
     $('su-submit').disabled = true;
+    signingUp = true;
     try {
       const cred = await createUserWithEmailAndPassword(auth, usernameToEmail(username), $('su-pass').value);
       await updateProfile(cred.user, { displayName: rawUsername });
@@ -5357,6 +5685,8 @@
       setAccountName(rawUsername);
       renderAccount();
       publishName(rawUsername).catch(() => {}); /* tried again at every sign-in */
+      signingUp = false;
+      showInvite();
       const email = $('su-email').value.trim();
       if (email) {
         startRecovery(cred.user, email).then(() => {
@@ -5369,6 +5699,7 @@
     } catch (err) {
       $('su-error').textContent = friendlyAuthError(err);
     } finally {
+      signingUp = false;
       $('su-submit').disabled = false;
     }
   });
@@ -6370,7 +6701,7 @@
     try { if (localStorage.getItem(SWIPE_LESSON_KEY + me.uid)) return; } catch (e) { /* private browsing */ }
     /* Let the opening finish and the page settle first. */
     window.quillOpening.done.then(() => setTimeout(() => {
-      if (me && lessonSeenBy !== me.uid && currentPage === 'app' && !document.querySelector('dialog[open]')) openSwipeLesson();
+      if (me && lessonSeenBy !== me.uid && currentPage === 'app' && !invite && !document.querySelector('dialog[open]')) openSwipeLesson();
     }, 700));
   }
 
@@ -8645,6 +8976,7 @@
         });
         continue;
       }
+      await dropCollectionLink(cid, uid);
       const cq = await read('quotes');
       for (const qid of Object.keys(cq)) {
         if ((cq[qid] || {}).addedByUid === uid) await gone('collections/' + cid + '/quotes/' + qid);
@@ -8684,6 +9016,8 @@
       for (const phone of Object.keys(phones)) await gone('pushTokens/' + phone);
     } catch (e) { if (!isDenied(e)) throw e; }
     await gone('pushSent/' + uid);
+    if (myInviteLink) await update(ref(db), clearLink(linkPath(null), myInviteLink));
+    await gone('inviteUses/' + uid);
     await gone('usernames/' + usernameKey(myUsername()));
     await remove(ref(db, 'directory/' + uid));
   }
