@@ -1046,6 +1046,14 @@
   .panel > .form-error:empty, .panel > .form-hint:empty, .panel > .status:empty, form.add > .status:empty { min-height: 0; margin-top: calc(-1 * var(--s2)); }
   code { font-family: var(--font-mono); font-size: 0.85em; }
 
+  /* iPhones center the date, let the box shrink to fit it and show nothing at
+     all while it's empty, so it gets the other boxes' size and a hint. */
+  input.said-date { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; height: var(--s6); text-align: left; }
+  input.said-date::-webkit-date-and-time-value { text-align: left; }
+  @supports (-webkit-touch-callout: none) {
+    input.said-date.blank::before { content: 'Choose a date…'; color: var(--ink-soft); }
+  }
+
   label.check-row { flex-direction: row; align-items: flex-start; gap: var(--s1); }
   label.check-row[hidden] { display: none; }
   label.check-row input { margin-top: var(--half); }
@@ -2176,6 +2184,9 @@
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="f-note" placeholder="Thanksgiving 2019, after the turkey incident">
           </label>
+          <label><span>Date it was said <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
+            <input type="date" class="said-date" id="f-said" min="1000-01-01">
+          </label>
           <div>
             <label class="check-row"><input type="checkbox" id="f-sensitive" aria-describedby="f-sensitive-hint"> <span>Mark as sensitive</span></label>
             <p class="form-hint" id="f-sensitive-hint" role="status"></p>
@@ -2227,6 +2238,9 @@
       <button type="button" class="quiet add-reply" id="e-add-reply">+ Add a reply</button>
       <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
         <input id="e-note" placeholder="Thanksgiving 2019, after the turkey incident">
+      </label>
+      <label><span>Date it was said <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
+        <input type="date" class="said-date" id="e-said" min="1000-01-01">
       </label>
       <div>
         <label class="check-row"><input type="checkbox" id="e-sensitive" aria-describedby="e-sensitive-hint"> <span>Mark as sensitive</span></label>
@@ -2427,6 +2441,9 @@
         <div class="glass-pane">
           <label><span>Context <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
             <input id="cd-note" placeholder="Thanksgiving 2019, after the turkey incident">
+          </label>
+          <label><span>Date it was said <span style="text-transform:none; letter-spacing:0;">(optional)</span></span>
+            <input type="date" class="said-date" id="cd-said" min="1000-01-01">
           </label>
           <div>
             <label class="check-row"><input type="checkbox" id="cd-sensitive" aria-describedby="cd-sensitive-hint"> <span>Mark as sensitive</span></label>
@@ -2724,6 +2741,7 @@
       <details>
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>On the back of the card. Swipe the card sideways, or drag it with a mouse, and do it again to turn it back. In a collection, you can also tap the quote.</p>
+        <p>To record the day something was said, fill in <strong>Date it was said</strong> when you add or edit the quote. Otherwise the card shows the day it was added.</p>
         <p><button type="button" id="help-lesson">Show me how to swipe</button></p>
       </details>
       <details>
@@ -4235,6 +4253,7 @@
   function resetCollectionAddForm() {
     $('cd-add-form').reset();
     setSensitive('cd', null);
+    setSaid('cd', null);
     $('cd-status').textContent = '';
   }
 
@@ -5323,8 +5342,37 @@
   /* What every copy of a quote carries, wherever it's sent. A sensitive mark
      goes along; clearing Quill's own flag counts only for my copy. */
   function quoteFields(q) {
-    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), sensitive: q.sensitive === true || null };
+    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), said: fmtSaid(q.said) ? q.said : null, sensitive: q.sensitive === true || null };
   }
+
+  /* ---- The date a quote was said ----
+     Optional, and kept apart from added, which is when it went into Quill and
+     decides the order of the lists. said is a plain day like "2019-11-28",
+     with no time, so it's the same day in every time zone. */
+  function dayText(d) {
+    return String(d.getFullYear()).padStart(4, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  /* "November 28, 2019", or '' if it isn't a real day. */
+  function fmtSaid(said) {
+    if (typeof said !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(said)) return '';
+    const [y, m, day] = said.split('-').map(Number);
+    const d = new Date(y, m - 1, day);
+    return dayText(d) === said ? fmtFullDate(d) : '';
+  }
+  /* Fills the date box on a quote form ('f', 'e' or 'cd'). */
+  function setSaid(form, said) {
+    const box = $(form + '-said');
+    box.value = fmtSaid(said) ? said : '';
+    box.max = dayText(new Date());
+    box.classList.toggle('blank', !box.value);
+  }
+  ['f', 'e', 'cd'].forEach((form) => {
+    const box = $(form + '-said');
+    setSaid(form, null);
+    /* Quill can stay open past midnight. */
+    box.addEventListener('focus', () => { box.max = dayText(new Date()); });
+    box.addEventListener('input', () => box.classList.toggle('blank', !box.value));
+  });
 
   /* ---- Flagged quotes ----
      Marks quotes that are overly sexual or blatantly racist, and lets people
@@ -6125,7 +6173,9 @@
     meta.className = 'meta';
     const date = document.createElement('span');
     date.className = 'date';
-    date.textContent = fmtFullDate(q.added) || 'No date';
+    const said = fmtSaid(q.said);
+    const added = fmtFullDate(q.added);
+    date.textContent = said ? 'Said ' + said : added ? 'Added ' + added : 'No date';
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.append(date, spacer, flipButton('Show the quote'));
@@ -7440,7 +7490,7 @@
       if (missing) missing.click();
       return null;
     }
-    return { ...joinParts(parts), note: $(form + '-note').value.trim(), sensitive: readSensitive(form) };
+    return { ...joinParts(parts), note: $(form + '-note').value.trim(), said: $(form + '-said').value || null, sensitive: readSensitive(form) };
   }
 
   /* Shown outside the form, which closes once the quote is saved. */
@@ -7460,6 +7510,7 @@
   function resetForm() {
     $('add-form').reset();
     setSensitive('f', null);
+    setSaid('f', null);
     $('f-note').placeholder = NOTE_PLACEHOLDER;
     $('f-share-field').hidden = friends.length === 0;
     $('f-hint').textContent = '';
@@ -7480,6 +7531,7 @@
     $('e-replies').textContent = '';
     replies.forEach((part) => addReply('e', part));
     $('e-note').value = q.note || '';
+    setSaid('e', q.said);
     setSensitive('e', typeof q.sensitive === 'boolean' ? q.sensitive : null);
     $('e-hint').textContent = '';
     location.hash = '#/edit';
@@ -7568,7 +7620,7 @@
   /* ---- Bulk copy / paste ---- */
   function exportPayload() {
     return JSON.stringify(
-      quotes.map(({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, sensitive, added, fav, sharedBy, collectionId, imported: !!imported })),
+      quotes.map(({ text, by, note, parts, said, sensitive, added, fav, sharedBy, collectionId, imported }) => ({ text, by, note, parts, said, sensitive, added, fav, sharedBy, collectionId, imported: !!imported })),
       null, 2
     );
   }
@@ -7711,6 +7763,7 @@
           by: typeof inQ.by === 'string' ? inQ.by : '',
           note: typeof inQ.note === 'string' ? inQ.note : '',
           parts: partsOf(inQ),
+          said: fmtSaid(inQ.said) ? inQ.said : null,
           sensitive: typeof inQ.sensitive === 'boolean' ? inQ.sensitive : null,
           added: typeof inQ.added === 'string' ? inQ.added : '',
           fav: !!inQ.fav,
