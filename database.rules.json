@@ -44,6 +44,11 @@
     },
     "collections": {
       "$cid": {
+        "inviteLink": {
+          ".read": "auth != null && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin')",
+          ".write": "auth != null && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin') && (!newData.exists() || !root.child('banned').child(auth.uid).exists())",
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
         "meta": {
           ".read": "auth != null && (root.child('collections').child($cid).child('members').child(auth.uid).exists())",
           ".write": "auth != null && ((!data.exists() && !root.child('banned').child(auth.uid).exists() && newData.child('ownerUid').val() === auth.uid) || (data.child('ownerUid').val() === auth.uid && (!newData.exists() || newData.child('ownerUid').val() === auth.uid || root.child('collections').child($cid).child('members').child(newData.child('ownerUid').val()).exists())))",
@@ -52,7 +57,7 @@
         "members": {
           ".read": "auth != null && data.child(auth.uid).exists()",
           "$muid": {
-            ".write": "auth != null && ((!newData.exists() && (auth.uid === $muid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || ((root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) && (root.child('collections').child($cid).child('meta').child('ownerUid').val() !== $muid && root.child('collections').child($cid).child('members').child($muid).child('role').val() !== 'admin')))) || (newData.exists() && !root.child('banned').child(auth.uid).exists() && ((root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid && (auth.uid === $muid || data.exists() || (root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists()))) || ((root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) && !data.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() !== $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child($muid).exists() && (root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists())) || (auth.uid === $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child(auth.uid).exists() && (data.exists() || root.child('collections').child($cid).child('invites').child(auth.uid).exists()) && (!newData.child('role').exists() || newData.child('role').val() === data.child('role').val() || (!data.exists() && newData.child('role').val() === root.child('collections').child($cid).child('invites').child(auth.uid).child('role').val()))))))",
+            ".write": "auth != null && ((!newData.exists() && (auth.uid === $muid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || ((root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) && (root.child('collections').child($cid).child('meta').child('ownerUid').val() !== $muid && root.child('collections').child($cid).child('members').child($muid).child('role').val() !== 'admin')))) || (newData.exists() && !root.child('banned').child(auth.uid).exists() && ((root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid && (auth.uid === $muid || data.exists() || (root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists()))) || ((root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) && !data.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() !== $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child($muid).exists() && (root.child('users').child($muid).child('friends').child(auth.uid).exists() || root.child('users').child($muid).child('sentJoinRequests').child($cid).exists())) || (auth.uid === $muid && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child(auth.uid).exists() && (data.exists() || root.child('collections').child($cid).child('invites').child(auth.uid).exists() || (root.child('inviteUses').child(auth.uid).exists() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('at').val() > now - 604800000 && !root.child('banned').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val()).exists() && root.child('collections').child($cid).child('inviteLink').val() === root.child('inviteUses').child(auth.uid).val() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('cid').val() === $cid && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val() || root.child('collections').child($cid).child('members').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val()).child('role').val() === 'admin'))) && (!newData.child('role').exists() || newData.child('role').val() === data.child('role').val() || (!data.exists() && newData.child('role').val() === root.child('collections').child($cid).child('invites').child(auth.uid).child('role').val()))))))",
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && (!newData.child('role').exists() || newData.child('role').val() === 'admin'))"
           }
         },
@@ -77,6 +82,26 @@
             ".validate": "!newData.exists() || (newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length < 2000)"
           }
         }
+      }
+    },
+    "inviteLinks": {
+      "$token": {
+        ".read": "data.child('at').val() > now - 604800000",
+        ".write": "auth != null && ((!newData.exists() && (!data.exists() || data.child('fromUid').val() === auth.uid || (data.child('cid').isString() && (root.child('collections').child(data.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(data.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin')))) || (!data.exists() && newData.child('fromUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && (!newData.child('cid').exists() || (root.child('collections').child(newData.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(newData.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin'))))",
+        ".validate": "$token.matches(/^[A-Za-z0-9_-]+$/) && $token.length >= 20 && $token.length <= 40 && newData.hasChildren(['fromUid', 'fromName', 'at']) && newData.child('cid').exists() === newData.child('cname').exists()",
+        "fromUid": { ".validate": "newData.isString()" },
+        "fromName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "cid": { ".validate": "newData.isString()" },
+        "cname": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "at": { ".validate": "newData.val() === now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "inviteUses": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && newData.val().length <= 40"
       }
     },
     "pushTokens": {
@@ -113,9 +138,14 @@
           ".read": "auth != null && (auth.uid === $uid)",
           ".write": "auth != null && (auth.uid === $uid)",
           "$fuid": {
-            ".write": "auth != null && (auth.uid === $fuid && (!newData.exists() || (!root.child('banned').child(auth.uid).exists() && root.child('users').child($uid).child('sentRequests').child(auth.uid).exists())))",
+            ".write": "auth != null && (auth.uid === $fuid && (!newData.exists() || (!root.child('banned').child(auth.uid).exists() && (root.child('users').child($uid).child('sentRequests').child(auth.uid).exists() || (!root.child('users').child($uid).child('blocks').child(auth.uid).exists() && root.child('inviteUses').child(auth.uid).exists() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('at').val() > now - 604800000 && !root.child('banned').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val()).exists() && root.child('users').child($uid).child('inviteLink').val() === root.child('inviteUses').child(auth.uid).val() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val() === $uid)))))",
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60)"
           }
+        },
+        "inviteLink": {
+          ".read": "auth != null && (auth.uid === $uid)",
+          ".write": "auth != null && (auth.uid === $uid)",
+          ".validate": "newData.isString() && newData.val().length <= 40"
         },
         "friendRequests": {
           ".read": "auth != null && (auth.uid === $uid)",
