@@ -115,6 +115,11 @@ window.QuillNative = {
     /* Closing the share menu without choosing counts as an error; it isn't one. */
     await Share.share({ files: [uri] }).catch(() => {});
   },
+  /* data is base64, which is how pictures reach the phone. */
+  async sharePicture(name, data) {
+    const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+    await Share.share({ files: [uri] }).catch(() => {});
+  },
   reminder: () => localStorage.getItem(TIME_KEY) || '',
   setReminder: (time, texts) => inTurn(() => schedule(time, texts)),
   clearReminder: () => inTurn(async () => {
