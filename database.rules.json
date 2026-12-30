@@ -182,6 +182,11 @@
         "blocks": {
           ".read": "auth != null && (auth.uid === $uid)",
           ".write": "auth != null && (auth.uid === $uid)"
+        },
+        "muted": {
+          ".read": "auth != null && (auth.uid === $uid)",
+          ".write": "auth != null && (auth.uid === $uid)",
+          "$cid": { ".validate": "newData.val() === true && $cid.length <= 40" }
         }
       }
     }

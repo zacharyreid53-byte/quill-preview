@@ -67,7 +67,7 @@ function setTheme(theme) {
 }
 setTheme(document.documentElement.dataset.theme);
 
-/* Friend request notifications. iOS hands over an address for this phone, which
+/* Notifications sent from Firebase. iOS hands over an address for this phone, which
    index.html saves so functions/index.js knows where to send them. */
 let onPhone = () => {};
 let onOpenPage = null;
