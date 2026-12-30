@@ -362,10 +362,17 @@
     padding: 0;
     cursor: pointer;
   }
+  /* The account button grows into its menu. The menu sits over the button,
+     masked down to the button's own circle and colour, and .open lets the mask
+     out. The button's letter stays on top, in the menu's corner. Both ways are
+     transitions, so tapping again halfway simply turns it round. */
   .account-menu {
+    --edge: calc(var(--half) - 1px); /* the menu's own border is the other 1px */
     position: absolute;
-    top: calc(100% + var(--s1));
-    right: 0;
+    top: calc(-1 * var(--half));
+    right: calc(-1 * var(--half));
+    visibility: hidden;
+    clip-path: inset(var(--edge) var(--edge) calc(100% - var(--edge) - 2rem) calc(100% - var(--edge) - 2rem) round 1rem);
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: var(--s1);
@@ -378,13 +385,29 @@
     z-index: 10;
     text-align: left;
   }
-  .account-menu[hidden] { display: none; }
+  .account-menu.open { visibility: visible; clip-path: inset(-3rem round 4rem); }
+  .account-menu::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--accent);
+    pointer-events: none;
+  }
+  .account-menu.open::after { opacity: 0; }
+  #account-toggle { z-index: 11; }
+  #account-toggle[aria-expanded="true"] { background: none; color: var(--accent); }
+  #account-toggle[aria-expanded="true"]::after { display: none; }
   .account-name {
+    display: flex;
+    align-items: center;
+    min-height: calc(2rem - var(--half));
+    overflow-wrap: anywhere;
     font-size: var(--type-label); line-height: var(--line-label);
     font-weight: 600;
     color: var(--ink);
-    margin: var(--half) var(--s1) var(--s1);
-    padding-bottom: var(--s1);
+    margin: 0 var(--s1) var(--s1);
+    padding: 0 var(--s4) var(--s1) 0;
     border-bottom: 1px solid var(--line);
   }
   .account-menu button {
@@ -1604,9 +1627,15 @@
   @media (prefers-reduced-motion: no-preference) {
     #lesson-finger { animation: swipe-hint 2.4s ease-in-out infinite; }
     .wrap { animation: appear 0.2s ease-out; }
-    dialog.add-dialog[open] { animation: rise 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
-    .filter-menu, .account-menu, .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
+    .filter-menu { animation: unmask 0.45s cubic-bezier(0.4, 0.2, 0.2, 1); }
+    .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
+    .account-menu { transition: clip-path 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.25s; }
+    .account-menu.open { transition: clip-path 0.5s cubic-bezier(0.4, 0.2, 0.2, 1), visibility 0s; }
+    .account-menu::after { transition: opacity 0.2s 0.05s; }
+    .account-menu.open::after { transition: opacity 0.35s 0.05s; }
+    #account-toggle { transition: color 0.2s, background-color 0s 0.25s; }
+    #account-toggle[aria-expanded="true"] { transition: color 0.3s, background-color 0s; }
     button { transition: transform 0.15s, background-color 0.15s; }
     .dock-add:active, .icon-btn:active, .tab:active { transform: scale(0.94); }
     button.col-card:active { transform: scale(0.98); }
@@ -1615,7 +1644,11 @@
     #tab-bar::before, .auth-switch::before { transition: none; }
   }
   @keyframes appear { from { opacity: 0; } }
-  @keyframes rise { from { opacity: 0; transform: translateY(var(--s3)) scale(0.97); } }
+  /* Out from the button above the menu's right corner. */
+  @keyframes unmask {
+    from { clip-path: circle(0 at calc(100% - 1.25rem) 0); }
+    to { clip-path: circle(200% at calc(100% - 1.25rem) 0); }
+  }
   @keyframes unfold { from { opacity: 0; transform: scale(0.94); } }
 
   /* Backgrounds. Each one is a --bg, used by the layer behind every page and
@@ -2153,7 +2186,7 @@
       <span class="count" id="count"></span>
       <div class="account" id="account">
         <button class="avatar" id="account-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu"></button>
-        <div class="account-menu" id="account-menu" hidden>
+        <div class="account-menu" id="account-menu">
           <p class="account-name" id="account-name"></p>
           <button type="button" id="menu-account">Account &amp; settings</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
@@ -3217,6 +3250,7 @@
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
     if (name !== currentPage) $('swipe-lesson').close();
+    slideTabs(currentPage, name);
     currentPage = name;
     fitHeader();
     extendLists();
@@ -3310,6 +3344,31 @@
     $(name + '-view').querySelector('.whoami').appendChild($('account'));
   }
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* ---- Opening a window ----
+     Every pop-up window opens with this. A round mask grows out from the button
+     that was tapped until all of the window shows. A window that opens by
+     itself grows from its middle. Only the mask moves, so nothing in the
+     window is laid out or drawn again on the way. */
+  let lastPress = null;
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest && e.target.closest('button, a');
+    lastPress = button && { box: button.getBoundingClientRect(), at: performance.now() };
+  }, true);
+  function openWindow(dialog) {
+    dialog.showModal();
+    if (calm.matches || !dialog.animate) return;
+    const box = dialog.getBoundingClientRect();
+    const from = lastPress && performance.now() - lastPress.at < 1000 ? lastPress.box : box;
+    const x = from.left + from.width / 2 - box.left;
+    const y = from.top + from.height / 2 - box.top;
+    /* From where the circle first touches the window to past its far corner,
+       with room for the shadow, or that would appear all at once at the end. */
+    const near = Math.hypot(Math.max(-x, 0, x - box.width), Math.max(-y, 0, y - box.height));
+    const far = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) + 96;
+    const circle = (r) => ({ clipPath: 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)' });
+    dialog.animate([circle(near), circle(far)], { duration: 600, easing: 'cubic-bezier(0.4, 0.2, 0.2, 1)' });
+  }
   function scrollToTop() { window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); }
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
     const tab = b.dataset.tab;
@@ -3318,6 +3377,24 @@
     location.hash = '#/' + tab;
   }));
   function backToTab() { location.hash = '#/' + lastTab; }
+
+  /* A new tab's page slides in a little, from the side its button is on. The
+     title and account button stay still. A page with a search row slides in
+     pieces, as moving them as one would put the row behind the top bar. */
+  function slideTabs(from, to) {
+    const step = TABS.indexOf(PAGE_TAB[to]) - TABS.indexOf(PAGE_TAB[from]);
+    if (!step || !PAGE_TAB[from] || !PAGE_TAB[to] || calm.matches) return;
+    const view = $(to + '-view');
+    if (!view.animate) return;
+    view.getAnimations().forEach((a) => a.finish());   /* the usual fade, which takes the title along */
+    /* Or a phone may zoom out to fit what's briefly past the edge. */
+    view.style.overflowX = 'clip';
+    const parts = [...view.children].flatMap((part) => (part.querySelector(':scope > .list-top') ? [...part.children] : part));
+    parts.filter((part) => !part.matches('header, dialog')).forEach((part) => part.animate(
+      [{ opacity: 0, transform: 'translateX(' + Math.sign(step) * 2.5 + 'rem)' }, { opacity: 1, transform: 'none' }],
+      { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
+    ).onfinish = () => { view.style.overflowX = ''; });
+  }
 
   /* Shrinks the title just before it reaches the top of the screen, shows the
      glass behind it once it's there, and undoes both a little later on the way
@@ -3895,7 +3972,7 @@
     chooseRole('member');
     ['cd-invite-username-error', 'cd-invite-status'].forEach((id) => { $(id).textContent = ''; });
     openLinkBox('cd-link', collections.find((c) => c.id === activeCollectionId));
-    $('invite-dialog').showModal();
+    openWindow($('invite-dialog'));
   });
   $('invite-done').addEventListener('click', () => $('invite-dialog').close());
 
@@ -3926,7 +4003,7 @@
     newCover.clear();
     $('collection-form').reset();
     $('collection-error').textContent = '';
-    $('collection-create-dialog').showModal();
+    openWindow($('collection-create-dialog'));
   });
   $('collection-cancel').addEventListener('click', closeCollectionDialog);
 
@@ -4402,7 +4479,7 @@
   }
 
   function openCollectionAddSection() {
-    if (!$('cd-add-section').open) $('cd-add-section').showModal();
+    if (!$('cd-add-section').open) openWindow($('cd-add-section'));
   }
 
   function closeCollectionAddSection() {
@@ -4767,7 +4844,7 @@
     $('join-yes').hidden = !yes;
     $('join-yes').textContent = yes || '';
     $('join-no').textContent = yes ? 'Not now' : 'OK';
-    if (!$('join-dialog').open) $('join-dialog').showModal();
+    if (!$('join-dialog').open) openWindow($('join-dialog'));
   }
   function tellAboutInvite(title, text) {
     finishInvite();
@@ -5207,7 +5284,7 @@
     $('friend-error').textContent = '';
     if (!$('friend-submit').disabled) $('friend-status').textContent = '';
     openLinkBox('friend-link', null);
-    $('friend-dialog').showModal();
+    openWindow($('friend-dialog'));
   });
   $('friend-cancel').addEventListener('click', () => $('friend-dialog').close());
   /* Closing the window while the username is still being looked up calls the
@@ -5755,18 +5832,17 @@
   }
 
   function closeAccountMenu() {
-    $('account-menu').hidden = true;
+    $('account-menu').classList.remove('open');
     $('account-toggle').setAttribute('aria-expanded', 'false');
   }
 
   $('account-toggle').addEventListener('click', (e) => {
     e.stopPropagation();
-    const willOpen = $('account-menu').hidden;
-    $('account-menu').hidden = !willOpen;
+    const willOpen = $('account-menu').classList.toggle('open');
     $('account-toggle').setAttribute('aria-expanded', String(willOpen));
   });
   document.addEventListener('click', (e) => {
-    if (!$('account-menu').hidden && !e.target.closest('.account')) closeAccountMenu();
+    if ($('account-menu').classList.contains('open') && !e.target.closest('.account')) closeAccountMenu();
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAccountMenu();
@@ -6749,7 +6825,7 @@
       $('lesson-done').textContent = 'Got it';
       $('lesson-done').classList.add('primary');
     }).observe(li, { attributes: true, attributeFilter: ['class'] });
-    $('swipe-lesson').showModal();
+    openWindow($('swipe-lesson'));
   }
 
   $('lesson-list').addEventListener('pointerdown', () => $('swipe-lesson').classList.add('touched'));
@@ -7236,7 +7312,7 @@
     sharingIds = ids;
     $('share-status').textContent = '';
     renderShareDialog();
-    if (!$('share-dialog').open) $('share-dialog').showModal();
+    if (!$('share-dialog').open) openWindow($('share-dialog'));
   }
 
   function getSharingQuotes() {
@@ -7568,7 +7644,7 @@
     collectingIds = ids;
     $('collect-status').textContent = '';
     renderCollectDialog();
-    if (!$('collect-dialog').open) $('collect-dialog').showModal();
+    if (!$('collect-dialog').open) openWindow($('collect-dialog'));
   }
 
   function renderCollectDialog() {
@@ -8165,7 +8241,7 @@
   }
 
   function openAddSection() {
-    if (!$('add-section').open) $('add-section').showModal();
+    if (!$('add-section').open) openWindow($('add-section'));
   }
 
   function closeAddSection() {
@@ -8850,7 +8926,7 @@
     $('report-block-row').hidden = !!blocks[target.aboutUid];
     $('report-just-block').hidden = !!blocks[target.aboutUid];
     $('report-block-label').textContent = 'Also block ' + target.aboutName + '. You won’t see their quotes, and they can’t send you anything.';
-    $('report-dialog').showModal();
+    openWindow($('report-dialog'));
   }
 
   /* Blocking also ends the friendship and anything pending between us, and
