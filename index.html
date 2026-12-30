@@ -831,6 +831,7 @@
     padding: 0 var(--s1);
     white-space: nowrap;
   }
+  ul.quotes .meta .waiting { font-style: italic; }
   ul.quotes .meta .spacer { flex: 1; }
   ul.quotes .meta .hint { font-size: var(--type-caption); line-height: var(--line-caption); }
   ul.quotes .note { margin: 0; font-size: var(--type-label); line-height: var(--line-label); font-style: italic; color: var(--ink-soft); }
@@ -1710,7 +1711,7 @@
 </svg>
 
 <div id="backdrop" aria-hidden="true"></div>
-<p id="offline-note" role="status" hidden>You’re offline. You can read your quotes, but changes need a connection.</p>
+<p id="offline-note" role="status" hidden>You’re offline. You can still add quotes, but other changes need a connection.</p>
 
 <!-- ============ Loading ============ -->
 <div id="top-bar"></div>
@@ -2720,6 +2721,10 @@
         <p>On the Quotes tab, tap the + button. Write the quote, choose who said it, and tap <strong>Save quote</strong>. For a back-and-forth, tap <strong>+ Add a reply</strong>.</p>
       </details>
       <details>
+        <summary>Can I add a quote without a signal?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Yes. On the website, Quill has to be open already. The quote is saved on your device and marked <strong>waiting to send</strong>. Quill sends it once you’re connected, or the next time you open Quill with a signal. That includes any friends or collections you chose. Until then, only you can see it.</p>
+      </details>
+      <details>
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>On the back of the card. Swipe the card sideways, or drag it with a mouse, and do it again to turn it back. In a collection, you can also tap the quote.</p>
         <p><button type="button" id="help-lesson">Show me how to swipe</button></p>
@@ -2949,7 +2954,7 @@
     verifyBeforeUpdateEmail, sendPasswordResetEmail
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
   import {
-    getDatabase, ref, push, set, update, remove, onValue, get, runTransaction,
+    getDatabase, ref, child, push, set, update, remove, onValue, get, runTransaction,
     query, orderByChild, equalTo, serverTimestamp
   } from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js';
 
@@ -2984,7 +2989,8 @@
   const db = getDatabase(app);
 
   let me = null;          /* {uid, name} */
-  let allQuotes = [];     /* my quotes, live from the database */
+  let savedQuotes = [];   /* my quotes, live from the database */
+  let allQuotes = [];     /* the same, plus any still waiting to be sent */
   let quotes = [];        /* the same, minus any shared by people I've blocked */
   let quotesLoaded = false;
   let blocks = {};        /* uid -> {name, at}: people I've blocked */
@@ -3012,7 +3018,8 @@
   let newCollections = new Set(); /* ids of collections I was added to and haven't opened */
   let activeCollectionId = null;
   let collectionAdder = '';    /* show only quotes this uid added; '' for everyone's */
-  let collectionQuotes = [];   /* quotes of the open collection */
+  let savedCollectionQuotes = {}; /* the open collection's quotes, as in the database */
+  let collectionQuotes = [];   /* the same as a list, plus any still waiting to be sent */
   let unsubscribeCollectionQuotes = null;
   const collectionUnsubs = new Map(); /* cid -> [unsub, ...] for meta/members/joinRequests */
   let unsubscribeSentJoinRequests = null;
@@ -3338,6 +3345,7 @@
     resetCollectionAddForm();
     closeCollectionAddSection();
     if (unsubscribeCollectionQuotes) { unsubscribeCollectionQuotes(); unsubscribeCollectionQuotes = null; }
+    savedCollectionQuotes = {};
     collectionQuotes = [];
     collectionAdder = '';
     saidBy.cd = '';
@@ -3346,17 +3354,22 @@
     if (!id) return;
     let loaded = false;
     unsubscribeCollectionQuotes = onValue(ref(db, 'collections/' + id + '/quotes'), (snap) => {
-      const val = snap.val() || {};
-      const before = collectionQuotes;
-      collectionQuotes = Object.keys(val).map((qid) => ({ id: qid, ...val[qid] }))
-        .filter((q) => q && typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
-      collectionQuotes.sort((a, b) => (b.added || '').localeCompare(a.added || ''));
-      if (loaded) noticeNew(before, collectionQuotes, 'cd-add-section');
+      savedCollectionQuotes = snap.val() || {};
+      showCollectionQuotes(loaded);
       loaded = true;
-      renderCollectionDetail();
     }, (err) => {
       $('cd-status').textContent = 'Couldn’t load these quotes (' + (err.code || 'error') + ').';
     });
+  }
+
+  function showCollectionQuotes(slideIn) {
+    const val = { ...savedCollectionQuotes, ...waitingInCollection(activeCollectionId) };
+    const before = collectionQuotes;
+    collectionQuotes = Object.keys(val).map((qid) => ({ id: qid, ...val[qid] }))
+      .filter((q) => q && typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
+    collectionQuotes.sort((a, b) => (b.added || '').localeCompare(a.added || ''));
+    if (slideIn) noticeNew(before, collectionQuotes, 'cd-add-section');
+    renderCollectionDetail();
   }
 
   /* The order of the Collections page, remembered on this device. The pickers
@@ -4187,6 +4200,7 @@
       inTag.textContent = 'in ' + c.name;
       meta.appendChild(inTag);
     }
+    addWaitingTag(meta, q.id);
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.appendChild(spacer);
@@ -4204,6 +4218,7 @@
       del.textContent = 'Remove';
       del.addEventListener('click', async () => {
         if (!confirm('Remove this quote from “' + c.name + '”?')) return;
+        if (dropWaiting(q.id, 'collections/' + c.id + '/quotes/' + q.id)) return;
         try {
           await remove(ref(db, 'collections/' + c.id + '/quotes/' + q.id));
         } catch (e) {
@@ -4269,21 +4284,22 @@
     const status = $('cd-status');
     status.textContent = '';
     if (!fields) { status.textContent = 'A quote and who said it are both needed.'; return; }
-    if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
     if (notAllowed(fields.text, fields.by, fields.note)) { status.textContent = NOT_ALLOWED_MESSAGE; return; }
     $('cd-submit').disabled = true;
     try {
-      await push(ref(db, 'collections/' + c.id + '/quotes'), {
-        ...fields,
-        added: new Date().toISOString(),
-        addedBy: me.name, addedByUid: me.uid
+      const id = push(ref(db, 'collections/' + c.id + '/quotes')).key;
+      const result = await saveOrHold({
+        id, mine: false,
+        data: { ...fields, added: new Date().toISOString() },
+        cids: { [c.id]: { name: c.name, key: id } }, uids: {}
       });
       resetCollectionAddForm();
       closeCollectionAddSection();
       scrollToTop();
-      flashStatus('cd-add-status', '✓ Added to ' + c.name + '.', 3000);
+      if (result) flashStatus('cd-add-status', '✓ Added to ' + c.name + '.', 3000);
+      else flashStatus('cd-add-status', 'Saved on this device. It’ll be added to ' + c.name + ' once you’re connected.', 8000);
     } catch (e2) {
-      status.textContent = 'Couldn’t add (' + (e2.code || e2.message || 'error') + ').';
+      status.textContent = e2.noRoom ? e2.message : 'Couldn’t add (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('cd-submit').disabled = false;
     }
@@ -4834,6 +4850,7 @@
     if (unsubscribeShares) { unsubscribeShares(); unsubscribeShares = null; }
     userUnsubs.forEach((fn) => fn());
     userUnsubs = [];
+    stopSending();
     blocks = {};
     reports = [];
     banned = {};
@@ -4847,6 +4864,7 @@
       window.quillOpening.allow(false);
       $('swipe-lesson').close();
       tabScroll = {};
+      savedQuotes = [];
       allQuotes = [];
       quotes = [];
       quotesLoaded = false;
@@ -4891,12 +4909,14 @@
     if (native && native.push) native.push.onOpen((page) => { if (page === 'friends' && me) location.hash = '#/friends'; });
     renderAccount();
 
+    outbox = waitingQuotes();
     setQuotes(cachedQuotes(me.uid), false);
+    sendWaiting();
     unsubscribe = onValue(ref(db, 'users/' + me.uid + '/quotes'), (snap) => {
       const val = snap.val() || {};
       setQuotes(Object.keys(val).map((id) => ({ id, ...val[id] }))
         .filter((q) => q && typeof q.text === 'string' && q.text), true);
-      cacheQuotes(me.uid, allQuotes);
+      cacheQuotes(me.uid, savedQuotes);
       syncReminder();
     }, (err) => {
       alert('Lost the connection to your collection (' + (err.message || 'unknown') + ') — reload the page.');
@@ -5062,37 +5082,6 @@
       wrap.appendChild(label);
     });
     $('f-collection-field').hidden = available.length === 0;
-  }
-
-  /* Files a just-saved quote into the ticked collections. Returns the names it
-     ended up in and the names that failed; the quote itself is already saved. */
-  async function fileNewQuote(cids, q) {
-    const added = [];
-    const failed = [];
-    for (const cid of cids) {
-      const c = collections.find((x) => x.id === cid);
-      if (!c) continue;
-      const ok = collectionHasQuote(c, q) || await addQuotesToCollection([q], c, {});
-      (ok ? added : failed).push(c.name);
-    }
-    return { added, failed };
-  }
-
-  /* Returns the names it reached and why any others didn't get it; the quote
-     itself is already saved. */
-  async function shareNewQuoteWith(uids, q) {
-    const sent = [];
-    const problems = [];
-    for (const uid of uids) {
-      const person = { uid, name: nameOf(uid) };
-      try {
-        await sendOneTo(person, q);
-        sent.push(person.name);
-      } catch (e) {
-        problems.push(e.unconfirmed ? e.message : 'Couldn’t share it with ' + person.name);
-      }
-    }
-    return { sent, problems };
   }
 
   /* ---- Sign in / sign up / sign out ---- */
@@ -5265,6 +5254,9 @@
   });
   $('menu-signout').addEventListener('click', () => {
     closeAccountMenu();
+    if (outbox.length && !confirm((outbox.length === 1 ? 'A quote hasn’t' : outbox.length + ' quotes haven’t') +
+      ' been sent yet. If you sign out, ' + (outbox.length === 1 ? 'it stays' : 'they stay') +
+      ' on this device and will be sent the next time you sign in here. Sign out?')) return;
     stopPush().finally(() => signOut(auth));
   });
   $('menu-account').addEventListener('click', () => {
@@ -5641,6 +5633,7 @@
   async function toggleFav(id) {
     const q = quotes.find((x) => x.id === id);
     if (!q) return;
+    if (changeWaiting(id, { fav: !q.fav })) return;
     try {
       await update(ref(db, 'users/' + me.uid + '/quotes/' + id), { fav: !q.fav });
     } catch (e) {
@@ -5722,11 +5715,13 @@
     });
   }
 
-  async function sendOneTo(person, q) {
+  /* key is where their copy goes, when it was picked ahead of time. */
+  async function sendOneTo(person, q, key) {
     if (notAllowed(q.text, q.by, q.note)) throw new Error('it has language Quill doesn’t allow in shared quotes');
-    let theirRef;
+    const theirQuotes = ref(db, 'users/' + person.uid + '/quotes');
+    const theirRef = key ? child(theirQuotes, key) : push(theirQuotes);
     try {
-      theirRef = await push(ref(db, 'users/' + person.uid + '/quotes'), {
+      await set(theirRef, {
         ...quoteFields(q),
         added: new Date().toISOString(), fav: false,
         sharedBy: me.name, sharedByUid: me.uid
@@ -5737,7 +5732,7 @@
       unconfirmed.unconfirmed = true;
       throw unconfirmed;
     }
-    await recordShare(q.id, person.uid, theirRef && theirRef.key);
+    await recordShare(q.id, person.uid, theirRef.key);
   }
 
   /* Deletes their copy (allowed because we stamped sharedByUid when sending),
@@ -6461,6 +6456,7 @@
         inTag.title = 'In ' + inCols.map((c) => c.name).join(', ');
         meta.appendChild(inTag);
       }
+      addWaitingTag(meta, q.id);
       const spacer = document.createElement('span');
       spacer.className = 'spacer';
       meta.appendChild(spacer);
@@ -7274,6 +7270,7 @@
     if (!confirm('Delete this quote by ' + (q.by || 'Unknown') + '? This can’t be undone.')) return;
     if (editingId === id) closeEditView();
     if (openId === id) openId = null;
+    if (dropWaiting(id, 'users/' + me.uid + '/quotes/' + id)) return;
     try {
       await remove(ref(db, 'users/' + me.uid + '/quotes/' + id));
     } catch (e) {
@@ -7285,7 +7282,6 @@
     e.preventDefault();
     const fields = readQuoteForm('f');
     if (!fields) { $('f-hint').textContent = 'A quote and who said it are both needed.'; return; }
-    if (!online) { $('f-hint').textContent = OFFLINE_MESSAGE; return; }
     const shareUids = Array.from($('f-share-with').querySelectorAll('input:checked')).map((el) => el.value);
     const cids = Array.from($('f-collections').querySelectorAll('input:checked')).map((el) => el.value);
     if (shareUids.length + cids.length > 0 && notAllowed(fields.text, fields.by, fields.note)) {
@@ -7295,24 +7291,35 @@
     $('f-submit').disabled = true;
 
     try {
-      const newRef = await addQuote(quoteData(fields));
-      const filed = await fileNewQuote(cids, { id: newRef.key, ...fields });
-      const shared = await shareNewQuoteWith(shareUids, { id: newRef.key, ...fields });
+      const places = (ids, path, name) => Object.fromEntries(ids.map((id) =>
+        [id, { name: name(id), key: push(ref(db, path + id + '/quotes')).key }]));
+      const cidNames = new Map(collections.map((c) => [c.id, c.name]));
+      const entry = {
+        id: push(ref(db, 'users/' + me.uid + '/quotes')).key, mine: true,
+        data: quoteData(fields),
+        cids: places(cids.filter((cid) => cidNames.has(cid)), 'collections/', (cid) => cidNames.get(cid)),
+        uids: places(shareUids, 'users/', nameOf)
+      };
+      const result = await saveOrHold(entry);
       resetForm();
-      const done = [];
-      if (filed.added.length > 0) done.push('✓ added to ' + listNames(filed.added));
-      if (shared.sent.length > 0) done.push('✓ shared with ' + listNames(shared.sent));
-      let hint = "That's going in the quote book" + (done.length > 0 ? ' — ' + done.join(', ') : '') + '.';
-      if (filed.failed.length > 0) {
-        hint += ' Couldn’t add it to ' + listNames(filed.failed) + ' — open the quote and use Add to collection to try again.';
+      let hint = '';
+      if (result) {
+        const done = [];
+        if (result.added.length > 0) done.push('✓ added to ' + listNames(result.added));
+        if (result.sent.length > 0) done.push('✓ shared with ' + listNames(result.sent));
+        hint = "That's going in the quote book" + (done.length > 0 ? ' — ' + done.join(', ') : '') + '.' + problemText(result);
+      } else {
+        const later = [];
+        if (Object.keys(entry.cids).length) later.push('added to ' + listNames(Object.values(entry.cids).map((p) => p.name)));
+        if (shareUids.length) later.push('shared with ' + listNames(Object.values(entry.uids).map((p) => p.name)));
+        hint = 'Saved on this device. It’ll be ' + (later.length ? later.join(' and ') : 'sent') + ' once you’re connected.';
       }
-      if (shared.problems.length > 0) hint += ' ' + shared.problems.join('. ') + '.';
       closeAddSection();
       scrollToTop();
       if (native) native.saved();
-      flashStatus('add-status', hint, filed.failed.length + shared.problems.length > 0 ? 12000 : 4000);
+      flashStatus('add-status', hint, !result ? 8000 : problemText(result) ? 12000 : 4000);
     } catch (err) {
-      $('f-hint').textContent = 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
+      $('f-hint').textContent = err.noRoom ? err.message : 'Couldn’t save (' + (err.code || 'error') + ') — try again.';
     } finally {
       $('f-submit').disabled = false;
     }
@@ -7323,6 +7330,7 @@
     if (!editingId) return;
     const fields = readQuoteForm('e');
     if (!fields) { $('e-hint').textContent = 'A quote and who said it are both needed.'; return; }
+    if (changeWaiting(editingId, fields)) { closeEditView(); return; }
     if (!online) { $('e-hint').textContent = OFFLINE_MESSAGE; return; }
     $('e-submit').disabled = true;
     try {
@@ -7546,10 +7554,267 @@
   onValue(ref(db, '.info/connected'), (snap) => {
     online = !!snap.val();
     clearTimeout(offlineTimer);
-    if (online) { showOfflineNote(false); return; }
+    if (online) { showOfflineNote(false); sendWaiting(); return; }
     /* The connection also drops for a moment on every launch. */
     offlineTimer = setTimeout(() => showOfflineNote(!online && !!me), 4000);
   });
+
+  /* ---- Quotes waiting to be sent ----
+     Every new quote is written down on this device first, then sent. With no
+     signal it waits here, even if Quill is closed, and goes out once there's a
+     connection. An entry looks like:
+       id      where it goes in the database, picked now so that sending it
+               twice can't make two of it
+       mine    true for a quote in my own list, false for one typed straight
+               into a collection
+       data    the quote
+       saved   my own copy is in the database; only the places below are left
+       cids, uids   collections and friends still to get a copy, each as
+                    {name, key}, where key is that copy's place
+       failed  it was refused; tried again on the next connection */
+  const OUTBOX_KEY = 'quill.outbox.';
+  const SEND_WAIT = 5000; /* how long a form waits before it stops watching */
+  const SEND_RETRY = 15000;
+  let outbox = [];
+  let sending = null;     /* {id, tried} while quotes are going out */
+  let retryTimer = null;
+  const watchers = new Map(); /* entry id -> called with how it went, while its form waits */
+
+  /* Read again each time, because another tab may have sent some. */
+  function waitingQuotes() {
+    let stored = [];
+    try { stored = JSON.parse(localStorage.getItem(OUTBOX_KEY + me.uid)) || []; } catch (e) { /* private browsing */ }
+    return stored.concat(outbox.filter((e) => e.unstored));
+  }
+
+  /* False if this device couldn't write it down. */
+  function changeOutbox(change) {
+    outbox = change(waitingQuotes());
+    let stored = true;
+    try {
+      const keep = outbox.filter((e) => !e.unstored);
+      if (keep.length) localStorage.setItem(OUTBOX_KEY + me.uid, JSON.stringify(keep));
+      else localStorage.removeItem(OUTBOX_KEY + me.uid);
+    } catch (e) { stored = false; }
+    showOutbox();
+    return stored;
+  }
+  function changeEntry(id, change) {
+    return changeOutbox((list) => list.map((e) => (e.id === id ? { ...e, ...change(e) } : e))
+      .filter((e) => (e.mine && !e.saved) || Object.keys(e.cids).length || Object.keys(e.uids).length));
+  }
+
+  function showOutbox() {
+    setQuotes(savedQuotes, quotesLoaded);
+    if (activeCollectionId) showCollectionQuotes(true);
+  }
+  window.addEventListener('storage', (e) => {
+    if (!me || e.key !== OUTBOX_KEY + me.uid) return;
+    outbox = waitingQuotes();
+    showOutbox();
+  });
+
+  function waitingInCollection(cid) {
+    return Object.fromEntries(outbox.filter((e) => !e.mine && e.cids[cid])
+      .map((e) => [e.id, { ...e.data, addedBy: me.name, addedByUid: me.uid }]));
+  }
+  /* The entry for a quote that isn't in the database yet. */
+  function unsentEntry(id) { return outbox.find((e) => e.id === id && !e.saved); }
+
+  function addWaitingTag(meta, id) {
+    const entry = unsentEntry(id);
+    if (!entry || watchers.has(id)) return;
+    const tag = document.createElement('span');
+    tag.className = 'waiting';
+    tag.textContent = entry.failed ? 'couldn’t send yet' : 'waiting to send';
+    meta.appendChild(tag);
+  }
+
+  /* Changes to a quote that's still waiting are made here. If it's on its way
+     at this moment, they follow it. Both return false for any other quote. */
+  function changeWaiting(id, fields) {
+    if (!unsentEntry(id)) return false;
+    changeEntry(id, (e) => ({ data: { ...e.data, ...fields }, failed: false }));
+    if (sending && sending.id === id) update(ref(db, 'users/' + me.uid + '/quotes/' + id), fields).catch(() => {});
+    else {
+      if (sending) sending.tried.delete(id);
+      sendWaiting();
+    }
+    return true;
+  }
+  function dropWaiting(id, path) {
+    if (!unsentEntry(id)) return false;
+    savedQuotes = savedQuotes.filter((q) => q.id !== id);
+    changeOutbox((list) => list.filter((e) => e.id !== id));
+    if (sending && sending.id === id) remove(ref(db, path)).catch(() => {});
+    return true;
+  }
+
+  /* Saves a new quote. Gives back how it went, or null if it's waiting for a
+     connection. Throws if it was refused, or can't be kept here to wait. */
+  async function saveOrHold(entry) {
+    const result = new Promise((resolve) => watchers.set(entry.id, resolve));
+    const stored = changeOutbox((list) => [...list, entry]);
+    if (!stored) {
+      outbox = outbox.map((e) => (e.id === entry.id ? { ...e, unstored: true } : e));
+      if (!online) {
+        watchers.delete(entry.id);
+        changeOutbox((list) => list.filter((e) => e.id !== entry.id));
+        const err = new Error('You’re offline, and there’s no room on this device to keep the quote until you’re connected.');
+        err.noRoom = true;
+        throw err;
+      }
+    }
+    sendWaiting();
+    const waits = online ? SEND_WAIT : 0;
+    const how = await (stored
+      ? Promise.race([result, new Promise((resolve) => setTimeout(resolve, waits, null))])
+      : result);
+    watchers.delete(entry.id);
+    if (how && how.error) {
+      changeOutbox((list) => list.filter((e) => e.id !== entry.id));
+      throw how.error;
+    }
+    showOutbox();
+    return how;
+  }
+
+  function stopSending() {
+    sending = null;
+    clearTimeout(retryTimer);
+    watchers.clear();
+    outbox = [];
+  }
+
+  async function sendWaiting() {
+    if (sending || !me || !online || !waitingQuotes().length) return;
+    clearTimeout(retryTimer);
+    const run = sending = { id: '', tried: new Set() };
+    const late = [];
+    try {
+      /* After hours without a signal the sign-in needs renewing first, or the
+         database refuses everything. */
+      await auth.currentUser.getIdToken();
+      while (sending === run) {
+        const entry = waitingQuotes().find((e) => !run.tried.has(e.id));
+        if (!entry) break;
+        run.tried.add(entry.id);
+        run.id = entry.id;
+        const how = await sendEntry(entry.id, run);
+        if (sending !== run) return;
+        run.id = '';
+        if (!how) continue;
+        const watcher = watchers.get(entry.id);
+        if (watcher) watcher(how); else late.push(how);
+      }
+    } catch (e) {
+      if (sending === run) retryTimer = setTimeout(sendWaiting, SEND_RETRY);
+    }
+    if (sending !== run) return;
+    sending = null;
+    if (late.length) reportSent(late);
+  }
+
+  /* Takes one entry as far as it goes, crossing off each step as it's done.
+     Gives back null if the quote was deleted on the way. */
+  async function sendEntry(id, run) {
+    const how = { added: [], notAdded: [], sent: [], problems: [], movedFrom: '', error: null };
+    const uid = me.uid;
+    const now = () => (sending === run ? waitingQuotes().find((e) => e.id === id) : null);
+    const without = (places, key) => Object.fromEntries(Object.entries(places).filter(([k]) => k !== key));
+    let entry = now();
+    if (!entry) return null;
+
+    if (!entry.mine) {
+      const [cid, place] = Object.entries(entry.cids)[0];
+      try {
+        await set(ref(db, 'collections/' + cid + '/quotes/' + place.key), {
+          ...entry.data, addedBy: me.name, addedByUid: uid
+        });
+        if (!now()) return null;
+        how.added.push(place.name);
+        changeEntry(id, () => ({ cids: {} }));
+        return how;
+      } catch (e) {
+        if (!now()) return null;
+        if (watchers.has(id) || !isDenied(e)) {
+          how.error = e;
+          changeEntry(id, () => ({ failed: true }));
+          return how;
+        }
+        /* The collection is gone, or I'm not in it any more. The quote goes in
+           my own list instead of being lost. */
+        how.movedFrom = place.name;
+        changeEntry(id, (x) => ({ mine: true, cids: {}, data: { ...x.data, fav: false, sharedBy: '' } }));
+        entry = now();
+      }
+    }
+
+    if (!entry.saved) {
+      try {
+        await set(ref(db, 'users/' + uid + '/quotes/' + id), entry.data);
+      } catch (e) {
+        if (!now()) return null;
+        how.error = e;
+        changeEntry(id, () => ({ failed: true }));
+        return how;
+      }
+      entry = now();
+      if (!entry) return null;
+      changeEntry(id, () => ({ saved: true, failed: false }));
+    }
+
+    const quote = { id, ...entry.data };
+    for (const [cid, place] of Object.entries(entry.cids)) {
+      const c = collections.find((x) => x.id === cid);
+      try {
+        if (!c || !collectionHasQuote(c, quote)) {
+          await set(ref(db, 'collections/' + cid + '/quotes/' + place.key), {
+            ...quoteFields(quote), added: entry.data.added,
+            addedBy: me.name, addedByUid: uid, sourceId: id
+          });
+        }
+        how.added.push(place.name);
+      } catch (e) { how.notAdded.push(place.name); }
+      if (!now()) return null;
+      changeEntry(id, (x) => ({ cids: without(x.cids, cid) }));
+    }
+    for (const [to, place] of Object.entries(entry.uids)) {
+      try {
+        await sendOneTo({ uid: to, name: place.name }, quote, place.key);
+        how.sent.push(place.name);
+      } catch (e) {
+        how.problems.push(e.unconfirmed ? e.message : 'Couldn’t share it with ' + place.name);
+      }
+      if (!now()) return null;
+      changeEntry(id, (x) => ({ uids: without(x.uids, to) }));
+    }
+    return how;
+  }
+
+  function problemText(how) {
+    let text = '';
+    if (how.notAdded.length > 0) {
+      text += ' Couldn’t add it to ' + listNames(how.notAdded) + ' — open the quote and use Add to collection to try again.';
+    }
+    if (how.problems.length > 0) text += ' ' + how.problems.join('. ') + '.';
+    return text;
+  }
+
+  /* For quotes whose form closed long ago. */
+  function reportSent(results) {
+    const sent = results.filter((how) => !how.error);
+    const stuck = results.length - sent.length;
+    let text = '';
+    if (sent.length) text = '✓ Sent ' + (sent.length === 1 ? 'the quote' : sent.length + ' quotes') + ' you saved offline.';
+    sent.forEach((how) => {
+      if (how.movedFrom) text += ' You’re no longer in ' + how.movedFrom + ', so one was saved to your own quotes instead.';
+      text += problemText(how);
+    });
+    if (stuck) text += ' ' + (stuck === 1 ? 'One quote' : stuck + ' quotes') + ' couldn’t be sent yet. Quill will try again later.';
+    const problem = stuck || sent.some((how) => how.movedFrom || problemText(how));
+    ['add-status', 'cd-add-status'].forEach((id) => flashStatus(id, text.trim(), problem ? 12000 : 5000));
+  }
 
   /* The last quotes seen, so there's something to read before (or without) a
      connection. Removed on sign-out. */
@@ -7565,8 +7830,12 @@
   }
 
   function setQuotes(list, loaded) {
-    if (quotesLoaded && loaded) noticeNew(allQuotes, list, 'add-section');
-    allQuotes = list;
+    savedQuotes = list;
+    const waiting = outbox.filter((e) => e.mine && !e.saved).map((e) => ({ id: e.id, ...e.data }));
+    const waitingIds = new Set(waiting.map((q) => q.id));
+    const all = list.filter((q) => !waitingIds.has(q.id)).concat(waiting);
+    if (quotesLoaded && loaded) noticeNew(allQuotes, all, 'add-section');
+    allQuotes = all;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
     quotesLoaded = loaded;
     renderList();
@@ -7690,7 +7959,7 @@
     const quiet = () => {}; /* denied until the new database rules are published */
     userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/blocks'), (snap) => {
       blocks = snap.val() || {};
-      setQuotes(allQuotes, quotesLoaded);
+      setQuotes(savedQuotes, quotesLoaded);
       friendRequests = friendRequests.filter((r) => !blocks[r.uid]);
       collectionInvites = collectionInvites.filter((i) => !blocks[i.ownerUid]);
       renderRequestsList();
@@ -8088,6 +8357,8 @@
       const user = auth.currentUser;
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, $('delete-pass').value));
       err.textContent = 'Deleting…';
+      stopSending();
+      changeOutbox(() => []);
       await deleteEverything();
       await deleteUser(user);
       try { localStorage.removeItem(LAST_USERNAME_KEY); } catch (e2) { /* nothing stored */ }
