@@ -1747,8 +1747,8 @@
     #top-bar::before { opacity: 1; }
     :root[data-bg][data-bg="photo"] { --photo-tile: var(--card); --photo-plate: var(--glass-solid); }
   }
-  /* The title in cursive, for accounts that opensWithAnimation() picks. The
-     drawing is --title-art, set by window.quillOpening. */
+  /* The title in cursive. The drawing is --title-art, set by
+     window.quillOpening. */
   html[data-title="cursive"] .wordmark {
     position: relative;
     width: calc(4.4rem * var(--k, 1));
@@ -1839,14 +1839,12 @@
      while hundreds of quotes load. That is why the word is cut into small
      pieces that appear one by one, instead of one shape being uncovered.
 
-     Only for accounts that opensWithAnimation() picks, further down. That isn't
-     known until sign-in is, so it's remembered on this device. */
+     It plays every time Quill is opened. Anything that opens a window by itself
+     at the start has to wait for quillOpening.done. */
   window.quillOpening = (() => {
-    const KEY = 'quill.opening';
     const root = document.documentElement;
     const byId = (id) => document.getElementById(id);
     let done = Promise.resolve();
-    let played = false;
 
     /* "Quill" in cursive: its outline, from the fonts Great Vibes and, for the
        plainer Q, Italianno (licenses in fonts/), with a rounder
@@ -1866,12 +1864,8 @@
     const BOLD = 12;            /* thickens the hairlines, so they show when small */
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="' +
       [VIEW.x, VIEW.y, VIEW.w, VIEW.h].join(' ') + '"><path stroke="#000" stroke-linejoin="round" stroke-width="' + BOLD + '" d="' + ART + '"/></svg>';
-    function cursive(yes) {
-      if (yes) {
-        root.style.setProperty('--title-art', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
-        root.dataset.title = 'cursive';
-      } else delete root.dataset.title;
-    }
+    root.style.setProperty('--title-art', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+    root.dataset.title = 'cursive';
 
     /* Draws the pieces, works out when each one appears, and returns the
        animations, all the same length so they can't drift apart. */
@@ -2068,8 +2062,7 @@
     }
 
     function play() {
-      if (played || !Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      played = true;
+      if (!Element.prototype.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       root.classList.add('opening');
       /* Whatever goes wrong, never leave it covering the page. */
       const giveUp = new Promise((resolve) => setTimeout(resolve, 8000));
@@ -2079,26 +2072,11 @@
       });
     }
 
-    try {
-      const saved = localStorage.getItem(KEY);
-      /* Nothing saved yet: go by who signed in here last. */
-      const zach = (localStorage.getItem('quill.lastUsername') || '').toLowerCase() === 'zreid';
-      if (saved ? saved === 'on' : zach) { cursive(true); play(); }
-    } catch (e) { /* private browsing */ }
+    play();
+    try { localStorage.removeItem('quill.opening'); } catch (e) { /* from when only some accounts had this */ }
 
-    return {
-      /* Resolves once it's over, or right away if it isn't playing. */
-      get done() { return done; },
-      /* Called when sign-in is known. On a new device that is also the first
-         chance to play it. */
-      allow(yes, opening) {
-        try {
-          localStorage.setItem(KEY, yes ? 'on' : 'off');
-        } catch (e) { /* private browsing */ }
-        cursive(yes);
-        if (yes && opening) play();
-      }
-    };
+    /* Resolves once it's over, or right away if it isn't playing. */
+    return { done };
   })();
 </script>
 
@@ -4844,7 +4822,8 @@
     $('join-yes').hidden = !yes;
     $('join-yes').textContent = yes || '';
     $('join-no').textContent = yes ? 'Not now' : 'OK';
-    if (!$('join-dialog').open) openWindow($('join-dialog'));
+    /* An invite link can get here while the opening is still playing. */
+    window.quillOpening.done.then(() => { if (!$('join-dialog').open) openWindow($('join-dialog')); });
   }
   function tellAboutInvite(title, text) {
     finishInvite();
@@ -4975,12 +4954,6 @@
   function isAdmin() {
     return !!(me && auth.currentUser && myUsername() === ADMIN_USERNAME);
   }
-
-  /* The cursive title, and the quill that writes it when Quill is opened
-     (window.quillOpening).
-     Zach is trying it out first; to give it to everyone, make this return true
-     and drop the zreid check in the script beside #opening. */
-  function opensWithAnimation() { return isAdmin(); }
 
   /* Friends added before August 24, 2026 were saved on one side only, and the
      database now lets someone send quotes only to people who have them as a
@@ -5445,7 +5418,6 @@
       if (native) native.clearReminder();
       me = null;
       openWhenListed = '';
-      window.quillOpening.allow(false);
       $('swipe-lesson').close();
       tabScroll = {};
       savedQuotes = [];
@@ -5479,7 +5451,6 @@
     }
 
     me = { uid: user.uid, name: user.displayName || usernameOf(user) };
-    window.quillOpening.allow(opensWithAnimation(), currentPage === 'boot');
     setAccountName(me.name);
     rememberUsername(usernameOf(user));
     if (hasRecoveryEmail(user)) rememberLoginEmail(usernameOf(user), user.email);
