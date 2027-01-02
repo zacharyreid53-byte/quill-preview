@@ -637,6 +637,25 @@
   }
   .who-option:hover, .who-option.active { background: var(--paper); }
   .who-option[aria-selected="true"] { font-weight: 600; }
+  /* A name, and whose account it's linked to. */
+  .who-option.named { display: flex; align-items: center; gap: var(--s1); padding-block: 0; padding-right: var(--s1); }
+  .who-option.named > span { flex: 1; min-width: 0; padding: var(--s1) 0; }
+  .who-link {
+    display: inline-flex; align-items: center; gap: var(--half);
+    flex: none; max-width: 50%; min-width: 2.75rem; min-height: var(--s5); justify-content: flex-end;
+    margin: 0; padding: 0 var(--s1); border: none; background: none; box-shadow: none;
+    font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; color: var(--accent);
+  }
+  .who-link.set { font-weight: 400; color: var(--ink-soft); }
+  .who-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who-link .icon { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+  #link-body { display: flex; flex-direction: column; gap: var(--s2); }
+  #link-body p { margin: 0; overflow-wrap: anywhere; }
+  #link-body .status:empty { display: none; }
+  .link-friends { max-height: 12rem; overflow-y: auto; }
+  .link-friends label { flex-direction: row; align-items: center; gap: var(--s1); min-height: var(--s5); font-size: var(--type-body); line-height: var(--line-body); color: var(--ink); cursor: pointer; }
+  .link-friends label > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .link-friends label + label { border-top: 1px solid var(--line); }
   /* Stays in sight under a long list. */
   .who-option.new {
     position: sticky;
@@ -928,6 +947,8 @@
   ul.friends .answer-row .danger { color: var(--danger); }
   ul.friends li:has(.answer-row) .friend-name { min-width: 0; overflow-wrap: anywhere; }
 
+  ul.friends .linked-as { flex: 1 0 100%; display: flex; align-items: center; gap: var(--s1); margin-top: calc(-1 * var(--s1)); font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
+  ul.friends .linked-as > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
 
   .invite-note p { margin: 0; font-size: var(--type-body); line-height: var(--line-body); overflow-wrap: anywhere; }
@@ -3045,6 +3066,11 @@
     <ul class="friends" id="requests-list"></ul>
   </section>
 
+  <section id="link-requests-section" hidden>
+    <h2>Is this you?</h2>
+    <ul class="friends" id="link-requests-list"></ul>
+  </section>
+
   <section id="sent-requests-section" hidden>
     <h2>Requests you’ve sent</h2>
     <ul class="friends" id="sent-requests-list"></ul>
@@ -3297,6 +3323,10 @@
       <details>
         <summary>How do I add a friend?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. Or create a link there and text it to them. It works for people who aren’t on Quill yet. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.<span id="help-push" hidden> To hear about requests sent to you, turn on notifications at the top of the Friends tab.</span></p>
+      </details>
+      <details>
+        <summary>How do I link a name to someone’s account?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>When you add or edit a quote, open <strong>Who said it</strong> and tap <strong>Link</strong> beside the name. Pick a friend, who can say yes or no on the Friends tab, or create an invite link for someone who isn’t your friend on Quill yet. You can also choose to share the quotes you save from them. Tap the same spot to unlink. If a friend linked you, you can unlink on the Friends tab.</p>
       </details>
       <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3602,6 +3632,12 @@
   </form>
 </dialog>
 
+<!-- ============ Link a name to someone's account ============ -->
+<dialog class="add-dialog glass" id="link-dialog" aria-labelledby="link-title">
+  <h2 id="link-title"></h2>
+  <div id="link-body"></div>
+</dialog>
+
 <!-- ============ Report or block ============ -->
 <dialog class="add-dialog glass" id="report-dialog" aria-labelledby="report-title">
   <h2 id="report-title">Report</h2>
@@ -3728,6 +3764,7 @@
   /* shareLog[quoteId][recipientUid] = when — so a quote is never sent twice
      to the same person, across all three ways of sharing. */
   let shareLog = {};
+  let shareLogLoaded = false;
   /* Shared collections live at collections/$cid (meta + members + quotes), with
      users/$uid/collections/$cid = true as the index of what I belong to.
      Legacy per-user collections (an object with a name) are detected and
@@ -5741,9 +5778,13 @@
     catch (e) { if (isDenied(e)) return null; throw e; }
   }
 
-  async function createLink(c, oldCode) {
+  function newLinkCode() {
     const bytes = crypto.getRandomValues(new Uint8Array(18));
-    const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+
+  async function createLink(c, oldCode) {
+    const code = newLinkCode();
     await update(ref(db), {
       ...(oldCode ? { ['inviteLinks/' + oldCode]: null } : {}),
       ['inviteLinks/' + code]: {
@@ -5874,6 +5915,7 @@
       $('login-invite-text').textContent = state === 'dead' ? DEAD_LINK
         : state === 'unreachable' ? 'Couldn’t load your invite. Check your internet connection and reload the page.'
         : details.cid ? details.fromName + ' invited you to “' + details.cname + '” on Quill, a book for the funny things people say. Create an account or sign in to join.'
+        : details.key ? details.fromName + ' saves your quotes as “' + details.name + '” on Quill, a book for the funny things people say, and wants to link that name to you. Create an account or sign in to connect.'
         : details.fromName + ' wants to be your friend on Quill, a book for the funny things people say. Create an account or sign in to connect.';
       if (state === 'ready') {
         invite.accepted = true;
@@ -5915,12 +5957,14 @@
     } else if (details.cid && await has('collections/' + details.cid)) {
       finishInvite();
       openCollection(details.cid);
-    } else if (!details.cid && await has('friends/' + details.fromUid)) {
+    } else if (!details.cid && !details.key && await has('friends/' + details.fromUid)) {
       tellAboutInvite('Invite link', 'You and ' + details.fromName + ' are already friends.');
     } else if (!me || me.uid !== uid || !invite) {
       return;
     } else if (details.cid) {
       openJoinDialog('Join “' + details.cname + '”?', details.fromName + ' invited you to this collection. Everyone in it can see the quotes you add to it.', 'Join');
+    } else if (details.key) {
+      openJoinDialog('Are you ' + details.fromName + '’s “' + details.name + '”?', details.fromName + ' saves your quotes under that name and wants to link it to your account. You’ll also be friends on Quill. You can unlink any time.', 'Yes, that’s me');
     } else {
       openJoinDialog('Be friends with ' + details.fromName + '?', 'Friends can send each other quotes and add each other to collections.', 'Accept');
     }
@@ -5956,7 +6000,16 @@
           [mine + 'friendRequests/' + fromUid]: null,
           [theirs + 'sentRequests/' + me.uid]: null,
           [mine + 'sentRequests/' + fromUid]: null,
-          [theirs + 'friendRequests/' + me.uid]: null
+          [theirs + 'friendRequests/' + me.uid]: null,
+          ...(details.key ? {
+            [theirs + 'nameLinks/' + details.key + '/uid']: me.uid,
+            [theirs + 'nameLinks/' + details.key + '/friendName']: me.name,
+            [theirs + 'nameLinks/' + details.key + '/ok']: true,
+            [theirs + 'nameLinks/' + details.key + '/code']: null,
+            [mine + 'linkedBy/' + fromUid + '/' + details.key]: { name: details.name, fromName, at: serverTimestamp(), ok: true },
+            /* It's for one person, so nobody else can use it now. */
+            ['inviteLinks/' + code]: null
+          } : {})
         });
       } else if (!(await get(ref(db, mine + 'collections/' + cid))).exists()) {
         /* An invite that's already waiting may be to be an admin. */
@@ -5976,13 +6029,413 @@
         flashStatus('cd-add-status', 'You’ve joined “' + details.cname + '”.', 8000);
       } else {
         location.hash = '#/friends';
-        flashStatus('friends-status', 'You and ' + fromName + ' are now friends.', 8000);
+        flashStatus('friends-status', details.key ? 'You’re linked as ' + fromName + '’s “' + details.name + '”.' : 'You and ' + fromName + ' are now friends.', 8000);
       }
     } catch (e) {
       tellAboutInvite('Invite link', isDenied(e) ? DEAD_LINK : 'Couldn’t use the invite (' + (e.code || e.message || 'error') + '). Open the link again.');
     } finally {
       remove(claim).catch(() => {});
     }
+  }
+
+  /* ---- Names linked to accounts ----
+     Any name in "Who said it" can be linked to a friend's account, or to
+     whoever opens an invite link made for that name. It's always up to them.
+       users/$me/nameLinks/$key         { name, at, share?, and either
+                                          uid, friendName, ok (once they say yes)
+                                          or code (an invite link nobody has used) }
+       users/$them/linkedBy/$me/$key    { name, fromName, at, share?, ok? }
+     $key is the name, written so "José" and "jose" are the same. Quotes
+     themselves don't change: every quote by that name counts as linked. */
+  let nameLinks = null;      /* null until they load, or if the database rules are older */
+  let linkedBy = {};
+  let linkWindow = null;     /* { name, key, onClose, picked, share } while it's open */
+  let sharingLinked = false;
+  const wontShare = new Set(); /* 'key/qid' that was refused; not tried again until Quill reopens */
+
+  function linkKey(name) {
+    return nameKey(name).replace(/[.$#[\]/%\u0000-\u001f\u007f]/g, (c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+  }
+
+  function resetNameLinks() {
+    nameLinks = null;
+    linkedBy = {};
+    wontShare.clear();
+    $('link-dialog').close();
+    renderLinkRequests();
+  }
+
+  function watchNameLinks() {
+    const changed = () => {
+      renderFriendsList();
+      renderLinkRequests();
+      renderLinkWindow();
+      shareLinkedQuotes();
+    };
+    userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/nameLinks'), (s) => {
+      nameLinks = s.val() || {};
+      changed();
+    }, () => {}));
+    userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/linkedBy'), (s) => {
+      linkedBy = s.val() || {};
+      changed();
+    }, () => {}));
+  }
+
+  /* What a name is linked to, or null. Someone who is no longer a friend and
+     an invite link that ran out don't count. */
+  function linkFor(key) {
+    const link = (nameLinks || {})[key];
+    if (!link) return null;
+    if (link.uid) {
+      const friend = friends.find((f) => f.uid === link.uid);
+      return friend ? { ...link, state: link.ok ? 'linked' : 'asked', friendName: friend.name } : null;
+    }
+    return link.code && link.at + INVITE_MS > Date.now() + (clockOffset || 0) ? { ...link, state: 'invited' } : null;
+  }
+
+  function addLinkButton(option, name, onOpen) {
+    const key = linkKey(name);
+    if (!nameLinks || name.length > 100 || key.length > 400) return;
+    const link = linkFor(key);
+    const label = document.createElement('span');
+    label.textContent = name;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = link ? 'who-link set' : 'who-link';
+    const text = document.createElement('span');
+    text.textContent = !link ? 'Link' : link.state === 'linked' ? link.friendName : link.state === 'asked' ? 'Asked' : 'Invited';
+    b.appendChild(text);
+    if (link && link.state === 'linked') b.appendChild(icon('check'));
+    b.setAttribute('aria-label', !link ? 'Link ' + name + ' to an account'
+      : link.state === 'linked' ? name + ' is linked to ' + link.friendName : name + ', ' + text.textContent.toLowerCase());
+    b.addEventListener('click', (e) => { e.stopPropagation(); onOpen(); });
+    option.classList.add('named');
+    option.replaceChildren(label, b);
+  }
+
+  function openLinkWindow(name, onClose) {
+    linkWindow = { name, key: linkKey(name), onClose, picked: '', share: false };
+    renderLinkWindow();
+    openWindow($('link-dialog'));
+  }
+  $('link-dialog').addEventListener('close', () => {
+    const done = linkWindow && linkWindow.onClose;
+    linkWindow = null;
+    if (done && me) done();
+  });
+
+  function renderLinkWindow() {
+    if (!linkWindow) return;
+    const { name, key } = linkWindow;
+    const link = linkFor(key);
+    const body = $('link-body');
+    const status = document.createElement('p');
+    status.className = 'status';
+    status.setAttribute('role', 'status');
+    status.textContent = linkWindow.say || '';
+    const para = (text, cls) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      if (cls) p.className = cls;
+      return p;
+    };
+    const pane = (...parts) => {
+      const div = document.createElement('div');
+      div.className = 'glass-pane link-box';
+      div.append(...parts);
+      return div;
+    };
+    const row = (cls, ...buttons) => {
+      const div = document.createElement('div');
+      div.className = cls;
+      div.append(...buttons);
+      return div;
+    };
+    const button = (label, cls, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = label;
+      b.addEventListener('click', () => run(b));
+      return b;
+    };
+    const tell = (text) => { if (linkWindow) linkWindow.say = text; status.textContent = text; };
+    const saving = async (b, job, problem) => {
+      if (!online) { tell(OFFLINE_MESSAGE); return; }
+      b.disabled = true;
+      tell('');
+      try { await job(); }
+      catch (e) { tell(e.unconfirmed ? e.message + '.' : problem + ' (' + (e.code || e.message || 'error') + ').'); }
+      b.disabled = false;
+    };
+    const done = button('Done', 'primary', () => $('link-dialog').close());
+
+    const share = document.createElement('label');
+    share.className = 'check-row';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = link ? !!link.share : linkWindow.share;
+    const words = document.createElement('span');
+    const count = quotesSaidBy(key).length;
+    words.textContent = 'Share the quotes I save from ' + name + (count ? ', including the ' + (count === 1 ? 'one' : count) + ' I have now' : '');
+    share.append(box, words);
+    box.addEventListener('change', () => {
+      if (!link) { linkWindow.share = box.checked; return; }
+      const wanted = box.checked;
+      saving(box, async () => {
+        const changes = { ['users/' + me.uid + '/nameLinks/' + key + '/share']: wanted || null };
+        if (link.state === 'asked') changes['users/' + link.uid + '/linkedBy/' + me.uid + '/' + key + '/share'] = wanted || null;
+        await update(ref(db), changes);
+        if (!wanted && link.state === 'linked') tell('New quotes won’t be shared. Ones already shared stay with ' + link.friendName + '.');
+      }, 'Couldn’t change that').then(() => renderLinkWindow());
+    });
+
+    $('link-title').textContent = !link ? 'Link ' + name + ' to an account'
+      : link.state === 'linked' ? name + ' is linked' : link.state === 'asked' ? 'Waiting for an answer' : 'Invite ' + name;
+    const parts = [];
+    if (link && link.uid) {
+      parts.push(pane(para(link.state === 'linked'
+        ? name + ' is ' + link.friendName + ' on Quill.'
+        : link.friendName + ' can say yes on their Friends tab.')));
+      parts.push(share, status, row('form-actions', done, button(link.state === 'linked' ? 'Unlink' : 'Cancel request', 'quiet danger', (b) => {
+        if (link.state === 'linked' && !confirm('Unlink ' + name + ' from ' + link.friendName + '? Your quotes stay as they are.')) return;
+        saving(b, () => update(ref(db), unlinkPaths(link.uid, key)), 'Couldn’t undo that');
+      })));
+    } else if (link) {
+      const url = INVITE_SITE + link.code;
+      const text = 'I save your quotes on Quill, a book for the funny things people say. Connect with me: ' + url;
+      const buttons = row('share-row');
+      if (canShareText()) buttons.appendChild(button('Send link…', '', () => (native ? native.shareText(text) : navigator.share({ text })).catch(() => {})));
+      buttons.appendChild(button('Copy link', '', () => copyToClipboard(url, () => tell('Copied. Paste it in a message.'), () => tell(url))));
+      const until = new Date(link.at + INVITE_MS).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+      const hint = para('Send it only to ' + name + '. It works once, until ' + until + ', and makes you friends. ', 'form-hint');
+      hint.appendChild(button('Turn off', 'quiet danger', (b) => saving(b, () => update(ref(db), {
+        ['users/' + me.uid + '/nameLinks/' + key]: null, ['inviteLinks/' + link.code]: null
+      }), 'Couldn’t turn it off')));
+      parts.push(pane(buttons, hint), share, status, row('form-actions', done));
+    } else {
+      if (!friends.some((f) => f.uid === linkWindow.picked)) linkWindow.picked = '';
+      const ask = button('Ask to link', 'primary', (b) => {
+        const person = friends.find((f) => f.uid === linkWindow.picked);
+        if (person) saving(b, () => askToLink(name, key, person, linkWindow.share), 'Couldn’t ask');
+      });
+      ask.disabled = !linkWindow.picked;
+      if (friends.length) {
+        const list = document.createElement('div');
+        list.className = 'link-friends';
+        list.setAttribute('role', 'radiogroup');
+        list.setAttribute('aria-label', 'Your friends on Quill');
+        friends.forEach((f) => {
+          const label = document.createElement('label');
+          const words = document.createElement('span');
+          words.textContent = f.name;
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'link-friend';
+          radio.checked = f.uid === linkWindow.picked;
+          radio.addEventListener('change', () => { linkWindow.picked = f.uid; ask.disabled = false; });
+          label.append(words, radio);
+          list.appendChild(label);
+        });
+        parts.push(pane(para('Your friends on Quill', 'share-title'), list));
+      }
+      parts.push(pane(
+        para(friends.length ? 'Not your friend on Quill yet?' : 'Invite ' + name, 'share-title'),
+        para('Send a link. It works even if they’re new to Quill.', 'form-hint'),
+        row('share-row', button('Create a link', '', (b) => saving(b, () => inviteByName(name, key, linkWindow.share), 'Couldn’t create a link')))
+      ));
+      parts.push(share, status, row('form-actions', ...(friends.length ? [ask] : []), button('Cancel', '', () => $('link-dialog').close())));
+    }
+    body.replaceChildren(...parts);
+  }
+
+  function unlinkPaths(uid, key) {
+    return {
+      ['users/' + me.uid + '/nameLinks/' + key]: null,
+      ['users/' + uid + '/linkedBy/' + me.uid + '/' + key]: null
+    };
+  }
+  /* A link that ran out, or to someone who's no longer a friend. */
+  function clearOldLink(key) {
+    const old = nameLinks[key];
+    return old && old.code ? { ['inviteLinks/' + old.code]: null } : {};
+  }
+
+  async function askToLink(name, key, person, share) {
+    const shared = share ? { share: true } : {};
+    try {
+      await update(ref(db), {
+        ...clearOldLink(key),
+        ['users/' + me.uid + '/nameLinks/' + key]: { name, uid: person.uid, friendName: person.name, at: serverTimestamp(), ...shared },
+        ['users/' + person.uid + '/linkedBy/' + me.uid + '/' + key]: { name, fromName: me.name, at: serverTimestamp(), ...shared }
+      });
+    } catch (e) {
+      if (!isDenied(e)) throw e;
+      const unconfirmed = new Error(await confirmFriend(person));
+      unconfirmed.unconfirmed = true;
+      throw unconfirmed;
+    }
+  }
+
+  async function inviteByName(name, key, share) {
+    const code = newLinkCode();
+    await update(ref(db), {
+      ...clearOldLink(key),
+      ['inviteLinks/' + code]: { fromUid: me.uid, fromName: me.name, at: serverTimestamp(), name, key },
+      ['users/' + me.uid + '/nameLinks/' + key]: { name, code, at: serverTimestamp(), ...(share ? { share: true } : {}) }
+    });
+  }
+
+  /* When someone is removed or blocked. */
+  async function dropLinksWith(uid) {
+    const changes = {};
+    Object.keys(nameLinks || {}).forEach((key) => {
+      if (nameLinks[key].uid === uid) Object.assign(changes, unlinkPaths(uid, key));
+    });
+    Object.keys(linkedBy[uid] || {}).forEach((key) => Object.assign(changes, {
+      ['users/' + me.uid + '/linkedBy/' + uid + '/' + key]: null,
+      ['users/' + uid + '/nameLinks/' + key]: null
+    }));
+    for (const path of Object.keys(changes)) await removeQuietly(path);
+  }
+
+  /* ---- Names friends have for me ---- */
+  function linksToMe(answered) {
+    return friends.flatMap((f) => Object.keys(linkedBy[f.uid] || {})
+      .map((key) => ({ key, friend: f, ...linkedBy[f.uid][key] }))
+      .filter((l) => typeof l.name === 'string' && !!l.ok === answered));
+  }
+  function linkRequests() { return linksToMe(false).filter((l) => !blocks[l.friend.uid]); }
+
+  async function answerLink(l, yes) {
+    const mine = 'users/' + me.uid + '/linkedBy/' + l.friend.uid + '/' + l.key;
+    const theirs = 'users/' + l.friend.uid + '/nameLinks/' + l.key;
+    if (yes) {
+      await update(ref(db), { [mine + '/ok']: true, [theirs + '/ok']: true });
+    } else {
+      /* Theirs may be gone already. */
+      await removeQuietly(theirs);
+      await remove(ref(db, mine));
+    }
+  }
+
+  function renderLinkRequests() {
+    const waiting = linkRequests();
+    $('link-requests-section').hidden = waiting.length === 0;
+    $('link-requests-list').replaceChildren(...waiting.map((l) => {
+      const li = document.createElement('li');
+      const words = document.createElement('span');
+      words.className = 'friend-name';
+      words.textContent = 'Are you ' + l.friend.name + '’s “' + l.name + '”?';
+      const more = document.createElement('span');
+      more.className = 'request-when';
+      more.textContent = l.friend.name + ' saves your quotes under that name and wants to link it to your account.' +
+        (l.share ? ' You’ll get the quotes too, under “Shared with me”.' : '');
+      words.appendChild(more);
+      const answer = async (yes) => {
+        if (!online) { flashStatus('friends-status', OFFLINE_MESSAGE, 6000); return; }
+        yesBtn.disabled = noBtn.disabled = true;
+        try {
+          await answerLink(l, yes);
+          if (yes) flashStatus('friends-status', 'You’re linked as ' + l.friend.name + '’s “' + l.name + '”.', 6000);
+        } catch (e) {
+          flashStatus('friends-status', 'Couldn’t answer (' + (e.code || e.message || 'error') + ').', 6000);
+          yesBtn.disabled = noBtn.disabled = false;
+        }
+      };
+      const yesBtn = document.createElement('button');
+      yesBtn.type = 'button';
+      yesBtn.textContent = 'Yes, that’s me';
+      yesBtn.addEventListener('click', () => answer(true));
+      const noBtn = document.createElement('button');
+      noBtn.type = 'button';
+      noBtn.className = 'danger';
+      noBtn.textContent = 'No';
+      noBtn.addEventListener('click', () => answer(false));
+      li.append(words, reportButton({ kind: 'person', aboutUid: l.friend.uid, aboutName: l.friend.name, text: l.name }), answerRow(yesBtn, noBtn));
+      return li;
+    }));
+    updateRequestBadges();
+  }
+
+  /* Under a friend's name: what I call them, and what they call me. */
+  function linkedLines(f) {
+    const line = (text, unlink) => {
+      const row = document.createElement('div');
+      row.className = 'linked-as';
+      const words = document.createElement('span');
+      words.textContent = text;
+      row.appendChild(words);
+      if (unlink) row.appendChild(personButton('Unlink', unlink));
+      return row;
+    };
+    const mine = Object.keys(nameLinks || {}).map(linkFor)
+      .filter((l) => l && l.uid === f.uid && l.state === 'linked').map((l) => line('You save their quotes as “' + l.name + '”'));
+    const theirs = linksToMe(true).filter((l) => l.friend.uid === f.uid).map((l) => line('Saves your quotes as “' + l.name + '”', async (b) => {
+      if (!confirm('Unlink yourself from ' + f.name + '’s “' + l.name + '”?')) return;
+      if (!online) { flashStatus('friends-status', OFFLINE_MESSAGE, 6000); return; }
+      b.disabled = true;
+      try { await answerLink(l, false); }
+      catch (e) { b.disabled = false; flashStatus('friends-status', 'Couldn’t unlink (' + (e.code || e.message || 'error') + ').', 6000); }
+    }));
+    return mine.concat(theirs);
+  }
+
+  /* ---- Sharing what someone said with them ---- */
+  /* From my own list, and only once they're saved. */
+  function quotesSaidBy(key) {
+    return savedQuotes.filter((q) => !q.sharedBy && (partsOf(q) || [q]).some((p) => p.by && linkKey(p.by) === key));
+  }
+
+  /* Sends whatever hasn't been sent yet, when a link is accepted and whenever
+     a quote is added. Their copy has the same id as mine and goes in one step
+     with the record of sending it, so two devices can't both send it. */
+  async function shareLinkedQuotes() {
+    if (sharingLinked || !me || !online || !nameLinks || !shareLogLoaded || !quotesLoaded) return;
+    const uid = me.uid;
+    sharingLinked = true;
+    try {
+      for (;;) {
+        const next = nextToShare();
+        if (!next) break;
+        const { q, link, key } = next;
+        wontShare.add(key + '/' + q.id); /* one try each time Quill is opened */
+        try {
+          const media = await mediaFor(q);
+          if (!me || me.uid !== uid) break;
+          const theirs = 'users/' + link.uid + '/';
+          const photo = (media && media.photo && photoOf(q)) || null;
+          await update(ref(db), {
+            [theirs + 'quotes/' + q.id]: { ...quoteFields(q), photo, added: new Date().toISOString(), fav: false, sharedBy: me.name, sharedByUid: uid },
+            ...(photo ? { [theirs + 'media/' + q.id]: { photo: media.photo } } : {}),
+            ['users/' + uid + '/shares/' + q.id + '/' + link.uid]: { at: new Date().toISOString(), qid: q.id }
+          });
+        } catch (e) { /* tried again next time */ }
+        if (!me || me.uid !== uid) break;
+      }
+    } finally {
+      sharingLinked = false;
+    }
+  }
+  function nextToShare() {
+    for (const key of Object.keys(nameLinks || {})) {
+      const link = linkFor(key);
+      if (!link || link.state !== 'linked' || !link.share) continue;
+      const q = quotesSaidBy(key).find((x) => !alreadyShared(x.id, link.uid) && !(link.skip || {})[x.id]
+        && !wontShare.has(key + '/' + x.id) && !notAllowed(x.text, x.by, x.note));
+      if (q) return { q, link, key };
+    }
+    return null;
+  }
+
+  /* A quote taken back from someone isn't sent to them again. */
+  async function keepUnshared(quoteId, uid) {
+    const changes = {};
+    Object.keys(nameLinks || {}).forEach((key) => {
+      if (nameLinks[key].uid === uid) changes['users/' + me.uid + '/nameLinks/' + key + '/skip/' + quoteId] = true;
+    });
+    if (Object.keys(changes).length) await update(ref(db), changes);
   }
 
   /* ---- Friend requests ----
@@ -6055,7 +6508,7 @@
   }
 
   function updateRequestBadges() {
-    const friendCount = friendRequests.length;
+    const friendCount = friendRequests.length + linkRequests().length;
     const joinCount = totalCollectionActionable();
     /* Reports are under the account button, so it gets the dot for them. */
     if (reports.length) $('account-toggle').dataset.waiting = '';
@@ -6310,6 +6763,7 @@
         try {
           /* Or they could use it to become friends again. */
           if (myInviteLink) await update(ref(db), clearLink(linkPath(null), myInviteLink));
+          await dropLinksWith(f.uid);
           await remove(ref(db, 'users/' + me.uid + '/friends/' + f.uid));
           await remove(ref(db, 'users/' + f.uid + '/friends/' + me.uid));
         } catch (e) {
@@ -6317,6 +6771,7 @@
         }
       });
       li.appendChild(delBtn);
+      li.append(...linkedLines(f));
 
       list.appendChild(li);
     });
@@ -6516,8 +6971,10 @@
       friends = [];
       friendRequests = [];
       sentRequests = [];
+      resetNameLinks();
       updateRequestBadges();
       shareLog = {};
+      shareLogLoaded = false;
       setAuthMode(signupError ? 'signup' : 'signin');
       $('su-error').textContent = signupError;
       signupError = '';
@@ -6541,6 +6998,7 @@
     checkLocalImport();
     watchSafety();
     watchMyInviteLink();
+    watchNameLinks();
     watchDeleted();
     startPush().catch(() => {});
     renderAccount();
@@ -6570,7 +7028,9 @@
         .filter((f) => f && typeof f.name === 'string' && f.name);
       friends.sort((a, b) => a.name.localeCompare(b.name));
       renderFriendsList();
+      renderLinkRequests();
       populateShareWith();
+      shareLinkedQuotes();
     });
 
     unsubscribeFriendRequests = onValue(ref(db, 'users/' + me.uid + '/friendRequests'), (snap) => {
@@ -6616,7 +7076,9 @@
 
     unsubscribeShares = onValue(ref(db, 'users/' + me.uid + '/shares'), (snap) => {
       shareLog = snap.val() || {};
+      shareLogLoaded = true;
       renderList();
+      shareLinkedQuotes();
     });
 
     openId = null;
@@ -7694,6 +8156,7 @@
   async function unshareFrom(quoteId, recipient, statusEl) {
     if (!confirm('Remove this quote from ' + recipient.name + '’s collection?')) return;
     try {
+      await keepUnshared(quoteId, recipient.uid);
       if (recipient.theirQid) {
         await eraseCopy(recipient.uid, recipient.theirQid);
       }
@@ -10146,6 +10609,7 @@
       list.scrollTop = 0;
       shown.forEach((name) => {
         const option = addOption(name, (e) => pick(name, e));
+        addLinkButton(option, name, () => { close(); openLinkWindow(name, open); });
         if (nameKey(name) === nameKey(input.value)) option.setAttribute('aria-selected', 'true');
       });
       if (!typed) {
@@ -10198,6 +10662,7 @@
 
     who.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
+      if (e.target.closest('.who-link') && (e.key === 'Enter' || e.key === ' ')) return;
       if (menu.hidden) {
         /* Typing on the closed box starts a search. */
         const letter = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -10942,6 +11407,7 @@
     quotesLoaded = loaded;
     renderList();
     if (arrived) offerYear();
+    shareLinkedQuotes();
   }
 
   /* ---- Guess who said it ----
@@ -11646,6 +12112,7 @@
     collectionInvites.filter((i) => i.ownerUid === uid).forEach((i) => {
       paths.push('collections/' + i.cid + '/invites/' + me.uid, mine + 'collectionInvites/' + i.cid);
     });
+    await dropLinksWith(uid);
     await update(ref(db), Object.fromEntries(paths.map((p) => [p, null])));
   }
 
@@ -12110,6 +12577,21 @@
         await remove(ref(db, 'users/' + uid + '/' + node + '/' + k));
       }
     }
+    try {
+      const links = await mine('nameLinks');
+      for (const k of Object.keys(links)) {
+        if (links[k].code) await gone('inviteLinks/' + links[k].code);
+        if (links[k].uid) await gone('users/' + links[k].uid + '/linkedBy/' + uid + '/' + k);
+        await gone('users/' + uid + '/nameLinks/' + k);
+      }
+      const by = await mine('linkedBy');
+      for (const from of Object.keys(by)) {
+        for (const k of Object.keys(by[from])) {
+          await gone('users/' + from + '/nameLinks/' + k);
+          await gone('users/' + uid + '/linkedBy/' + from + '/' + k);
+        }
+      }
+    } catch (e) { if (!isDenied(e)) throw e; }
     for (const node of ['quotes', 'collections']) {
       for (const k of Object.keys(await mine(node))) await remove(ref(db, 'users/' + uid + '/' + node + '/' + k));
     }
