@@ -1662,7 +1662,7 @@
     font-weight: 800;
     text-align: center;
   }
-  /* A quote's photo and voice clip, on its card and in the quote forms. */
+  /* A quote's photo, on its card and in the quote forms. */
   .quote-media { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
   ul.quotes .quote-media { margin-top: var(--s1); }
   .selecting .quote-media, .unselectable .quote-media { pointer-events: none; }
@@ -1679,14 +1679,11 @@
   }
   .photo-open img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-touch-callout: none; pointer-events: none; }
   .photo-open img[hidden] { display: none; }
-  button.clip-play, .attach-buttons button { display: inline-flex; align-items: center; gap: var(--s1); }
-  button.clip-play { border-radius: 999px; font-variant-numeric: tabular-nums; }
-  button.clip-play.on { border-color: var(--accent); color: var(--accent); }
+  .attach-buttons button { display: inline-flex; align-items: center; gap: var(--s1); }
   .attach { display: flex; flex-direction: column; gap: var(--s1); }
   .attach-buttons { display: flex; flex-wrap: wrap; gap: var(--s1); }
   .attach .form-hint:empty { display: none; }
   .attach-item { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s1); }
-  button.recording { border-color: var(--danger); color: var(--danger); font-variant-numeric: tabular-nums; }
   #photo-full { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto var(--s2); border-radius: var(--r-card); }
   .back-context { margin: 0; font-family: var(--font-display); font-size: var(--type-quote); line-height: var(--line-quote); overflow-wrap: anywhere; }
   /* Both sides take up room, so the card is one height the whole way round:
@@ -2021,9 +2018,6 @@
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16M12 3v3M12 10.5v3M12 18v3" /></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 17l5-5 4 4 2.5-2.5 5.5 5M15.5 9.5h.01" /></symbol>
-  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5.5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5zM6 11.5a6 6 0 0 0 12 0M12 17.5v3M9 20.5h6" /></symbol>
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></symbol>
-  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z" /></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M12 4.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.7C4.3 15 3.5 13.4 3.5 11.5c0-4 3.5-7 8.5-7z" /></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.1 12 20 12 20z" /></symbol>
@@ -2543,7 +2537,7 @@
             <label class="check-row"><input type="checkbox" id="f-sensitive" aria-describedby="f-sensitive-hint"> <span>Mark as sensitive</span></label>
             <p class="form-hint" id="f-sensitive-hint" role="status"></p>
           </div>
-          <div class="attach" id="f-attach" role="group" aria-label="Photo or voice clip"></div>
+          <div class="attach" id="f-attach" role="group" aria-label="Photo"></div>
           <div id="f-collection-field" role="group" aria-labelledby="f-collection-label" hidden>
             <p class="share-title" id="f-collection-label">Add to collection <span style="text-transform:none; letter-spacing:0;">(optional)</span></p>
             <div class="share-row" id="f-collections"></div>
@@ -2599,7 +2593,7 @@
         <label class="check-row"><input type="checkbox" id="e-sensitive" aria-describedby="e-sensitive-hint"> <span>Mark as sensitive</span></label>
         <p class="form-hint" id="e-sensitive-hint" role="status"></p>
       </div>
-      <div class="attach" id="e-attach" role="group" aria-label="Photo or voice clip"></div>
+      <div class="attach" id="e-attach" role="group" aria-label="Photo"></div>
       <div class="form-actions">
         <button class="primary" type="submit" id="e-submit">Save changes</button>
         <button type="button" class="quiet" id="e-cancel">Cancel</button>
@@ -2808,7 +2802,7 @@
             <label class="check-row"><input type="checkbox" id="cd-sensitive" aria-describedby="cd-sensitive-hint"> <span>Mark as sensitive</span></label>
             <p class="form-hint" id="cd-sensitive-hint" role="status"></p>
           </div>
-          <div class="attach" id="cd-attach" role="group" aria-label="Photo or voice clip"></div>
+          <div class="attach" id="cd-attach" role="group" aria-label="Photo"></div>
         </div>
         <div class="form-actions">
           <button class="primary" type="submit" id="cd-submit">Save quote</button>
@@ -3121,8 +3115,8 @@
         <p>On the Quotes tab, tap the + button. Write the quote, choose who said it, and tap <strong>Save quote</strong>. For a back-and-forth, tap <strong>+ Add a reply</strong>.</p>
       </details>
       <details>
-        <summary>Can I add a photo or a voice clip?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Yes, one of each. When you add or edit a quote, tap <strong>Add a photo</strong> or <strong>Record a clip</strong>. A clip can be up to a minute long. They go along when you share the quote with a friend or add it to a collection, and only people who can see the quote can see or play them. Adding or changing one later doesn’t change copies you already shared.</p>
+        <summary>Can I add a photo?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Yes, one for each quote. When you add or edit a quote, tap <strong>Add a photo</strong>. It goes along when you share the quote with a friend or add it to a collection, and only people who can see the quote can see it. Adding or changing a photo later doesn’t change copies you already shared.</p>
       </details>
       <details>
         <summary>Can I add a quote without a signal?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3250,7 +3244,7 @@
       </details>
       <details>
         <summary>How do I save a copy of my quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open <a href="#/import">Bulk import &amp; export</a> and choose <strong>Download as a file</strong>. Photos and voice clips aren’t in the file.</p>
+        <p>Open <a href="#/import">Bulk import &amp; export</a> and choose <strong>Download as a file</strong>. Photos aren’t in the file.</p>
       </details>
       <details>
         <summary>How do I delete my account?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3465,7 +3459,7 @@
   <form class="add" id="report-form">
     <div class="glass-pane">
     <p class="form-hint" id="report-subject"></p>
-    <p class="form-hint" id="report-media" hidden>The photo or voice clip with it is sent in the report too.</p>
+    <p class="form-hint" id="report-media" hidden>The photo with it is sent in the report too.</p>
     <label>What’s wrong?
       <select id="report-reason">
         <option>Hateful or bullying</option>
@@ -5194,7 +5188,7 @@
     if (q.addedByUid && q.addedByUid !== me.uid) {
       buttons.appendChild(reportButton({
         kind: 'collection quote', aboutUid: q.addedByUid, aboutName: q.addedBy || 'Someone',
-        text: q.text, path: 'collections/' + c.id + '/quotes/' + (q.quoteId || q.id), photo: photoOf(q), clip: clipOf(q)
+        text: q.text, path: 'collections/' + c.id + '/quotes/' + (q.quoteId || q.id), photo: photoOf(q)
       }));
     }
     /* Anyone can add; only the person who added it, the owner or an admin can remove. */
@@ -6821,7 +6815,7 @@
   /* What every copy of a quote carries, wherever it's sent. A sensitive mark
      goes along; clearing Quill's own flag counts only for my copy. */
   function quoteFields(q) {
-    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), said: fmtSaid(q.said) ? q.said : null, sensitive: q.sensitive === true || null, photo: photoOf(q), clip: clipOf(q) };
+    return { text: q.text, by: q.by || '', note: q.note || '', parts: partsOf(q), said: fmtSaid(q.said) ? q.said : null, sensitive: q.sensitive === true || null, photo: photoOf(q) };
   }
 
   /* ---- The date a quote was said ----
@@ -7094,27 +7088,19 @@
     return bq;
   }
 
-  /* ---- Photos and voice clips ----
-     A quote can have one of each. The quote itself only says so: photo is
-     {w, h, at} and clip is {s, at}, where s is seconds and at is when it was
-     added. The files are kept beside the quotes, under media instead of
-     quotes and with the same id, so that lists load without them. They're
-     text ("data:image/jpeg;base64,..."). Every copy of a quote has its own
-     copy of the files, and the database rules let in only people who can see
-     that quote. */
+  /* ---- Photos ----
+     A quote can have one photo. The quote itself only says so: photo is
+     {w, h, at}, where at is when it was added. The file is kept beside the
+     quotes, under media instead of quotes and with the same id, so that lists
+     load without it. It's text ("data:image/jpeg;base64,..."). Every copy of a
+     quote has its own copy of the file, and the database rules let in only
+     people who can see that quote. */
   const PHOTO_ROOM = 400000;   /* characters; the same as in the database rules */
-  const CLIP_ROOM = 1400000;
-  const CLIP_SECONDS = 60;
-  const CLIP_TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'];
   const whole = (n) => (Number.isFinite(n) && n > 0 ? Math.round(n) : 0);
 
   function photoOf(q) {
     const { w, h, at } = q.photo || {};
     return whole(w) && whole(h) ? { w: whole(w), h: whole(h), at: whole(at) } : null;
-  }
-  function clipOf(q) {
-    const { s, at } = q.clip || {};
-    return whole(s) ? { s: whole(s), at: whole(at) } : null;
   }
   /* Where the files of the quote at this path are. */
   function mediaPath(path) { return path.replace('/quotes/', '/media/'); }
@@ -7139,19 +7125,16 @@
   /* The files of a quote in my own list. Until every copy is sent, they're
      still on this device. */
   async function mediaFor(q) {
-    if (!photoOf(q) && !clipOf(q)) return null;
+    if (!photoOf(q)) return null;
     return (await readHeld(q.id)) || (await get(ref(db, 'users/' + me.uid + '/media/' + q.id))).val();
   }
 
   /* Saves a quote and its files in one step. */
   function writeQuote(path, data, media) {
-    const has = (kind) => !!(data[kind] && media && media[kind]);
-    const quote = { ...data, photo: has('photo') ? data.photo : null, clip: has('clip') ? data.clip : null };
-    if (!quote.photo && !quote.clip) return set(ref(db, path), quote);
-    return update(ref(db), {
-      [path]: quote,
-      [mediaPath(path)]: { photo: quote.photo && media.photo, clip: quote.clip && media.clip }
-    });
+    const photo = (media && media.photo && data.photo) || null;
+    const quote = { ...data, photo };
+    if (!photo) return set(ref(db, path), quote);
+    return update(ref(db), { [path]: quote, [mediaPath(path)]: { photo: media.photo } });
   }
 
   /* Changes a quote in my own list. files has only the ones that changed. */
@@ -7164,8 +7147,8 @@
   }
 
   function dataToUrl(data) {
-    const [, type, body] = /^data:(image\/jpeg|audio\/mp4|audio\/webm);base64,(.*)$/.exec(data) || [];
-    if (!type) throw new Error('not a photo or clip');
+    const [, type, body] = /^data:(image\/jpeg);base64,(.*)$/.exec(data) || [];
+    if (!type) throw new Error('not a photo');
     return URL.createObjectURL(new Blob([Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0))], { type }));
   }
   function blobToData(blob) {
@@ -7197,7 +7180,6 @@
     return mediaUrls.get(key);
   }
   function forgetMedia() {
-    stopClip();
     setAttached('e');
     if ($('photo-dialog').open) $('photo-dialog').close();
     $('photo-full').removeAttribute('src');
@@ -7244,90 +7226,25 @@
     return b;
   }
 
-  /* One player for every clip, kept out of the lists, which are drawn again
-     while it plays. */
-  const player = new Audio();
-  const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-  const brokenClips = new Set();
-  let playingClip = '';
-  const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
-
-  function paintClip(b) {
-    const on = playingClip === b.dataset.clip;
-    b.classList.toggle('on', on);
-    b.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-play');
-    b.querySelector('span').textContent = brokenClips.has(b.dataset.clip) ? 'Couldn’t play. Tap to try again.'
-      : clock(on && player.src.startsWith('blob:') ? player.currentTime : +b.dataset.seconds);
-    b.setAttribute('aria-label', on ? 'Stop the voice clip' : 'Play the voice clip, ' + b.dataset.seconds + ' seconds');
-  }
-  function paintClips() { document.querySelectorAll('button.clip-play').forEach(paintClip); }
-  function stopClip() {
-    playingClip = '';
-    player.pause();
-    paintClips();
-  }
-  async function playClip(key, load) {
-    if (playingClip === key) { stopClip(); return; }
-    playingClip = key;
-    brokenClips.delete(key);
-    try {
-      let { url, loading } = load();
-      if (!url) {
-        /* iPhones only allow sound that starts in the tap itself, so start
-           with silence while the clip is on its way. */
-        player.src = SILENCE;
-        player.play().catch(() => {});
-        paintClips();
-        url = await loading;
-        if (playingClip !== key) return;
-      }
-      player.src = url;
-      paintClips();
-      await player.play();
-    } catch (e) {
-      if (playingClip !== key) return;
-      brokenClips.add(key);
-      stopClip();
-    }
-  }
-  player.addEventListener('ended', () => { if (player.src.startsWith('blob:')) stopClip(); });
-  player.addEventListener('timeupdate', paintClips);
-
-  function clipButton(clip, key, load) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'clip-play';
-    b.dataset.clip = key;
-    b.dataset.seconds = clip.s;
-    b.append(icon('play'), document.createElement('span'));
-    paintClip(b);
-    b.addEventListener('click', (e) => { e.stopPropagation(); playClip(key, load); });
-    return b;
-  }
-
-  /* A quote's photo and clip, under its words. */
+  /* A quote's photo, under its words. */
   function addMedia(card, q, path) {
-    const photo = photoOf(q), clip = clipOf(q);
-    if (!photo && !clip) return;
+    const photo = photoOf(q);
+    if (!photo) return;
     const box = document.createElement('div');
     box.className = 'quote-media';
-    if (photo) box.appendChild(photoButton(photo, () => loadMedia(path, 'photo', photo.at), 20, (mediaUrls.get(mediaKey(path, 'photo', photo.at)) || {}).url));
-    if (clip) box.appendChild(clipButton(clip, mediaKey(path, 'clip', clip.at), () => loadMedia(path, 'clip', clip.at)));
+    box.appendChild(photoButton(photo, () => loadMedia(path, 'photo', photo.at), 20, (mediaUrls.get(mediaKey(path, 'photo', photo.at)) || {}).url));
     card.appendChild(box);
   }
 
-  /* ---- Adding them in a quote form ('f', 'e' or 'cd') ----
-     files holds only what was added (or null for what was removed) since the
-     form was opened. */
+  /* ---- Adding one in a quote form ('f', 'e' or 'cd') ----
+     files holds the photo only if it was added (or null if it was removed)
+     since the form was opened. */
   const attached = {};
-  let recording = null;   /* {form, recorder, began, timer} */
-  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 
   function setAttached(form, q) {
-    if (recording && recording.form === form) { recording.dropped = true; stopRecording(); }
     if (attached[form]) Object.values(attached[form].urls).forEach((url) => URL.revokeObjectURL(url));
     attached[form] = {
-      photo: q ? photoOf(q) : null, clip: q ? clipOf(q) : null,
+      photo: q ? photoOf(q) : null,
       path: q ? 'users/' + me.uid + '/media/' + q.id : '',
       files: {}, urls: {}, busy: null, hint: ''
     };
@@ -7335,22 +7252,20 @@
   }
   function newMedia(form) {
     const { files } = attached[form];
-    return files.photo || files.clip ? { ...files } : null;
+    return files.photo ? { ...files } : null;
   }
   function attach(form, kind, about, data) {
     const a = attached[form];
     if (a.urls[kind]) { URL.revokeObjectURL(a.urls[kind]); delete a.urls[kind]; }
-    if (playingClip === form + ' clip') stopClip();
     a[kind] = about;
     a.files[kind] = data;
     if (data) a.urls[kind] = dataToUrl(data);
   }
 
-  /* Saving waits for a photo being made smaller, and ends a recording. */
+  /* Saving waits for a photo that's still being made smaller. */
   async function attachReady(form) {
     const submit = $(form + '-submit');
     submit.disabled = true;
-    if (recording && recording.form === form) stopRecording();
     await attached[form].busy;
     submit.disabled = false;
   }
@@ -7378,86 +7293,13 @@
     if (attached[form] === a) renderAttached(form);
   }
 
-  async function startRecording(form) {
-    const a = attached[form];
-    if (recording || a.asking) return;
-    stopClip();
-    a.asking = true;
-    let stream = null;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch (e) {
-      a.hint = e.name === 'NotFoundError' ? 'This device doesn’t have a microphone.'
-        : native ? 'Quill can’t use the microphone. Turn it on for Quill in your iPhone’s Settings.'
-        : 'Quill can’t use the microphone. Allow it for this site in your browser’s settings.';
-    }
-    a.asking = false;
-    if (attached[form] !== a || !$(form + '-attach').offsetParent || recording) {
-      if (stream) stream.getTracks().forEach((track) => track.stop());
-      return;
-    }
-    if (!stream) { renderAttached(form); return; }
-    a.hint = '';
-    const mimeType = CLIP_TYPES.find((type) => MediaRecorder.isTypeSupported(type));
-    const pieces = [];
-    const r = { form, began: 0, seconds: 0 };
-    a.busy = Promise.all([a.busy, new Promise((resolve) => {
-      const finish = async () => {
-        r.seconds = r.seconds || (performance.now() - r.began) / 1000;   /* the phone ended it */
-        stream.getTracks().forEach((track) => track.stop());
-        clearInterval(r.timer);
-        if (recording === r) recording = null;
-        try {
-          const blob = new Blob(pieces, { type: (r.recorder.mimeType || mimeType || '').split(';')[0] });
-          const data = blob.size ? await blobToData(blob) : '';
-          if (r.dropped || attached[form] !== a) return;
-          if (!data) a.hint = 'Nothing was recorded. Try again.';
-          else if (data.length > CLIP_ROOM) a.hint = 'That clip is too big to save. Try a shorter one.';
-          else attach(form, 'clip', { s: Math.max(1, Math.round(r.seconds)), at: Date.now() }, data);
-        } catch (e) {
-          a.hint = 'Couldn’t keep that recording. Try again.';
-        } finally {
-          if (attached[form] === a) renderAttached(form);
-          resolve();
-        }
-      };
-      try {
-        r.recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 48000 });
-        r.recorder.addEventListener('dataavailable', (e) => { if (e.data.size) pieces.push(e.data); });
-        r.recorder.addEventListener('stop', finish);
-        r.recorder.start();
-        r.began = performance.now();
-        recording = r;
-        r.timer = setInterval(() => {
-          const seconds = (performance.now() - r.began) / 1000;
-          const words = $(form + '-attach').querySelector('.recording span');
-          if (words) words.textContent = 'Stop ' + clock(seconds);
-          if (seconds >= CLIP_SECONDS) stopRecording();
-        }, 200);
-      } catch (e) {
-        stream.getTracks().forEach((track) => track.stop());
-        a.hint = 'This browser can’t record a clip.';
-        resolve();
-      }
-    })]);
-    renderAttached(form);
-  }
-  function stopRecording() {
-    const r = recording;
-    if (!r) return;
-    recording = null;
-    clearInterval(r.timer);
-    r.seconds = Math.min(CLIP_SECONDS, (performance.now() - r.began) / 1000);
-    if (r.recorder.state !== 'inactive') r.recorder.stop();
-  }
-
   function renderAttached(form) {
     const a = attached[form];
     const box = $(form + '-attach');
     box.textContent = '';
     const title = document.createElement('p');
     title.className = 'share-title';
-    title.textContent = 'Photo or voice clip (optional)';
+    title.textContent = 'Photo (optional)';
     box.appendChild(title);
     const button = (name, label, className, run) => {
       const b = document.createElement('button');
@@ -7477,7 +7319,6 @@
     };
     const from = (kind) => () => (a.urls[kind] ? { url: a.urls[kind] } : loadMedia(a.path, kind, a[kind].at));
     if (a.photo) item('photo', photoButton(a.photo, from('photo'), 6, a.urls.photo), 'Remove photo');
-    if (a.clip) item('clip', clipButton(a.clip, form + ' clip', from('clip')), 'Remove clip');
 
     const row = document.createElement('div');
     row.className = 'attach-buttons';
@@ -7490,8 +7331,6 @@
       input.addEventListener('change', () => { if (input.files[0]) a.busy = Promise.all([a.busy, addPhoto(form, input.files[0])]); });
       row.append(button('photo', 'Add a photo', '', () => input.click()), input);
     }
-    if (recording && recording.form === form) row.append(button('stop', 'Stop 0:00', 'recording', stopRecording));
-    else if (!a.clip && canRecord) row.append(button('mic', 'Record a clip', '', () => startRecording(form)));
     if (row.children.length) box.appendChild(row);
     const hint = document.createElement('p');
     hint.className = 'form-hint';
@@ -7500,10 +7339,6 @@
     box.appendChild(hint);
   }
   ['f', 'e', 'cd'].forEach((form) => setAttached(form));
-  /* Leaving the form or the app ends a recording and keeps what there is. */
-  ['add-section', 'cd-add-section'].forEach((id) => $(id).addEventListener('close', () => { stopRecording(); stopClip(); }));
-  window.addEventListener('hashchange', () => { stopRecording(); stopClip(); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopRecording(); });
 
   async function addQuote(data) {
     return push(ref(db, 'users/' + me.uid + '/quotes'), data);
@@ -8660,7 +8495,7 @@
         if (q.sharedByUid && q.sharedByUid !== me.uid) {
           actions.appendChild(reportButton({
             kind: 'shared quote', aboutUid: q.sharedByUid, aboutName: q.sharedBy || 'Someone',
-            text: q.text, path: 'users/' + me.uid + '/quotes/' + q.id, photo: photoOf(q), clip: clipOf(q)
+            text: q.text, path: 'users/' + me.uid + '/quotes/' + q.id, photo: photoOf(q)
           }));
         }
 
@@ -9647,13 +9482,13 @@
     eraseEntries(expired).catch(() => {});
   }
 
-  /* Gone from Recently deleted for good, with any photo or clip. Those stay
-     where they were until now, so that restoring a quote brings them back. */
+  /* Gone from Recently deleted for good, with any photo. That stays
+     where it was until now, so that restoring a quote brings it back. */
   function eraseEntries(entries) {
     const changes = {};
     entries.forEach((d) => {
       changes['users/' + me.uid + '/deletedQuotes/' + d.id] = null;
-      if (d.quote.photo || d.quote.clip) changes[mediaPath(placeOf(d))] = null;
+      if (d.quote.photo) changes[mediaPath(placeOf(d))] = null;
     });
     return update(ref(db), changes);
   }
@@ -9689,7 +9524,7 @@
       if (!isDenied(e)) throw e;
       if (!confirm('Quill can’t keep ' + (entries.length === 1 ? 'this one' : 'these') + ' for 30 days right now. Delete for good? This can’t be undone.')) return false;
       await update(ref(db), Object.fromEntries(entries.flatMap((entry) =>
-        (entry.quote.photo || entry.quote.clip ? [placeOf(entry), mediaPath(placeOf(entry))] : [placeOf(entry)]).map((path) => [path, null]))));
+        (entry.quote.photo ? [placeOf(entry), mediaPath(placeOf(entry))] : [placeOf(entry)]).map((path) => [path, null]))));
       return false;
     }
   }
@@ -10144,7 +9979,7 @@
       if (missing) missing.click();
       return null;
     }
-    return { ...joinParts(parts), note: $(form + '-note').value.trim(), said: $(form + '-said').value || null, sensitive: readSensitive(form), photo: attached[form].photo, clip: attached[form].clip };
+    return { ...joinParts(parts), note: $(form + '-note').value.trim(), said: $(form + '-said').value || null, sensitive: readSensitive(form), photo: attached[form].photo };
   }
 
   /* Shown outside the form, which closes once the quote is saved. */
@@ -10536,7 +10371,7 @@
   function changeOutbox(change) {
     const before = waitingQuotes();
     outbox = change(before);
-    before.filter((e) => (e.data.photo || e.data.clip) && !outbox.some((x) => x.id === e.id)).forEach((e) => dropHeld(e.id));
+    before.filter((e) => e.data.photo && !outbox.some((x) => x.id === e.id)).forEach((e) => dropHeld(e.id));
     let stored = true;
     try {
       const keep = outbox.filter((e) => !e.unstored);
@@ -10680,7 +10515,7 @@
     const without = (places, key) => Object.fromEntries(Object.entries(places).filter(([k]) => k !== key));
     let entry = now();
     if (!entry) return null;
-    const media = entry.data.photo || entry.data.clip ? await readHeld(id) : null;
+    const media = entry.data.photo ? await readHeld(id) : null;
     entry = now();   /* it may have been changed or deleted meanwhile */
     if (!entry) return null;
 
@@ -11478,7 +11313,7 @@
     $('report-title').textContent = target.kind === 'person' ? 'Report or block ' + target.aboutName : 'Report this ' + target.kind;
     $('report-subject').textContent = target.text ? '“' + target.text + '” from ' + target.aboutName : '';
     $('report-subject').hidden = !target.text;
-    $('report-media').hidden = !target.photo && !target.clip;
+    $('report-media').hidden = !target.photo;
     $('report-block-row').hidden = !!blocks[target.aboutUid];
     $('report-just-block').hidden = !!blocks[target.aboutUid];
     $('report-block-label').textContent = 'Also block ' + target.aboutName + '. You won’t see their quotes or comments, and they can’t send you anything.';
@@ -11514,14 +11349,14 @@
       reporterUid: me.uid, reporterName: me.name, at: new Date().toISOString()
     };
     let media = null;
-    if (target.photo || target.clip) {
+    if (target.photo) {
       /* Someone may have deleted it since; the report goes either way. */
       try { media = (await get(ref(db, mediaPath(target.path)))).val(); } catch (e) { /* not there any more */ }
     }
     if (!media) { await push(ref(db, 'reports'), report); return; }
     const key = push(ref(db, 'reports')).key;
     await update(ref(db), {
-      ['reports/' + key]: { ...report, photo: media.photo ? target.photo : null, clip: media.clip ? target.clip : null },
+      ['reports/' + key]: { ...report, photo: media.photo ? target.photo : null },
       ['reportMedia/' + key]: media
     });
   }
@@ -11934,7 +11769,7 @@
       const cq = await read('quotes');
       for (const qid of Object.keys(cq)) {
         if ((cq[qid] || {}).addedByUid !== uid) continue;
-        if (cq[qid].photo || cq[qid].clip) await gone('collections/' + cid + '/media/' + qid);
+        if (cq[qid].photo) await gone('collections/' + cid + '/media/' + qid);
         await gone('collections/' + cid + '/quotes/' + qid);
       }
       const said = await read('comments');
@@ -11974,7 +11809,7 @@
       const deleted = await mine('deletedQuotes');
       for (const k of Object.keys(deleted)) {
         const { cid, quote } = deleted[k];
-        if (cid && quote && (quote.photo || quote.clip)) await gone('collections/' + cid + '/media/' + k);
+        if (cid && quote && quote.photo) await gone('collections/' + cid + '/media/' + k);
         await gone('users/' + uid + '/deletedQuotes/' + k);
       }
     } catch (e) { if (!isDenied(e)) throw e; }
