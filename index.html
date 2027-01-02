@@ -546,6 +546,11 @@
   dialog.add-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
   dialog.add-dialog form.add { border: none; padding: 0; }
   html:has(dialog.add-dialog[open]) { overflow: hidden; }
+  /* Closed, but still shrinking back into its button (see closing windows in
+     the script). The veil stands in for the backdrop, which is already gone. */
+  .leaving { pointer-events: none; }
+  dialog.add-dialog.leaving { display: block; position: fixed; z-index: 20; margin: 0; max-height: none; overflow: hidden; }
+  #window-veil { position: fixed; z-index: 19; inset: 0; background: var(--glass-dim, rgba(0, 0, 0, 0.4)); opacity: 0; pointer-events: none; }
   .add-status { margin: var(--s2) 0 0; }
   .add-status:empty { display: none; }
   p.page-status { margin: 0 0 var(--s2); }
@@ -784,7 +789,7 @@
     z-index: 10;
     text-align: left;
   }
-  .filter-menu[hidden] { display: none; }
+  .filter-menu[hidden]:not(.leaving) { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
   #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
@@ -1363,7 +1368,7 @@
     z-index: 6;
     margin-bottom: var(--s2);
   }
-  .list-top:has(.filter-menu:not([hidden])) { z-index: 9; }
+  .list-top:has(.filter-menu:not([hidden]), .filter-menu.leaving) { z-index: 9; }
   .list-top > :last-child, .list-top > :not([hidden]):not(:has(~ :not([hidden]))) { margin-bottom: 0; }
   header .logo-row { transform-origin: left center; transition: transform 0.25s ease-out; will-change: transform; }
   html.small-title header .logo-row { transform: scale(0.7); }
@@ -1419,20 +1424,26 @@
     border: 1px solid var(--glass-line);
     border-radius: 999px;
   }
-  /* Slides to the current tab. */
+  /* Stretches to the current tab like elastic. Its front edge leaves first and
+     its back edge snaps after it, a little too far, before it settles. Only
+     the back edge overshoots, as the front one would stick out of the bar. */
   #tab-bar::before {
+    --gap: calc(var(--half) - 1px);
+    --tab-width: calc((100% - 2 * var(--gap)) / 3);
+    --front: 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+    --back: 0.55s cubic-bezier(0.45, 1.45, 0.45, 1) 0.05s;
     content: "";
     position: absolute;
-    top: calc(var(--half) - 1px);
-    bottom: calc(var(--half) - 1px);
-    left: calc(var(--half) - 1px);
-    width: calc((100% - 2 * (var(--half) - 1px)) / 3);
+    top: var(--gap);
+    bottom: var(--gap);
+    left: calc(var(--gap) + var(--tab-width) * var(--tab, 0));
+    right: calc(var(--gap) + var(--tab-width) * (2 - var(--tab, 0)));
     border-radius: 999px;
     background: var(--glass-field);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 1px 4px var(--glass-shadow);
-    transform: translateX(calc(100% * var(--tab, 0)));
-    transition: transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1), opacity 0.2s;
+    transition: left var(--back), right var(--front), opacity 0.2s;
   }
+  #tab-bar.leftward::before { transition: left var(--front), right var(--back), opacity 0.2s; }
   #tab-bar.none::before { opacity: 0; }
   .tab {
     position: relative;
@@ -1639,7 +1650,6 @@
     #lesson-finger { animation: swipe-hint 2.4s ease-in-out infinite; }
     .wrap { animation: appear 0.2s ease-out; }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
-    .filter-menu { animation: unmask 0.45s cubic-bezier(0.4, 0.2, 0.2, 1); }
     .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
     .account-menu { transition: clip-path 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s 0.25s; }
     .account-menu.open { transition: clip-path 0.5s cubic-bezier(0.4, 0.2, 0.2, 1), visibility 0s; }
@@ -1648,18 +1658,16 @@
     #account-toggle { transition: color 0.2s, background-color 0s 0.25s; }
     #account-toggle[aria-expanded="true"] { transition: color 0.3s, background-color 0s; }
     button { transition: transform 0.15s, background-color 0.15s; }
-    .dock-add:active, .icon-btn:active, .tab:active { transform: scale(0.94); }
+    /* Each button gives a little under the finger, towards the spot touched
+       (its transform-origin, set in the script). */
+    button:not(:disabled, #account-toggle):active { transform: scale(0.96); }
+    .dock-add:active, .icon-btn:active, .tab:active { transform: scale(0.92); }
     button.col-card:active { transform: scale(0.98); }
   }
   @media (prefers-reduced-motion: reduce) {
-    #tab-bar::before, .auth-switch::before { transition: none; }
+    #tab-bar::before, #tab-bar.leftward::before, .auth-switch::before { transition: none; }
   }
   @keyframes appear { from { opacity: 0; } }
-  /* Out from the button above the menu's right corner. */
-  @keyframes unmask {
-    from { clip-path: circle(0 at calc(100% - 1.25rem) 0); }
-    to { clip-path: circle(200% at calc(100% - 1.25rem) 0); }
-  }
   @keyframes unfold { from { opacity: 0; transform: scale(0.94); } }
 
   /* Backgrounds. Each one is a --bg, used by the layer behind every page and
@@ -1856,6 +1864,8 @@
     const root = document.documentElement;
     const byId = (id) => document.getElementById(id);
     let done = Promise.resolve();
+    let startLanding;
+    const landing = new Promise((resolve) => { startLanding = resolve; });
 
     /* "Quill" in cursive: its outline, from the fonts Great Vibes and, for the
        plainer Q, Italianno (licenses in fonts/), with a rounder
@@ -2067,6 +2077,7 @@
       const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
       if (skipped) lift.finish();
       await lift.finished;
+      startLanding();
       await Promise.all(land(title, word, nib, feather, hover).map((a) => a.finished));
       const real = document.querySelector('.wrap:not([hidden]) .logo-row');
       if (real && real.querySelector('.feather')) await underline(feather, flourish);
@@ -2084,10 +2095,12 @@
     }
 
     play();
+    done.then(startLanding);
     try { localStorage.removeItem('quill.opening'); } catch (e) { /* from when only some accounts had this */ }
 
-    /* Resolves once it's over, or right away if it isn't playing. */
-    return { done };
+    /* done resolves once it's over, and landing once the page behind it
+       starts to show. Both do right away if it isn't playing. */
+    return { done, landing };
   })();
 </script>
 
@@ -3101,6 +3114,8 @@
   <button class="primary dock-add" id="collections-add-toggle" type="button" aria-label="Create a collection" aria-haspopup="dialog" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plus" /></svg></button>
 </div>
 
+<div id="window-veil" aria-hidden="true"></div>
+
 <div id="undo-bar" role="status" hidden>
   <span id="undo-text"></span>
   <button type="button" class="quiet" id="undo-button">Undo</button>
@@ -3325,7 +3340,13 @@
       else b.removeAttribute('aria-current');
     });
     $('tab-bar').classList.toggle('none', !tab);
-    if (tab) $('tab-bar').style.setProperty('--tab', TABS.indexOf(tab));
+    if (tab) {
+      const bar = $('tab-bar');
+      const was = Number(bar.style.getPropertyValue('--tab'));
+      const now = TABS.indexOf(tab);
+      if (now !== was) bar.classList.toggle('leftward', now < was);
+      bar.style.setProperty('--tab', now);
+    }
     if (!TABS.includes(name)) return;
     lastTab = name;
     /* The account button is one element that moves to the tab being shown. */
@@ -3334,29 +3355,132 @@
   }
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  /* ---- Opening a window ----
-     Every pop-up window opens with this. A round mask grows out from the button
-     that was tapped until all of the window shows. A window that opens by
-     itself grows from its middle. Only the mask moves, so nothing in the
-     window is laid out or drawn again on the way. */
+  /* ---- Growing out of a button ----
+     Every pop-up window opens with openWindow, and every menu with openMenu.
+     Each grows out of the button that was tapped, with its transform-origin on
+     the middle of that button and a round mask opening from the same spot, and
+     shrinks back into it when it closes. A window that opens by itself grows
+     from its middle. Nothing in it is laid out again on the way. */
   let lastPress = null;
   document.addEventListener('click', (e) => {
     const button = e.target.closest && e.target.closest('button, a');
-    lastPress = button && { box: button.getBoundingClientRect(), at: performance.now() };
+    lastPress = button && { button, box: button.getBoundingClientRect(), at: performance.now() };
   }, true);
-  function openWindow(dialog) {
-    dialog.showModal();
-    if (calm.matches || !dialog.animate) return;
-    const box = dialog.getBoundingClientRect();
-    const from = lastPress && performance.now() - lastPress.at < 1000 ? lastPress.box : box;
+  /* A pressed button shrinks towards the finger, so the finger never ends up
+     outside it. iPhones only show presses if something listens for touches. */
+  document.addEventListener('pointerdown', (e) => {
+    const button = e.target.closest && e.target.closest('button');
+    if (!button || button.getAnimations().length) return;
+    const box = button.getBoundingClientRect();
+    button.style.transformOrigin = (e.clientX - box.left) + 'px ' + (e.clientY - box.top) + 'px';
+  }, true);
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  function setOrigin(el, box, from) {
     const x = from.left + from.width / 2 - box.left;
     const y = from.top + from.height / 2 - box.top;
-    /* From where the circle first touches the window to past its far corner,
-       with room for the shadow, or that would appear all at once at the end. */
+    el.style.transformOrigin = x + 'px ' + y + 'px';
+    return { x, y };
+  }
+  function grow(el, from, duration, room) {
+    if (calm.matches || !el.animate) return;
+    const box = el.getBoundingClientRect();
+    const { x, y } = setOrigin(el, box, from || box);
+    /* From where the circle first touches it to past its far corner, with
+       room for the shadow, or that would appear all at once at the end. */
     const near = Math.hypot(Math.max(-x, 0, x - box.width), Math.max(-y, 0, y - box.height));
-    const far = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) + 96;
-    const circle = (r) => ({ clipPath: 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)' });
-    dialog.animate([circle(near), circle(far)], { duration: 600, easing: 'cubic-bezier(0.4, 0.2, 0.2, 1)' });
+    const far = Math.hypot(Math.max(x, box.width - x), Math.max(y, box.height - y)) + room;
+    const circle = (r) => 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)';
+    el.animate([{ clipPath: circle(near) }, { clipPath: circle(far) }], { duration, easing: 'cubic-bezier(0.4, 0.2, 0.2, 1)' });
+    el.animate([{ transform: 'scale(0.4)' }, { transform: 'none' }], { duration, easing: 'cubic-bezier(0.2, 0.9, 0.25, 1)' });
+  }
+
+  /* What's closing counts as closed from the start. It only stays in sight,
+     as .leaving, while it shrinks. Opening it again cuts that short. */
+  const leaving = new Map();
+  function shrink(el, duration, after) {
+    el.classList.add('leaving');
+    el.inert = true;
+    /* No first frame, so it carries on from wherever opening had got to. */
+    const motion = el.animate([{ transform: 'scale(0.15)', opacity: 0 }], { duration, easing: 'cubic-bezier(0.4, 0, 0.7, 0.6)', fill: 'forwards' });
+    const finish = () => {
+      if (leaving.get(el) !== finish) return;
+      leaving.delete(el);
+      el.getAnimations().forEach((a) => a.cancel());
+      el.classList.remove('leaving');
+      el.inert = false;
+      if (after) after();
+    };
+    leaving.set(el, finish);
+    motion.onfinish = finish;
+  }
+  function stopLeaving(el) {
+    if (leaving.has(el)) leaving.get(el)();
+  }
+
+  const openedFrom = new WeakMap();
+  function openWindow(dialog) {
+    stopLeaving(dialog);
+    const press = lastPress && performance.now() - lastPress.at < 1000 ? lastPress : null;
+    openedFrom.set(dialog, press);
+    dialog.showModal();
+    grow(dialog, press && press.box, 500, 96);
+  }
+
+  /* dialog.close() works as ever, so nothing else needs to know about this. */
+  document.querySelectorAll('dialog.add-dialog').forEach((dialog) => {
+    dialog.close = (value) => {
+      if (!dialog.open) return;
+      const box = dialog.getBoundingClientRect();
+      /* Opening may still be running, which would throw the size off. */
+      const width = dialog.offsetWidth, height = dialog.offsetHeight;
+      const settled = !dialog.getAnimations().length;
+      const scrolled = dialog.scrollTop;
+      const left = settled ? box.left : dialog.offsetLeft;
+      const top = settled ? box.top : dialog.offsetTop;
+      if (value === undefined) HTMLDialogElement.prototype.close.call(dialog);
+      else HTMLDialogElement.prototype.close.call(dialog, value);
+      if (calm.matches || !dialog.animate || !width) return;
+
+      const press = openedFrom.get(dialog);
+      /* The button may have moved since. If it's been drawn again or hidden,
+         where it was has to do. */
+      const now = press && press.button.isConnected ? press.button.getBoundingClientRect() : null;
+      const place = { left, top, width, height };
+      const pinned = { left: left + 'px', top: top + 'px', width: width + 'px', height: height + 'px' };
+      Object.assign(dialog.style, pinned);
+      setOrigin(dialog, place, now && now.width ? now : press ? press.box : place);
+      shrink(dialog, 260, () => Object.keys(pinned).forEach((name) => { dialog.style[name] = ''; }));
+      dialog.scrollTop = scrolled;
+      if (!document.querySelector('dialog[open]')) $('window-veil').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' });
+    };
+    /* The Escape key and the windows' own Close buttons skip dialog.close(). */
+    dialog.addEventListener('cancel', (e) => {
+      if (e.target !== dialog) return;
+      e.preventDefault();
+      dialog.close();
+    });
+    dialog.addEventListener('submit', (e) => {
+      if (e.target.getAttribute('method') !== 'dialog') return;
+      e.preventDefault();
+      dialog.close(e.submitter ? e.submitter.value : undefined);
+    });
+  });
+
+  function openMenu(menu, button) {
+    stopLeaving(menu);
+    menu.hidden = false;
+    button.setAttribute('aria-expanded', 'true');
+    grow(menu, button.getBoundingClientRect(), 380, 32);
+  }
+  /* after tidies up inside the menu, once it's out of sight. */
+  function closeMenu(menu, button, after) {
+    button.setAttribute('aria-expanded', 'false');
+    if (menu.hidden) return;
+    const seen = menu.offsetWidth > 0;
+    menu.hidden = true;
+    if (seen && !calm.matches && menu.animate) shrink(menu, 200, after);
+    else if (after) after();
   }
   function scrollToTop() { window.scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' }); }
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
@@ -3620,14 +3744,12 @@
   }
 
   function closeCollectionsSortMenu() {
-    $('collections-sort-menu').hidden = true;
-    $('collections-sort-toggle').setAttribute('aria-expanded', 'false');
+    closeMenu($('collections-sort-menu'), $('collections-sort-toggle'));
   }
 
   $('collections-sort-toggle').addEventListener('click', () => {
-    const willOpen = $('collections-sort-menu').hidden;
-    $('collections-sort-menu').hidden = !willOpen;
-    $('collections-sort-toggle').setAttribute('aria-expanded', String(willOpen));
+    if ($('collections-sort-menu').hidden) openMenu($('collections-sort-menu'), $('collections-sort-toggle'));
+    else closeCollectionsSortMenu();
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#collections-sort-wrap')) closeCollectionsSortMenu();
@@ -4354,15 +4476,12 @@
   }
 
   function closeCollectionFilterMenu() {
-    $('cd-filter-menu').hidden = true;
-    $('cd-filter-toggle').setAttribute('aria-expanded', 'false');
-    cdNames.close();
+    closeMenu($('cd-filter-menu'), $('cd-filter-toggle'), () => cdNames.close());
   }
 
   $('cd-filter-toggle').addEventListener('click', () => {
-    const willOpen = $('cd-filter-menu').hidden;
-    $('cd-filter-menu').hidden = !willOpen;
-    $('cd-filter-toggle').setAttribute('aria-expanded', String(willOpen));
+    if ($('cd-filter-menu').hidden) openMenu($('cd-filter-menu'), $('cd-filter-toggle'));
+    else closeCollectionFilterMenu();
   });
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#cd-filter-wrap')) closeCollectionFilterMenu();
@@ -6448,6 +6567,33 @@
     });
   }
 
+  /* The first quotes come in one after another when Quill opens, from when the
+     opening animation uncovers them or when they've loaded, whichever is
+     later. Only once, and only the ones on the screen. */
+  const LEAD_MS = 120;            /* while the opening's paper is still fading */
+  const STAGGER_MS = 45;
+  const ARRIVE_MS = 380;
+  const ARRIVING = 12;            /* more cards than fit on a phone */
+  let arrival = null;             /* when it began, 'over', or null before */
+  function playArrival() {
+    const list = $('list');
+    if (typeof arrival !== 'number' && arrival !== null) return;
+    if (arrival === null) {
+      if (!list.children.length || !list.offsetParent) return;
+      arrival = performance.now();
+    }
+    const elapsed = performance.now() - arrival;
+    if (calm.matches || window.scrollY > 0 || elapsed > LEAD_MS + ARRIVE_MS + STAGGER_MS * ARRIVING) { arrival = 'over'; return; }
+    [...list.children].slice(0, ARRIVING).forEach((li, i) => {
+      li.animate(
+        [{ opacity: 0, transform: 'translateY(1.5rem)' }, { opacity: 1, transform: 'none' }],
+        { duration: ARRIVE_MS, delay: LEAD_MS + i * STAGGER_MS, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', fill: 'backwards' }
+      ).currentTime = elapsed;
+    });
+  }
+  let uncovered = false;
+  window.quillOpening.landing.then(() => { uncovered = true; playArrival(); });
+
   /* ---- Long lists ----
      Only the cards near the screen are made, and more are added while
      scrolling. Hundreds of cards at once made every tap and swipe slow. */
@@ -6463,6 +6609,7 @@
     list.textContent = '';
     list.append(...quotes.slice(0, count).map(makeCard));
     playMotions(list);
+    if (uncovered && list.id === 'list') playArrival();
     resumeTurn(list);
     extendList(list);
     if (old && old.view !== view) showListStart(list);
@@ -6902,9 +7049,11 @@
     }
 
     row.addEventListener('click', () => {
+      const from = row.getBoundingClientRect();
       search.value = '';
       render();
       menu.classList.add('naming');
+      grow(panel, from, 320, 16);
       names.scrollTop = 0;
       back.focus({ preventScroll: true });
     });
@@ -7223,16 +7372,13 @@
   }
 
   function closeFilterMenu() {
-    $('filter-menu').hidden = true;
-    $('filter-toggle').setAttribute('aria-expanded', 'false');
-    mainNames.close();
+    closeMenu($('filter-menu'), $('filter-toggle'), () => mainNames.close());
   }
 
   $('filter-toggle').addEventListener('click', (e) => {
     e.stopPropagation();
-    const willOpen = $('filter-menu').hidden;
-    $('filter-menu').hidden = !willOpen;
-    $('filter-toggle').setAttribute('aria-expanded', String(willOpen));
+    if ($('filter-menu').hidden) openMenu($('filter-menu'), $('filter-toggle'));
+    else closeFilterMenu();
   });
   document.addEventListener('click', (e) => {
     if (!$('filter-menu').hidden && !e.target.closest('.filter-wrap')) closeFilterMenu();
@@ -7269,6 +7415,7 @@
     openId = null;
     $('select-toggle').setAttribute('aria-pressed', String(on));
     $('select-bar').hidden = !on;
+    if (on) grow($('select-bar'), $('select-toggle').getBoundingClientRect(), 320, 16);
     renderList();
   }
 
