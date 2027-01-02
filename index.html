@@ -2939,6 +2939,10 @@
         <p>Open the Collections tab and tap the + button. Give it a name and a cover. To join someone else’s, ask its owner or an admin to invite you.</p>
       </details>
       <details>
+        <summary>What does the red label on a collection mean?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p><strong>3 new</strong> means other people have added 3 quotes since you last opened that collection. <strong>New</strong> on its own means someone just added you to it. Open the collection and the label goes away. The number on the Collections tab includes each collection with something new.</p>
+      </details>
+      <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
@@ -3231,6 +3235,8 @@
   let collections = [];        /* [{id, name, ownerUid, ownerName, code, members, memberCount}] */
   let legacyCollections = [];  /* old-style, awaiting conversion */
   let newCollections = new Set(); /* ids of collections I was added to and haven't opened */
+  let seenUpTo = {};           /* cid -> my users/$uid/collections value; see countUnseen() */
+  const savingSeen = new Map(); /* cid -> the mark being saved, so a refused one isn't retried forever */
   let activeCollectionId = null;
   let collectionAdder = '';    /* show only quotes this uid added; '' for everyone's */
   let savedCollectionQuotes = {}; /* the open collection's quotes, as in the database */
@@ -3295,6 +3301,7 @@
     if (name !== currentPage) $('swipe-lesson').close();
     slideTabs(currentPage, name);
     currentPage = name;
+    if (name === 'collection') saveSeenHere();
     fitHeader();
     extendLists();
     if (name === 'app') offerSwipeLesson();
@@ -3581,13 +3588,16 @@
   document.querySelectorAll('.list-top').forEach((row) => rowWatcher.observe(row));
 
   /* ---- Collections (shared) ----
-     users/$uid/collections is an index: cid -> true for shared collections,
-     'new' for ones someone else added me to that I haven't opened yet, or the
-     old {name, created} object for ones not yet converted. */
+     users/$uid/collections is an index: cid -> a number for shared
+     collections, when the newest quote I've seen there arrived. It's true until
+     the app has saved that, 'new' for ones someone else added me to that I
+     haven't opened yet, or the old {name, created} object for ones not yet
+     converted. */
   function syncCollectionIndex(index) {
     const wanted = new Set();
     legacyCollections = [];
     newCollections = new Set();
+    seenUpTo = index;
 
     Object.keys(index).forEach((cid) => {
       const v = index[cid];
@@ -3627,7 +3637,7 @@
          main list can mark which quotes already live in a collection. */
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
-      }, () => upsertCollection(cid, { quotes: {} }));
+      }, () => upsertCollection(cid, { quotes: null }));
       collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes]);
     });
 
@@ -3636,6 +3646,7 @@
       setActiveCollection(null);
       if (location.hash === '#/collection' || location.hash === '#/manage') location.hash = '#/collections';
     }
+    collections.forEach(saveSeen);
     refreshCollectionViews();
     updateRequestBadges();
     if (owners.collections) renderList();
@@ -3654,7 +3665,14 @@
     if ('joinRequests' in patch) c.joinRequests = patch.joinRequests || {};
     if ('invites' in patch) c.invites = patch.invites || {};
     if ('inviteLink' in patch) c.inviteLink = patch.inviteLink;
-    if ('quotes' in patch) c.quotes = patch.quotes || {};
+    if ('quotes' in patch) {
+      c.quotes = patch.quotes || {};
+      /* null means they couldn't be read, which mustn't pass for "none yet". */
+      c.arrivals = patch.quotes && Object.values(patch.quotes)
+        .filter((q) => q && q.text && q.addedByUid && me && q.addedByUid !== me.uid)
+        .map((q) => ({ at: arrivedAt(q), from: q.addedByUid }));
+      saveSeen(c);
+    }
     c.memberCount = Object.keys(c.members || {}).length;
     if ('meta' in patch || 'members' in patch) watchInvites(c);
     collections.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
@@ -3663,6 +3681,41 @@
     /* The main list shows which collections a quote is already in. */
     if ('quotes' in patch || owners.collections) renderList();
   }
+
+  /* ---- Quotes I haven't seen ----
+     Every quote others add carries sentAt, by the server's clock, so one that
+     waited offline still counts as new when it arrives. Older versions of the
+     app only send added, by the phone's clock; a date far ahead is ignored, or
+     seeing it would hide everything added after it. */
+  function arrivedAt(q) {
+    if (typeof q.sentAt === 'number') return q.sentAt;
+    const added = Date.parse(q.added) || 0;
+    return added > Date.now() + 24 * 60 * 60 * 1000 ? 0 : added;
+  }
+
+  function countUnseen(c) {
+    const seen = seenUpTo[c.id];
+    if (typeof seen !== 'number') return 0;
+    return (c.arrivals || []).filter((a) => a.at > seen && !blocks[a.from]).length;
+  }
+
+  /* Moves my mark up to the newest quote when I'm looking at the collection,
+     or when it has no mark yet: what was there before this existed isn't new. */
+  function saveSeen(c) {
+    if (!me || !c.arrivals) return;
+    const looking = c.id === activeCollectionId && currentPage === 'collection' && !document.hidden;
+    if (seenUpTo[c.id] !== true && !(looking && countUnseen(c))) return;
+    const mark = c.arrivals.reduce((max, a) => Math.max(max, a.at), 1);
+    if (savingSeen.get(c.id) === mark) return;
+    savingSeen.set(c.id, mark);
+    set(ref(db, 'users/' + me.uid + '/collections/' + c.id), mark)
+      .then(() => savingSeen.delete(c.id), () => {});
+  }
+  function saveSeenHere() {
+    const c = collections.find((x) => x.id === activeCollectionId);
+    if (c) saveSeen(c);
+  }
+  document.addEventListener('visibilitychange', saveSeenHere);
 
   /* Only the owner and admins can read who is invited, and that changes while
      the app is open when someone is made an admin or a member. */
@@ -3698,11 +3751,11 @@
   }
 
   /* Everything on the Collections page that needs my attention: join
-     requests to collections I own, invites other owners sent me, and
-     collections I was added to but haven't opened. */
+     requests to collections I own, invites other owners sent me,
+     collections I was added to but haven't opened, and ones with new quotes. */
   function totalCollectionActionable() {
     const ownedJoinReqs = collections.reduce((sum, c) => sum + (isOwner(c) ? Object.keys(c.joinRequests || {}).length : 0), 0);
-    return ownedJoinReqs + collectionInvites.length + newCollections.size;
+    return ownedJoinReqs + collectionInvites.length + newCollections.size + collections.filter(countUnseen).length;
   }
 
   function isOwner(c) { return c && c.ownerUid === (me && me.uid); }
@@ -3972,7 +4025,9 @@
         b.textContent = text;
         card.appendChild(b);
       };
+      const unseen = countUnseen(c);
       if (newCollections.has(c.id)) badge('new', 'new');
+      else if (unseen > 0) badge('new', (unseen > 99 ? '99+' : unseen) + ' new');
       const reqCount = joinRequestCount(c);
       if (reqCount > 0) badge('requests', reqCount + ' request' + (reqCount === 1 ? '' : 's'));
     });
@@ -5603,6 +5658,8 @@
       populateCollectionPicker();
       legacyCollections = [];
       newCollections = new Set();
+      seenUpTo = {};
+      savingSeen.clear();
       sentJoinRequests = [];
       collectionInvites = [];
       friends = [];
@@ -7791,7 +7848,7 @@
         await push(ref(db, 'collections/' + c.id + '/quotes'), {
           ...quoteFields(q),
           added: new Date().toISOString(),
-          addedBy: me.name, addedByUid: me.uid,
+          addedBy: me.name, addedByUid: me.uid, sentAt: serverTimestamp(),
           sourceId: q.id || ''
         });
         ok++;
@@ -8925,7 +8982,7 @@
       const [cid, place] = Object.entries(entry.cids)[0];
       try {
         await set(ref(db, 'collections/' + cid + '/quotes/' + place.key), {
-          ...entry.data, addedBy: me.name, addedByUid: uid
+          ...entry.data, addedBy: me.name, addedByUid: uid, sentAt: serverTimestamp()
         });
         if (!now()) return null;
         how.added.push(place.name);
@@ -8967,7 +9024,7 @@
         if (!c || !collectionHasQuote(c, quote)) {
           await set(ref(db, 'collections/' + cid + '/quotes/' + place.key), {
             ...quoteFields(quote), added: entry.data.added,
-            addedBy: me.name, addedByUid: uid, sourceId: id
+            addedBy: me.name, addedByUid: uid, sentAt: serverTimestamp(), sourceId: id
           });
         }
         how.added.push(place.name);
@@ -9166,6 +9223,7 @@
       collectionInvites = collectionInvites.filter((i) => !blocks[i.ownerUid]);
       renderRequestsList();
       renderCollectionInvitesList();
+      renderCollectionsList();
       updateRequestBadges();
       renderBlocked();
       const open = activeCollectionId;
