@@ -1087,6 +1087,22 @@
   .share-picture:not([src]) { visibility: hidden; }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
+  /* The comments window. The comments scroll, and the box to write in stays
+     in reach below them, also with the keyboard up. */
+  #comments-dialog[open], #comments-dialog.leaving { display: flex; flex-direction: column; gap: var(--s2); }
+  #comments-dialog h2 { margin: 0; }
+  #comments-dialog > *, #comments-dialog form { flex: none; }
+  #comments-preview { -webkit-line-clamp: 3; }
+  #comments-dialog .comments { flex: 0 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; }
+  #comments-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+  #comments-list:empty { display: none; }
+  .comment-head { display: flex; align-items: center; gap: var(--s1); font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
+  .comment-head strong { color: var(--ink); overflow-wrap: anywhere; }
+  .comment-head .quiet { margin: calc(-1 * var(--s1)); margin-left: auto; }
+  .comment-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: var(--type-body); line-height: var(--line-body); }
+  #comment-form .grow > textarea, #comment-form .grow::after { min-height: 0; max-height: 8rem; overflow-y: auto; font-family: inherit; font-size: max(16px, 1rem); line-height: var(--line-body); padding: calc(0.75rem - 1px) var(--in2); }
+  ul.quotes .meta .comment-btn { display: inline-flex; align-items: center; gap: var(--half); align-self: center; }
+  ul.quotes .meta .comment-btn .icon { width: 1.25rem; height: 1.25rem; }
   .check-pill {
     display: flex;
     flex-direction: row;
@@ -1819,6 +1835,7 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16M12 3v3M12 10.5v3M12 18v3" /></symbol>
+  <symbol id="i-comment" viewBox="0 0 24 24"><path d="M12 4.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.7C4.3 15 3.5 13.4 3.5 11.5c0-4 3.5-7 8.5-7z" /></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></symbol>
 </svg>
@@ -2942,13 +2959,17 @@
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
+      <details>
+        <summary>How do I comment on a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>In a collection, tap <strong>Comment</strong> on the quote, or the number if there are comments already. Everyone in the collection can read them. You can delete your own.</p>
+      </details>
       <details id="help-notify" hidden>
         <summary>How do I mute new quote notifications?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>For one collection, open it, tap <strong>Manage</strong> and turn off <strong>Tell me when someone adds a quote</strong>. To mute them all, use <strong>New quotes</strong> in <a href="#/account">Account &amp; settings</a>.</p>
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Members see the quotes, add their own, and can remove the ones they added. Admins can also invite people, remove members and remove anyone’s quotes. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
+        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2956,7 +2977,7 @@
       </details>
       <details>
         <summary>How do I report or block someone?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap <strong>Report</strong> next to their name, or on a quote they shared or added to a collection. To report a whole collection, open it and tap <strong>Manage</strong>. You can unblock people in <a href="#/account">Account &amp; settings</a>.</p>
+        <p>Tap <strong>Report</strong> next to their name, or on a quote or comment of theirs. To report a whole collection, open it and tap <strong>Manage</strong>. You can unblock people in <a href="#/account">Account &amp; settings</a>.</p>
       </details>
     </div>
   </section>
@@ -3086,6 +3107,24 @@
     <div class="window-body" id="collect-body"></div>
     <p class="status" id="collect-status" role="status"></p>
     <div class="form-actions"><button type="submit" id="collect-done">Done</button></div>
+  </form>
+</dialog>
+
+<!-- ============ What people say about a quote in a collection ============ -->
+<dialog class="add-dialog glass quote-window" id="comments-dialog" aria-labelledby="comments-title">
+  <h2 id="comments-title" tabindex="-1" autofocus>Comments</h2>
+  <p class="quote-preview" id="comments-preview"></p>
+  <div class="glass-pane comments" id="comments-scroll" tabindex="0" role="group" aria-labelledby="comments-title">
+    <ul id="comments-list"></ul>
+    <p class="form-hint" id="comments-note"></p>
+  </div>
+  <form id="comment-form">
+    <span class="grow"><textarea id="comment-text" rows="1" maxlength="1000" aria-label="Your comment" placeholder="Add the backstory&hellip;"></textarea></span>
+    <p class="status" id="comment-status" role="status"></p>
+    <div class="form-actions">
+      <button class="primary" type="submit">Post</button>
+      <button type="button" id="comments-done">Done</button>
+    </div>
   </form>
 </dialog>
 
@@ -3292,7 +3331,7 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
-    if (name !== currentPage) $('swipe-lesson').close();
+    if (name !== currentPage) { $('swipe-lesson').close(); $('comments-dialog').close(); }
     slideTabs(currentPage, name);
     currentPage = name;
     fitHeader();
@@ -3628,7 +3667,10 @@
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
       }, () => upsertCollection(cid, { quotes: {} }));
-      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes]);
+      const onComments = onValue(ref(db, 'collections/' + cid + '/comments'), (s) => {
+        upsertCollection(cid, { comments: s.val() || {} });
+      }, () => {}); /* denied until the new database rules are published */
+      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes, onComments]);
     });
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) {
@@ -3655,6 +3697,7 @@
     if ('invites' in patch) c.invites = patch.invites || {};
     if ('inviteLink' in patch) c.inviteLink = patch.inviteLink;
     if ('quotes' in patch) c.quotes = patch.quotes || {};
+    if ('comments' in patch) c.comments = patch.comments;
     c.memberCount = Object.keys(c.members || {}).length;
     if ('meta' in patch || 'members' in patch) watchInvites(c);
     collections.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
@@ -3695,6 +3738,7 @@
     renderSentJoinRequestsList();
     populateCollectionPicker();
     if (activeCollectionId) renderCollectionDetail();
+    renderComments();
   }
 
   /* Everything on the Collections page that needs my attention: join
@@ -4373,7 +4417,7 @@
   }
 
   async function removeMember(c, uid, name, btn) {
-    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes they added stay.')) return;
+    if (!confirm('Remove ' + name + ' from “' + c.name + '”? Quotes and comments they added stay.')) return;
     btn.disabled = true;
     try {
       /* Together, so their app never lists a collection it can't open. */
@@ -4392,7 +4436,7 @@
   }
 
   async function changeRole(c, uid, name, role, btn) {
-    if (role === 'admin' && !confirm('Make ' + name + ' an admin of “' + c.name + '”? They’ll be able to invite people, remove members and remove anyone’s quotes.')) return;
+    if (role === 'admin' && !confirm('Make ' + name + ' an admin of “' + c.name + '”? They’ll be able to invite people, remove members and remove anyone’s quotes or comments.')) return;
     btn.disabled = true;
     try {
       await update(ref(db), {
@@ -4593,6 +4637,8 @@
     const spacer = document.createElement('span');
     spacer.className = 'spacer';
     meta.appendChild(spacer);
+    const talk = commentButton(c, q);
+    if (talk) meta.appendChild(talk);
     if (q.addedByUid && q.addedByUid !== me.uid) {
       meta.appendChild(reportButton({
         kind: 'collection quote', aboutUid: q.addedByUid, aboutName: q.addedBy || 'Someone',
@@ -4786,6 +4832,7 @@
     const pendingInvitees = Object.keys(c.invites || {});
     await dropCollectionLink(c.id);
     await remove(ref(db, 'collections/' + c.id + '/quotes'));
+    await removeQuietly('collections/' + c.id + '/comments');
     for (const uid of members) {
       await remove(ref(db, 'users/' + uid + '/collections/' + c.id));
       await remove(ref(db, 'collections/' + c.id + '/members/' + uid));
@@ -4803,6 +4850,162 @@
     if (oldCode) await remove(ref(db, 'collectionCodes/' + oldCode));
     await remove(ref(db, 'collections/' + c.id + '/meta'));
   }
+
+  /* ---- Comments ----
+     Everyone in a collection can comment on its quotes. They're kept beside
+     the quotes, at collections/$cid/comments/$qid, so whoever added a quote
+     can't change what others said about it, and a quote that's removed and
+     brought back still has its comments. The database rules let people post
+     only as themselves, and only the writer, the owner and admins delete. */
+  let commenting = null;             /* the quote whose comments are open: {cid, qid} */
+  const commentDrafts = new Map();   /* 'cid/qid' -> words not posted yet */
+  const draftKey = (at) => at.cid + '/' + at.qid;
+
+  /* For things the database may refuse because they're already gone, or
+     because its rules are older than this version of Quill. */
+  async function removeQuietly(path) {
+    try { await remove(ref(db, path)); } catch (e) { if (!isDenied(e)) throw e; }
+  }
+
+  /* Oldest first, without anyone I've blocked. */
+  function commentsOn(c, qid) {
+    const val = (c.comments || {})[qid] || {};
+    return Object.keys(val).map((id) => ({ id, ...val[id] }))
+      .filter((m) => typeof m.text === 'string' && !blocks[m.uid])
+      .sort((a, b) => a.at - b.at);
+  }
+  const commentHidden = (m) => hideFlagged && !!flagFromWords(m);
+
+  function agoText(at) {
+    const minutes = Math.floor((Date.now() + (clockOffset || 0) - at) / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return minutes + ' min ago';
+    if (minutes < 24 * 60) return Math.floor(minutes / 60) + ' hr ago';
+    return fmtFullDate(at);
+  }
+
+  /* Nothing for a quote that hasn't been sent, or while comments can't be read. */
+  function commentButton(c, q) {
+    if (!c.comments || unsentEntry(q.id)) return null;
+    const qid = q.quoteId || q.id;
+    const count = commentsOn(c, qid).filter((m) => !commentHidden(m)).length;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiet comment-btn';
+    b.append(icon('comment'), count ? String(count) : 'Comment');
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-label', count ? count + (count === 1 ? ' comment' : ' comments') : 'Comment on this quote');
+    b.addEventListener('click', () => openComments({ cid: c.id, qid }));
+    return b;
+  }
+
+  function openComments(at) {
+    commenting = at;
+    $('comment-status').textContent = '';
+    $('comment-text').value = commentDrafts.get(draftKey(at)) || '';
+    fitQuoteBox($('comment-text'));
+    $('comments-list').textContent = '';
+    openWindow($('comments-dialog'));
+    renderComments();
+    $('comments-scroll').scrollTop = $('comments-scroll').scrollHeight;
+  }
+
+  function renderComments() {
+    if (!commenting || !$('comments-dialog').open) return;
+    const c = collections.find((x) => x.id === commenting.cid);
+    const q = c && (c.quotes || {})[commenting.qid];
+    /* The quote was removed, or I'm no longer in the collection. */
+    if (!q || !c.comments) { $('comments-dialog').close(); return; }
+    const all = commentsOn(c, commenting.qid);
+    const shown = all.filter((m) => !commentHidden(m));
+    const hidden = all.length - shown.length;
+    const box = $('comments-scroll');
+    const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 48;
+    $('comments-preview').textContent = shareAsText(q);
+    $('comments-list').replaceChildren(...shown.map((m) => commentLine(c, commenting.qid, m)));
+    $('comments-note').textContent = hidden
+      ? (hidden === 1 ? '1 sensitive comment is' : hidden + ' sensitive comments are') + ' hidden by your filter.'
+      : all.length ? '' : 'No comments yet. Everyone in “' + c.name + '” can see what you post.';
+    $('comments-note').hidden = !$('comments-note').textContent;
+    if (atEnd) box.scrollTop = box.scrollHeight;
+  }
+
+  function commentLine(c, qid, m) {
+    /* Their name in the collection, which they can't fake in a comment. */
+    const name = ((c.members || {})[m.uid] || {}).name || m.by || 'Someone';
+    const path = 'collections/' + c.id + '/comments/' + qid + '/' + m.id;
+    const li = document.createElement('li');
+    const head = document.createElement('div');
+    head.className = 'comment-head';
+    const who = document.createElement('strong');
+    who.textContent = name;
+    const when = document.createElement('span');
+    when.textContent = agoText(m.at);
+    head.append(who, when);
+    const actions = [];
+    if (m.uid !== me.uid) actions.push(reportButton({ kind: 'comment', aboutUid: m.uid, aboutName: name, text: m.text, path }));
+    if (m.uid === me.uid || canManage(c)) {
+      actions.push(personButton('Delete', async (b) => {
+        if (!online) { $('comment-status').textContent = OFFLINE_MESSAGE; return; }
+        if (!confirm('Delete this comment? This can’t be undone.')) return;
+        b.disabled = true;
+        try {
+          await remove(ref(db, path));
+        } catch (e) {
+          b.disabled = false;
+          $('comment-status').textContent = 'Couldn’t delete that (' + (e.code || e.message || 'error') + ').';
+        }
+      }, true));
+    }
+    if (actions.length) {
+      const wrap = document.createElement('span');
+      wrap.className = 'comment-actions';
+      wrap.append(...actions);
+      head.appendChild(wrap);
+    }
+    const words = document.createElement('p');
+    words.className = 'comment-text';
+    words.textContent = m.text;
+    li.append(head, words);
+    return li;
+  }
+
+  $('comment-text').addEventListener('input', () => {
+    fitQuoteBox($('comment-text'));
+    commentDrafts.set(draftKey(commenting), $('comment-text').value);
+  });
+  $('comments-done').addEventListener('click', () => $('comments-dialog').close());
+  $('comment-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const at = commenting;
+    const box = $('comment-text');
+    const status = $('comment-status');
+    const text = box.value.trim();
+    /* Still about the quote on screen? */
+    const here = () => commenting && draftKey(commenting) === draftKey(at);
+    if (!text) { box.focus(); return; }
+    if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+    if (notAllowed(text)) { status.textContent = NOT_ALLOWED_MESSAGE; return; }
+    /* It's in the list straight away, and comes out again if it's refused. */
+    box.value = '';
+    fitQuoteBox(box);
+    commentDrafts.delete(draftKey(at));
+    status.textContent = 'Posting…';
+    try {
+      const sent = push(ref(db, 'collections/' + at.cid + '/comments/' + at.qid), {
+        text, by: me.name, uid: me.uid, at: serverTimestamp()
+      });
+      $('comments-scroll').scrollTop = $('comments-scroll').scrollHeight;
+      await sent;
+      if (here()) status.textContent = '';
+    } catch (err) {
+      if (!commentDrafts.get(draftKey(at))) {
+        commentDrafts.set(draftKey(at), text);
+        if (here()) { box.value = text; fitQuoteBox(box); }
+      }
+      if (here()) status.textContent = 'Couldn’t post that (' + (err.code || err.message || 'error') + '). Try again.';
+    }
+  });
 
   /* ---- Invite links ----
      A link to become my friend (saved under users/$me/inviteLink) or to join a
@@ -7928,7 +8131,14 @@
     if (!me || clockOffset === null) return;
     const expired = deletedQuotes.filter((d) => daysLeft(d) <= 0);
     if (!expired.length) return;
+    expired.forEach(eraseComments);
     update(ref(db), Object.fromEntries(expired.map((d) => ['users/' + me.uid + '/deletedQuotes/' + d.id, null]))).catch(() => {});
+  }
+
+  /* When a quote can't come back, neither can its comments. Ask for this
+     before its deletedQuotes entry goes, because that's what allows it. */
+  function eraseComments(entry) {
+    return entry.cid ? remove(ref(db, 'collections/' + entry.cid + '/comments/' + entry.id)).catch(() => {}) : null;
   }
 
   function deletedEntry(q, c) {
@@ -8044,6 +8254,7 @@
       }),
       button('Delete now', 'quiet danger', async () => {
         if (confirm('Delete this quote for good? This can’t be undone.')) {
+          await eraseComments(entry);
           await remove(ref(db, 'users/' + me.uid + '/deletedQuotes/' + entry.id));
           hideUndo();
           status.textContent = 'Deleted for good.';
@@ -9093,7 +9304,7 @@
     $('report-subject').hidden = !target.text;
     $('report-block-row').hidden = !!blocks[target.aboutUid];
     $('report-just-block').hidden = !!blocks[target.aboutUid];
-    $('report-block-label').textContent = 'Also block ' + target.aboutName + '. You won’t see their quotes, and they can’t send you anything.';
+    $('report-block-label').textContent = 'Also block ' + target.aboutName + '. You won’t see their quotes or comments, and they can’t send you anything.';
     openWindow($('report-dialog'));
   }
 
@@ -9266,10 +9477,17 @@
 
       const actions = document.createElement('div');
       actions.className = 'actions';
-      /* The path came from another person's device, so only quote paths count. */
+      /* The path came from another person's device, so only quote and comment paths count. */
       if (/^(users|collections)\/[^/.#$[\]]+\/quotes\/[^/.#$[\]]+$/.test(rep.path || '')) {
         actions.appendChild(actionButton('Delete quote', async () => {
-          if (confirm('Delete this quote?')) await remove(ref(db, rep.path));
+          if (!confirm('Delete this quote?')) return;
+          await remove(ref(db, rep.path));
+          if (rep.path.startsWith('collections/')) await removeQuietly(rep.path.replace('/quotes/', '/comments/'));
+        }));
+      }
+      if (/^collections\/[^/.#$[\]]+\/comments\/[^/.#$[\]]+\/[^/.#$[\]]+$/.test(rep.path || '')) {
+        actions.appendChild(actionButton('Delete comment', async () => {
+          if (confirm('Delete this comment?')) await remove(ref(db, rep.path));
         }));
       }
       if (rep.aboutUid && rep.aboutUid !== me.uid && !banned[rep.aboutUid]) {
@@ -9515,6 +9733,12 @@
       const cq = await read('quotes');
       for (const qid of Object.keys(cq)) {
         if ((cq[qid] || {}).addedByUid === uid) await gone('collections/' + cid + '/quotes/' + qid);
+      }
+      const said = await read('comments');
+      for (const qid of Object.keys(said)) {
+        for (const id of Object.keys(said[qid] || {})) {
+          if ((said[qid][id] || {}).uid === uid) await gone('collections/' + cid + '/comments/' + qid + '/' + id);
+        }
       }
       if (meta.ownerUid === uid) {
         await update(ref(db, 'collections/' + cid + '/meta'), { ownerUid: others[0], ownerName: members[others[0]].name || 'Someone' });

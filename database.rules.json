@@ -74,6 +74,22 @@
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && (!newData.child('role').exists() || newData.child('role').val() === 'admin'))"
           }
         },
+        "comments": {
+          ".read": "auth != null && root.child('collections').child($cid).child('members').child(auth.uid).exists()",
+          ".write": "auth != null && !newData.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid",
+          "$qid": {
+            ".write": "auth != null && !newData.exists() && (root.child('usernames').child('zreid').child('uid').val() === auth.uid || (!root.child('collections').child($cid).child('quotes').child($qid).exists() && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) || root.child('users').child(auth.uid).child('deletedQuotes').child($qid).child('cid').val() === $cid)))",
+            "$mid": {
+              ".write": "auth != null && ((!newData.exists() && (data.child('uid').val() === auth.uid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) || root.child('usernames').child('zreid').child('uid').val() === auth.uid)) || (!data.exists() && newData.child('uid').val() === auth.uid && root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('quotes').child($qid).exists()))",
+              ".validate": "newData.hasChildren(['text', 'by', 'uid', 'at'])",
+              "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
+              "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+              "uid": { ".validate": "newData.isString()" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
+          }
+        },
         "quotes": {
           ".read": "auth != null && (root.child('collections').child($cid).child('members').child(auth.uid).exists())",
           ".write": "auth != null && (!newData.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid)",
