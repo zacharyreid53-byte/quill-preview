@@ -923,6 +923,10 @@
   ul.collections .col-count, ul.friends .col-count { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
   ul.friends li { flex-wrap: wrap; }
   ul.friends .friend-name { flex: 1; font-size: var(--type-body); line-height: var(--line-body); font-weight: 600; color: var(--ink); }
+  ul.friends .answer-row { flex: 1 0 100%; display: flex; gap: var(--s1); }
+  ul.friends .answer-row button { flex: 1; min-width: 0; }
+  ul.friends .answer-row .danger { color: var(--danger); }
+  ul.friends li:has(.answer-row) .friend-name { min-width: 0; overflow-wrap: anywhere; }
 
   ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
 
@@ -4120,6 +4124,14 @@
     await remove(ref(db, 'users/' + me.uid + '/collectionInvites/' + inv.cid));
   }
 
+  /* Accept and Decline always share a line of their own, under the name. */
+  function answerRow(...buttons) {
+    const row = document.createElement('div');
+    row.className = 'answer-row';
+    row.append(...buttons);
+    return row;
+  }
+
   function renderCollectionInvitesList() {
     const section = $('collection-invites-section');
     if (!section) return;
@@ -4136,9 +4148,9 @@
       li.appendChild(name);
 
       const from = document.createElement('span');
-      from.className = 'col-count';
+      from.className = 'request-when';
       from.textContent = 'from ' + inv.ownerName + (inv.role === 'admin' ? ', as an admin' : '');
-      li.appendChild(from);
+      name.appendChild(from);
       if (inv.ownerUid) {
         li.appendChild(reportButton({
           kind: 'collection', aboutUid: inv.ownerUid, aboutName: inv.ownerName,
@@ -4161,11 +4173,9 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(acceptBtn);
-
       const declineBtn = document.createElement('button');
       declineBtn.type = 'button';
-      declineBtn.className = 'quiet danger';
+      declineBtn.className = 'danger';
       declineBtn.textContent = 'Decline';
       declineBtn.addEventListener('click', async () => {
         acceptBtn.disabled = true;
@@ -4178,7 +4188,7 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(declineBtn);
+      li.appendChild(answerRow(acceptBtn, declineBtn));
 
       list.appendChild(li);
     });
@@ -4385,11 +4395,9 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(acceptBtn);
-
       const declineBtn = document.createElement('button');
       declineBtn.type = 'button';
-      declineBtn.className = 'quiet danger';
+      declineBtn.className = 'danger';
       declineBtn.textContent = 'Decline';
       declineBtn.addEventListener('click', async () => {
         acceptBtn.disabled = true;
@@ -4402,7 +4410,7 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(declineBtn);
+      li.appendChild(answerRow(acceptBtn, declineBtn));
 
       list.appendChild(li);
     });
@@ -5273,11 +5281,9 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(acceptBtn);
-
       const declineBtn = document.createElement('button');
       declineBtn.type = 'button';
-      declineBtn.className = 'quiet danger';
+      declineBtn.className = 'danger';
       declineBtn.textContent = 'Decline';
       declineBtn.addEventListener('click', async () => {
         acceptBtn.disabled = true;
@@ -5290,7 +5296,7 @@
           declineBtn.disabled = false;
         }
       });
-      li.appendChild(declineBtn);
+      li.appendChild(answerRow(acceptBtn, declineBtn));
 
       list.appendChild(li);
     });
