@@ -2003,6 +2003,12 @@
       });
     }
 
+    /* Where the feather goes while it draws the line under itself. From right
+       to left, so that it ends in its own spot: drawn the other way, it had to
+       hop back at the end. */
+    const LINE = [[88, -9, 5], [72, -8, 5], [52, -3, 4], [30, -4, 3], [10, 0, 1], [0, 0, 0]]
+      .map(([x, y, lean]) => 'translate(' + x + '%,' + y + '%) rotate(' + lean + 'deg)');
+
     /* Shrinks and fades from the middle of the screen into the title of
        whichever page is open. That title makes the same move and takes over on
        the way, because a big drawing made small never looks quite like it:
@@ -2027,6 +2033,10 @@
       if (own) {
         own.style.display = 'none';
         own.after(copy);
+        /* On whole pixels, so it doesn't shift by part of one when it stops. */
+        const at = copy.getBoundingClientRect();
+        copy.style.left = Math.round(at.left) - at.left + 'px';
+        copy.style.top = Math.round(at.top) - at.top + 'px';
       } else moves.push(nib.animate([{ opacity: 1 }, { opacity: 0 }], fade));
       real.style.visibility = 'visible';
       tidy = (finished) => {
@@ -2044,32 +2054,25 @@
         title.animate([{ opacity: 1 }, { opacity: 0, offset: 0.65 }, { opacity: 0 }], { duration: 600, fill: 'both' }),
         real.animate([{ transform: big }, { transform: 'none' }], { ...move, fill: 'backwards' }),
         real.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 600, fill: 'backwards' }),
-        /* The feather goes back to its own spot on the way. */
-        nib.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(1) }, { transform: 'none' }], home)
+        /* On the way, the feather goes to where the line starts. */
+        nib.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(1) }, { transform: LINE[0] }], home)
       );
-      if (own) moves.push(copy.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(scale) }, { transform: 'none' }], home));
+      if (own) moves.push(copy.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(scale) }, { transform: LINE[0] }], home));
       return { moves, copy };
     }
 
-    /* Once the title is in its corner, the feather goes back and draws the line
-       under itself. The page can already be used, so scrolling ends it. */
+    /* Once the title is in its corner, the feather draws the line under itself.
+       The page can already be used, so scrolling ends it. */
     async function underline(nib) {
       const feather = nib.querySelector('.opening-nib > .feather'), flourish = nib.querySelector('.flourish');
       byId('opening').style.pointerEvents = 'none';
-      const timing = { duration: 600, fill: 'both' };
-      const STARTS = 0.15, ENDS = 0.7;
-      const at = (x, y, lean, offset) => ({ transform: 'translate(' + x + '%,' + y + '%) rotate(' + lean + 'deg)', offset });
-      const wipe = (from) => [
-        { transform: 'translateX(' + from + '%)', offset: 0 }, { transform: 'translateX(' + from + '%)', offset: STARTS },
-        { transform: 'none', offset: ENDS }, { transform: 'none', offset: 1 }
-      ];
+      const timing = { duration: 750, easing: 'cubic-bezier(0.45, 0, 0.3, 1)', fill: 'both' };
+      /* The line is uncovered right behind the tip of the feather. */
+      const wipe = (from) => [{ transform: 'translateX(' + from + '%)' }, { transform: 'none' }];
       const moves = [
-        feather.animate([
-          at(0, 0, 0, 0), at(10, 0, 0, STARTS), at(30, -4, 5, 0.29), at(52, -3, 5, 0.43), at(72, -8, 5, 0.56), at(88, -9, 5, ENDS),
-          at(40, -14, 4, 0.85), at(0, 0, 0, 1)
-        ], timing),
-        flourish.animate(wipe(-100), timing),
-        flourish.firstElementChild.animate(wipe(100), timing)
+        feather.animate(LINE.map((transform, i) => ({ transform, offset: [0, 0.17, 0.38, 0.6, 0.81, 1][i] })), timing),
+        flourish.animate(wipe(96), timing),
+        flourish.firstElementChild.animate(wipe(-96), timing)
       ];
       flourish.style.visibility = 'visible';
       window.addEventListener('scroll', () => moves.forEach((a) => a.finish()), { once: true, passive: true });
