@@ -1588,7 +1588,7 @@
 
   /* Motion. Quote tiles growing and arriving are in the script (see
      playMotions). */
-  #list li, #cd-list li, #lesson-list li { touch-action: pan-y pinch-zoom; }
+  #list li, #cd-list li, #day-list li, #lesson-list li { touch-action: pan-y pinch-zoom; }
   /* A quote's two sides share one spot. The card is as tall as its front, and
      grows as it turns only if the back needs more room. */
   .sides { position: relative; display: grid; }
@@ -1601,6 +1601,10 @@
   ul.quotes blockquote.flagged { padding-right: var(--s4); }
   /* Nothing in the star's column but the star, and a flagged quote's mark. */
   #list blockquote { padding-right: var(--s4); }
+  /* The quote from this day in an earlier year, above the list. */
+  #day-list li { padding-bottom: var(--in1); }
+  #day-list .actions { justify-content: space-between; }
+  #day-next { margin-right: calc(-1 * var(--s1)); }
   .flag-mark {
     position: absolute;
     top: 0;
@@ -2256,6 +2260,14 @@
     </div>
   </div>
 
+  <section id="day-section" aria-labelledby="day-title" hidden>
+    <div class="section-head">
+      <h2 id="day-title">On this day</h2>
+      <button type="button" class="icon-btn" id="day-hide" aria-label="Hide until tomorrow" title="Hide until tomorrow"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <ul class="quotes" id="day-list"></ul>
+  </section>
+
   <section aria-label="Quotes">
     <div class="list-top">
     <div class="list-tools">
@@ -2836,7 +2848,7 @@
   <section id="reminder-section" hidden>
     <h2>Daily quote</h2>
     <div class="panel">
-      <p class="form-hint">Get one of your own quotes as a notification each day. It’s picked on this phone, and it may show on your lock screen.</p>
+      <p class="form-hint">Get one of your own quotes as a notification each day. If one is from that day in an earlier year, you’ll get that one. It’s picked on this phone, and it may show on your lock screen.</p>
       <div class="reminder-row">
         <label class="check-row"><input type="checkbox" id="reminder-on"> <span>Send me a quote every day at</span></label>
         <input type="time" id="reminder-time" value="09:00" aria-label="Time for the daily quote">
@@ -2902,6 +2914,10 @@
         <p>On the back of the card. Swipe the card sideways, or drag it with a mouse, and do it again to turn it back. In a collection, you can also tap the quote.</p>
         <p>To record the day something was said, fill in <strong>Date it was said</strong> when you add or edit the quote. Otherwise the card shows the day it was added.</p>
         <p><button type="button" id="help-lesson">Show me how to swipe</button></p>
+      </details>
+      <details>
+        <summary>What is “On this day”?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>A quote from today’s date in an earlier year, at the top of the Quotes tab. Quill goes by <strong>Date it was said</strong>. If that’s empty, it uses the day you added the quote and says “saved”. Tap <strong>×</strong> to hide it until tomorrow. On days without one, nothing shows.</p>
       </details>
       <details>
         <summary>How do I edit or delete a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -2985,7 +3001,7 @@
       </details>
       <details id="help-reminder" hidden>
         <summary>How do I get a quote every day?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>In <a href="#/account">Account &amp; settings</a>, turn on <strong>Daily quote</strong> and pick a time.</p>
+        <p>In <a href="#/account">Account &amp; settings</a>, turn on <strong>Daily quote</strong> and pick a time. If you have a quote from that day in an earlier year, you’ll get that one.</p>
       </details>
     </div>
   </section>
@@ -6972,6 +6988,7 @@
   }
   setUpFlip($('list'));
   setUpFlip($('cd-list'));
+  setUpFlip($('day-list'));
 
   /* Puts a quote's front and back on its card. */
   function addSides(li, q, front) {
@@ -7233,8 +7250,126 @@
     return owners.collections ? own.concat(quotesOnlyInCollections()) : own;
   }
 
+  /* ---- On this day ----
+     Quotes from today's date in an earlier year, one at a time above the list.
+     The date a quote was said decides. Without one, the day it was added
+     stands in, and the card says so. A day when many were added at once was
+     someone typing up old quotes, so it says nothing about when they were said. */
+  const MANY_ADDED = 10;
+  const DAY_HIDDEN_KEY = 'quill.dayHidden';
+  let dayHidden = '';        /* the day it was hidden on */
+  try { dayHidden = localStorage.getItem(DAY_HIDDEN_KEY) || ''; } catch (e) { /* private browsing */ }
+  let dayShown = null;       /* id of the quote being shown */
+  let dayDrawn = '';         /* the day it was last drawn for */
+
+  /* [{ q, years, said }] for a date, those said that day first, then the
+     oldest first. */
+  function quotesFromDay(list, date) {
+    const year = date.getFullYear();
+    const days = [dayText(date).slice(5)];
+    /* February 29 comes up on the 28th when there isn't one. */
+    if (days[0] === '02-28' && new Date(year, 1, 29).getMonth() !== 1) days.push('02-29');
+    const found = [];
+    const addedOn = {};
+    list.forEach((q) => {
+      const said = !!fmtSaid(q.said);
+      const added = new Date(q.added || NaN);
+      if (!said && isNaN(added)) return;
+      const day = said ? q.said : dayText(added);
+      const years = year - Number(day.slice(0, 4));
+      if (years < 1 || !days.includes(day.slice(5)) || hiddenByFlag(q)) return;
+      if (!said) addedOn[day] = (addedOn[day] || 0) + 1;
+      found.push({ q, years, said, day });
+    });
+    return found.filter((m) => m.said || addedOn[m.day] <= MANY_ADDED)
+      .sort((a, b) => b.said - a.said || a.day.localeCompare(b.day) || String(a.q.id).localeCompare(String(b.q.id)));
+  }
+  function yearsAgo(m) {
+    return (m.said ? '' : 'saved ') + (m.years === 1 ? '1 year ago' : m.years + ' years ago');
+  }
+
+  function renderDay() {
+    const today = dayText(new Date());
+    dayDrawn = today;
+    const found = dayHidden === today ? [] : quotesFromDay(chosenQuotes(), new Date());
+    $('day-section').hidden = !found.length;
+    const list = $('day-list');
+    list.textContent = '';
+    if (!found.length) return;
+    const at = Math.max(0, found.findIndex((m) => m.q.id === dayShown));
+    const m = found[at];
+    /* Its own id, so turning it over leaves the same quote in the list alone. */
+    const q = { ...m.q, id: 'day/' + m.q.id };
+
+    const li = document.createElement('li');
+    li.dataset.id = q.id;
+    li.dataset.list = 'day-list';
+    const front = document.createElement('div');
+    front.appendChild(quoteBlock(q));
+    markIfFlagged(front, q);
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (!partsOf(q)) {
+      const by = document.createElement('span');
+      by.className = 'by';
+      nameWithInitial(by, q.by);
+      meta.appendChild(by);
+    }
+    const when = document.createElement('span');
+    when.textContent = yearsAgo(m);
+    const spacer = document.createElement('span');
+    spacer.className = 'spacer';
+    meta.append(when, spacer);
+    front.appendChild(meta);
+    addSides(li, q, front);
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+    /* The Share window only knows quotes in my own list. */
+    if (!m.q.collection) {
+      const share = document.createElement('button');
+      share.type = 'button';
+      share.className = 'quiet';
+      share.textContent = 'Share';
+      share.setAttribute('aria-haspopup', 'dialog');
+      share.addEventListener('click', () => openShareDialog([m.q.id]));
+      actions.appendChild(share);
+    }
+    if (found.length > 1) {
+      const next = document.createElement('button');
+      next.type = 'button';
+      next.className = 'quiet';
+      next.id = 'day-next';
+      next.textContent = 'Next (' + (at + 1) + ' of ' + found.length + ')';
+      next.addEventListener('click', () => {
+        flipped.delete(q.id);
+        dayShown = found[(at + 1) % found.length].q.id;
+        renderDay();
+        $('day-next').focus({ preventScroll: true });
+      });
+      actions.appendChild(next);
+    }
+    if (actions.children.length) li.appendChild(actions);
+    li.addEventListener('click', (e) => {
+      if (!e.target.closest('button')) turnOver(list, q.id);
+    });
+    list.appendChild(li);
+    resumeTurn(list);
+  }
+
+  $('day-hide').addEventListener('click', () => {
+    dayHidden = dayText(new Date());
+    try { localStorage.setItem(DAY_HIDDEN_KEY, dayHidden); } catch (e) { /* this visit only */ }
+    renderDay();
+  });
+  /* Quill can stay open overnight. */
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && me && dayDrawn !== dayText(new Date())) renderDay();
+  });
+
   function renderList() {
     assignPersonHues();
+    renderDay();
     if ($('share-dialog').open) renderShareDialog();
     if ($('collect-dialog').open) renderCollectDialog();
     const query = $('search').value.trim().toLowerCase();
@@ -9598,7 +9733,7 @@
       } else if (quotes.length === 0) {
         $('reminder-on').checked = false;
         status.textContent = 'Save a quote first, so there’s something to send.';
-      } else if (await native.setReminder(time, reminderTexts())) {
+      } else if (await native.setReminder(time, reminderTexts(), reminderFromDay)) {
         status.textContent = '✓ You’ll get a quote every day at that time.';
       } else {
         $('reminder-on').checked = false;
@@ -9611,12 +9746,21 @@
   $('reminder-on').addEventListener('change', changeReminder);
   $('reminder-time').addEventListener('change', () => { if ($('reminder-on').checked) changeReminder(); });
 
-  function reminderTexts() {
-    return quotes.map((q) => ({ body: partsOf(q) ? q.text : '“' + q.text + '”', title: q.by || 'Quill' }));
+  function reminderText(q) {
+    return { body: partsOf(q) ? q.text : '“' + q.text + '”', title: q.by || 'Quill' };
+  }
+  function reminderTexts() { return quotes.map(reminderText); }
+  /* The daily quote for a date when there's one from that day in an earlier
+     year, the same one Quill shows first. Otherwise null. */
+  function reminderFromDay(date) {
+    const m = quotesFromDay(quotes.filter(matchesOwner), date)[0];
+    if (!m) return null;
+    const { body, title } = reminderText(m.q);
+    return { body, title: 'On this day: ' + title + ', ' + yearsAgo(m) };
   }
   /* Keeps upcoming reminders in step with edits and deletions. */
   function syncReminder() {
-    if (native && native.reminder()) native.setReminder(native.reminder(), reminderTexts()).catch(() => {});
+    if (native && native.reminder()) native.setReminder(native.reminder(), reminderTexts(), reminderFromDay).catch(() => {});
   }
 
   /* ---- Delete account ----
