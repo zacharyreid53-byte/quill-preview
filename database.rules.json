@@ -29,6 +29,16 @@
         ".validate": "newData.child('kind').isString() && newData.child('at').isString() && newData.child('at').val().length < 40 && (!newData.child('text').exists() || newData.child('text').val().length < 2100) && (!newData.child('details').exists() || newData.child('details').val().length <= 2000)"
       }
     },
+    "reportMedia": {
+      "$rid": {
+        ".read": "auth != null && root.child('usernames').child('zreid').child('uid').val() === auth.uid",
+        ".write": "auth != null && ((!newData.exists() && root.child('usernames').child('zreid').child('uid').val() === auth.uid) || (!data.exists() && !root.child('reports').child($rid).exists() && newData.parent().parent().child('reports').child($rid).child('reporterUid').val() === auth.uid))",
+        ".validate": "newData.hasChildren()",
+        "photo": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 400000" },
+        "clip": { ".validate": "newData.isString() && (newData.val().beginsWith('data:audio/mp4;base64,') || newData.val().beginsWith('data:audio/webm;base64,')) && newData.val().length <= 1400000" },
+        "$other": { ".validate": false }
+      }
+    },
     "joinAttempts": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -72,6 +82,33 @@
           "$iuid": {
             ".write": "auth != null && ((!newData.exists() && (auth.uid === $iuid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()))) || (newData.exists() && ((root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists()) || ((root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) && !root.child('users').child(root.child('collections').child($cid).child('meta').child('ownerUid').val()).child('blocks').child($iuid).exists())) && !root.child('users').child($iuid).child('blocks').child(auth.uid).exists()))",
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60 && (!newData.child('role').exists() || newData.child('role').val() === 'admin'))"
+          }
+        },
+        "media": {
+          ".write": "auth != null && !newData.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid",
+          "$qid": {
+            ".read": "auth != null && ((root.child('collections').child($cid).child('members').child(auth.uid).exists() && root.child('collections').child($cid).child('quotes').child($qid).exists()) || root.child('users').child(auth.uid).child('deletedQuotes').child($qid).child('cid').val() === $cid)",
+            ".write": "auth != null && ((newData.exists() && root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.parent().parent().child('quotes').child($qid).child('addedByUid').val() === auth.uid) || (!newData.exists() && (root.child('collections').child($cid).child('quotes').child($qid).child('addedByUid').val() === auth.uid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) || root.child('usernames').child('zreid').child('uid').val() === auth.uid || root.child('users').child(auth.uid).child('deletedQuotes').child($qid).child('cid').val() === $cid)))",
+            ".validate": "newData.hasChildren()",
+            "photo": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 400000" },
+            "clip": { ".validate": "newData.isString() && (newData.val().beginsWith('data:audio/mp4;base64,') || newData.val().beginsWith('data:audio/webm;base64,')) && newData.val().length <= 1400000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "comments": {
+          ".read": "auth != null && root.child('collections').child($cid).child('members').child(auth.uid).exists()",
+          ".write": "auth != null && !newData.exists() && root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid",
+          "$qid": {
+            ".write": "auth != null && !newData.exists() && (root.child('usernames').child('zreid').child('uid').val() === auth.uid || (!root.child('collections').child($cid).child('quotes').child($qid).exists() && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) || root.child('users').child(auth.uid).child('deletedQuotes').child($qid).child('cid').val() === $cid)))",
+            "$mid": {
+              ".write": "auth != null && ((!newData.exists() && (data.child('uid').val() === auth.uid || root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || (root.child('collections').child($cid).child('members').child(auth.uid).child('role').val() === 'admin' && !root.child('banned').child(auth.uid).exists()) || root.child('usernames').child('zreid').child('uid').val() === auth.uid)) || (!data.exists() && newData.child('uid').val() === auth.uid && root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('quotes').child($qid).exists()))",
+              ".validate": "newData.hasChildren(['text', 'by', 'uid', 'at'])",
+              "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
+              "by": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+              "uid": { ".validate": "newData.isString()" },
+              "at": { ".validate": "newData.val() === now" },
+              "$other": { ".validate": false }
+            }
           }
         },
         "game": {
@@ -162,6 +199,17 @@
           ".read": "auth != null && (auth.uid === $uid)",
           "$qid": {
             ".write": "auth != null && (auth.uid === $uid || (!data.exists() && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length < 2000 && newData.child('sharedByUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && root.child('users').child($uid).child('friends').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists()) || (data.exists() && !newData.exists() && (data.child('sharedByUid').val() === auth.uid || root.child('usernames').child('zreid').child('uid').val() === auth.uid)))"
+          }
+        },
+        "media": {
+          ".write": "auth != null && !newData.exists() && auth.uid === $uid",
+          "$qid": {
+            ".read": "auth != null && auth.uid === $uid && (root.child('users').child($uid).child('quotes').child($qid).exists() || root.child('users').child($uid).child('deletedQuotes').child($qid).exists())",
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || newData.parent().parent().child('quotes').child($qid).exists())) || (newData.exists() && !data.exists() && !root.child('users').child($uid).child('quotes').child($qid).exists() && newData.parent().parent().child('quotes').child($qid).child('sharedByUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && root.child('users').child($uid).child('friends').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists()) || (!newData.exists() && (root.child('users').child($uid).child('quotes').child($qid).child('sharedByUid').val() === auth.uid || (!root.child('users').child($uid).child('deletedQuotes').child($qid).child('cid').exists() && root.child('users').child($uid).child('deletedQuotes').child($qid).child('quote').child('sharedByUid').val() === auth.uid) || root.child('usernames').child('zreid').child('uid').val() === auth.uid)))",
+            ".validate": "newData.hasChildren()",
+            "photo": { ".validate": "newData.isString() && newData.val().beginsWith('data:image/jpeg;base64,') && newData.val().length <= 400000" },
+            "clip": { ".validate": "newData.isString() && (newData.val().beginsWith('data:audio/mp4;base64,') || newData.val().beginsWith('data:audio/webm;base64,')) && newData.val().length <= 1400000" },
+            "$other": { ".validate": false }
           }
         },
         "deletedQuotes": {
