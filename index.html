@@ -1056,7 +1056,7 @@
   #invite-dialog .form-error, #invite-dialog .status { margin: 0; overflow-wrap: anywhere; }
   #invite-dialog .form-error:empty, #invite-dialog .status:empty { display: none; }
   .manage-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
-  #mg-name { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  #mg-name { margin: 0; min-width: 0; }
   .cover-edit { position: relative; flex: none; }
   .cover-edit .cover { width: 4.5rem; height: 4.5rem; border-radius: var(--r-card); font-size: 2.25rem; line-height: 1; }
   .cover-edit button {
@@ -1812,12 +1812,9 @@
     flex: 1;
     min-width: 0;
     margin: 0 0 0 var(--half);
-    overflow-wrap: break-word;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
   }
+  /* A name too long for one line is cut off with an ellipsis. */
+  #cd-name, #mg-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .collection-title h2.long { font-size: var(--type-quote); line-height: var(--line-quote); }
   .collection-title .icon-btn { position: relative; flex: none; }
   .collection-title .cover { flex: none; width: var(--s5); height: var(--s5); border-radius: var(--r-item); font-size: var(--type-quote); line-height: 1; }
@@ -5470,7 +5467,7 @@
     const owner = isOwner(c);
     const manage = canManage(c);
     const ownerName = c.ownerName || 'the owner';
-    $('mg-name').textContent = c.name;
+    $('mg-name').textContent = $('mg-name').title = c.name;
     $('mg-owner').textContent = owner ? ''
       : manage ? 'You’re an admin. You can invite people, change the name and icon, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
       : 'You’re a member. Only ' + ownerName + ' and admins can invite or remove people.';
@@ -5532,7 +5529,7 @@
   function renderCollectionDetail() {
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
-    $('cd-name').textContent = c.name;
+    $('cd-name').textContent = $('cd-name').title = c.name;
     $('cd-name').classList.toggle('long', c.name.length > 14);
     paintCover($('cd-cover'), coverOf(c), c.name);
     const reqCount = joinRequestCount(c);
