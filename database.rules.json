@@ -111,7 +111,7 @@
             }
           }
         },
-        "game": {
+        "quiz": {
           ".read": "auth != null && (root.child('collections').child($cid).child('members').child(auth.uid).exists())",
           ".write": "auth != null && ((!newData.exists() && (root.child('collections').child($cid).child('meta').child('ownerUid').val() === auth.uid || data.child('deck').child('uid').val() === auth.uid)) || (root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.child('deck').child('uid').val() === auth.uid && newData.child('deck').child('created').val() === now && newData.child('turn').child('step').val() === 'lobby' && newData.child('turn').child('since').val() === now && !newData.child('answers').exists() && (!data.exists() || data.child('deck').child('uid').val() === auth.uid || data.child('turn').child('step').val() === 'over' || data.child('turn').child('since').val() < now - 1800000 || (data.child('turn').child('step').val() !== 'lobby' && data.child('turn').child('since').val() < now - 120000))))",
           ".validate": "newData.hasChildren(['deck', 'turn'])",
@@ -129,20 +129,23 @@
             }
           },
           "turn": {
-            ".write": "auth != null && root.child('collections').child($cid).child('members').child(auth.uid).exists() && root.child('collections').child($cid).child('game').child('players').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.child('since').val() === now && ((newData.child('step').val() === 'over' && newData.child('at').val() === data.child('at').val()) || (data.child('step').val() === 'lobby' && newData.child('step').val() === 'ask' && newData.child('at').val() === 0) || (data.child('step').val() === 'ask' && newData.child('step').val() === 'told' && newData.child('at').val() === data.child('at').val()) || (data.child('step').val() === 'told' && newData.child('step').val() === 'ask' && newData.child('at').val() === data.child('at').val() + 1 && newData.child('at').val() < root.child('collections').child($cid).child('game').child('deck').child('total').val()))",
+            ".write": "auth != null && root.child('collections').child($cid).child('members').child(auth.uid).exists() && root.child('collections').child($cid).child('quiz').child('players').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && newData.child('since').val() === now && ((newData.child('step').val() === 'over' && newData.child('at').val() === data.child('at').val()) || (data.child('step').val() === 'lobby' && newData.child('step').val() === 'ask' && newData.child('at').val() === 0) || (data.child('step').val() === 'ask' && newData.child('step').val() === 'told' && newData.child('at').val() === data.child('at').val()) || (data.child('step').val() === 'told' && newData.child('step').val() === 'ask' && newData.child('at').val() === data.child('at').val() + 1 && newData.child('at').val() < root.child('collections').child($cid).child('quiz').child('deck').child('total').val()))",
             ".validate": "newData.child('at').isNumber() && newData.child('step').isString() && newData.child('since').isNumber()"
           },
           "players": {
             "$puid": {
-              ".write": "auth != null && auth.uid === $puid && (!newData.exists() || (root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('game').child('deck').exists()))",
+              ".write": "auth != null && auth.uid === $puid && (!newData.exists() || (root.child('collections').child($cid).child('members').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('quiz').child('deck').exists()))",
               ".validate": "newData.val() === now"
             }
           },
           "answers": {
             "$at": {
               "$auid": {
-                ".write": "auth != null && auth.uid === $auid && ((!newData.exists() && !root.child('collections').child($cid).child('game').child('players').child(auth.uid).exists()) || (!data.exists() && root.child('collections').child($cid).child('members').child(auth.uid).exists() && root.child('collections').child($cid).child('game').child('players').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('game').child('turn').child('step').val() === 'ask' && $at === '' + root.child('collections').child($cid).child('game').child('turn').child('at').val()))",
-                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+                ".write": "auth != null && auth.uid === $auid && ((!newData.exists() && !root.child('collections').child($cid).child('quiz').child('players').child(auth.uid).exists()) || (!data.exists() && root.child('collections').child($cid).child('members').child(auth.uid).exists() && root.child('collections').child($cid).child('quiz').child('players').child(auth.uid).exists() && !root.child('banned').child(auth.uid).exists() && root.child('collections').child($cid).child('quiz').child('turn').child('step').val() === 'ask' && $at === '' + root.child('collections').child($cid).child('quiz').child('turn').child('at').val()))",
+                ".validate": "newData.hasChildren(['choice', 'took'])",
+                "choice": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+                "took": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20000 && newData.val() > now - root.child('collections').child($cid).child('quiz').child('turn').child('since').val() - 7000" },
+                "$other": { ".validate": false }
               }
             }
           }
