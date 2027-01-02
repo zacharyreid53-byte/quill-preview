@@ -1,11 +1,12 @@
 /* Tells people's iPhones when a friend request arrives or is sent again, and
-   when someone adds a quote to a collection they're in.
+   when someone adds a quote to a collection they're in. Also clears away the
+   photo and voice clip of a deleted quote.
    Talks to Apple directly, so the app needs no extra Firebase parts. */
 const http2 = require('node:http2');
 const { createHash, sign } = require('node:crypto');
 const { initializeApp } = require('firebase-admin/app');
 const { ServerValue } = require('firebase-admin/database');
-const { onValueCreated, onValueWritten } = require('firebase-functions/v2/database');
+const { onValueCreated, onValueDeleted, onValueWritten } = require('firebase-functions/v2/database');
 const { defineSecret, defineString } = require('firebase-functions/params');
 const { logger } = require('firebase-functions');
 
@@ -190,4 +191,42 @@ exports.newQuotePush = onValueCreated({
       }
     };
   }
+});
+
+/* A deleted quote's photo and voice clip. Quill removes them itself; this is
+   for iPhones with an older version, which doesn't know about them. While the
+   quote is in someone's Recently deleted list, they stay, in case it's put
+   back. */
+const hasMedia = (quote) => !!(quote && (quote.photo || quote.clip));
+const cleanup = { region: 'us-central1', maxInstances: 5 };
+const exists = (node) => node.get().then((s) => s.exists());
+
+exports.ownQuoteDeleted = onValueDeleted({ ref: '/users/{uid}/quotes/{qid}', ...cleanup }, async (event) => {
+  if (!hasMedia(event.data.val())) return;
+  const { uid, qid } = event.params;
+  const user = event.data.ref.root.child('users/' + uid);
+  if (await exists(user.child('deletedQuotes/' + qid)) || await exists(user.child('quotes/' + qid))) return;
+  await user.child('media/' + qid).remove();
+});
+
+exports.collectionQuoteDeleted = onValueDeleted({ ref: '/collections/{cid}/quotes/{qid}', ...cleanup }, async (event) => {
+  const quote = event.data.val();
+  if (!hasMedia(quote)) return;
+  const { cid, qid } = event.params;
+  const db = event.data.ref.root;
+  const collection = db.child('collections/' + cid);
+  const members = (await collection.child('members').get()).val() || {};
+  const kept = await Promise.all([...new Set([...Object.keys(members), quote.addedByUid])].filter(Boolean)
+    .map((uid) => exists(db.child('users/' + uid + '/deletedQuotes/' + qid))));
+  if (kept.includes(true) || await exists(collection.child('quotes/' + qid))) return;
+  await collection.child('media/' + qid).remove();
+});
+
+exports.deletedQuoteErased = onValueDeleted({ ref: '/users/{uid}/deletedQuotes/{qid}', ...cleanup }, async (event) => {
+  const { quote, cid } = event.data.val();
+  if (!hasMedia(quote)) return;
+  const { uid, qid } = event.params;
+  const place = event.data.ref.root.child(cid ? 'collections/' + cid : 'users/' + uid);
+  if (await exists(place.child('quotes/' + qid))) return;
+  await place.child('media/' + qid).remove();
 });
