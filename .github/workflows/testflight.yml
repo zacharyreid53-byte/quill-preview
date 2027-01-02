@@ -58,23 +58,23 @@ jobs:
           done
           codesign --force --sign - --entitlements ios/App/QuillWidget/QuillWidget.entitlements "$app/PlugIns/QuillWidget.appex"
           codesign --force --sign - --entitlements ios/App/App/App.entitlements "$app"
-          # Sign a copy first and check that Apple's signing kept them.
           cp ExportOptions.plist "$RUNNER_TEMP/check.plist"
           plutil -replace destination -string export "$RUNNER_TEMP/check.plist"
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/check.plist" -exportPath "$RUNNER_TEMP/check" "${auth[@]}"
-          unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
-          codesign -d --entitlements - --xml "$RUNNER_TEMP/check/Payload/App.app" > "$RUNNER_TEMP/signed.plist"
-          if [ "$(plutil -extract aps-environment raw "$RUNNER_TEMP/signed.plist")" != production ]; then
-            echo "::error::The signed app can't receive notifications"; exit 1
-          fi
-          # The app and the widget share quotes through an app group. Both need it.
-          for part in App.app App.app/PlugIns/QuillWidget.appex; do
-            codesign -d --entitlements - --xml "$RUNNER_TEMP/check/Payload/$part" > "$RUNNER_TEMP/signed.plist"
-            if ! grep -q group.com.quillquotebook.app "$RUNNER_TEMP/signed.plist"; then
-              echo "::error::$part was signed without the app group, so the widget would be empty"; exit 1
+          try() {
+            echo "=== $1"; stamp="$RUNNER_TEMP/stamp"; touch "$stamp"; rm -rf "$RUNNER_TEMP/check"
+            if xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/check.plist" -exportPath "$RUNNER_TEMP/check" "${auth[@]}" > "$RUNNER_TEMP/out" 2>&1; then
+              echo "$1: EXPORTED"; unzip -q "$RUNNER_TEMP"/check/*.ipa -d "$RUNNER_TEMP/check"
+              for part in App.app App.app/PlugIns/QuillWidget.appex; do codesign -d --entitlements - "$RUNNER_TEMP/check/Payload/$part" 2>&1; done
+            else
+              echo "$1: FAILED"; cat "$RUNNER_TEMP/out"
+              # Only the lines that explain it, with anything like a token removed: these logs are public.
+              find "$TMPDIR" -name '*.xcdistributionlogs' -newer "$stamp" -exec grep -rhiE 'https?://|status code|resultString|userString|resultCode|"?(title|detail|code)"? *[:=]|forbidden|unauthori|not allowed|application.?group' {} + \
+                | grep -viE 'authorization|bearer|eyJ|cookie|token' | cut -c1-400 | awk '!seen[$0]++' | head -80
             fi
-          done
-          if [ "$UPLOAD" != true ]; then echo "Signed fine. Not uploading."; exit 0; fi
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
-            -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${auth[@]}"
+          }
+          w="$app/PlugIns/QuillWidget.appex"
+          cp ios/App/App/App.entitlements "$RUNNER_TEMP/a.plist"; plutil -remove 'com\.apple\.security\.application-groups' "$RUNNER_TEMP/a.plist"
+          codesign --force --sign - "$w"; codesign --force --sign - --entitlements "$RUNNER_TEMP/a.plist" "$app"
+          try "without app group"
+          codesign --force --sign - --entitlements ios/App/QuillWidget/QuillWidget.entitlements "$w"; codesign --force --sign - --entitlements ios/App/App/App.entitlements "$app"
+          try "with app group"
