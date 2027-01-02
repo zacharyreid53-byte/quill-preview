@@ -1092,6 +1092,9 @@
   .note-body button { margin-top: var(--s1); }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
+  .share-row button.in-collection { display: inline-flex; align-items: center; gap: var(--s1); }
+  .in-collection .icon { flex: none; width: 1rem; height: 1rem; color: var(--ink-soft); }
+  #collect-undo[hidden] { display: none; }
   .check-pill {
     display: flex;
     flex-direction: row;
@@ -2935,6 +2938,10 @@
         <p>Tap the quote to open it, then choose <strong>Edit</strong> or <strong>Delete</strong>.</p>
       </details>
       <details>
+        <summary>How do I take a quote out of a collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>On the Quotes tab, tap the quote, then <strong>Collections</strong>, and tap the collection to remove it from. The quote stays in your own list. Inside a collection, tap <strong>Remove</strong> on the quote. You can remove quotes you added, and the collection’s owner and admins can remove anyone’s.</p>
+      </details>
+      <details>
         <summary>How do I get a deleted quote back?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Tap <strong>Undo</strong> right after you delete it. For 30 days, you can also tap your initial at the top, choose <strong>Recently deleted</strong>, and tap <strong>Restore</strong>. Quotes you removed from a collection are there too. Deleting a whole collection can’t be undone.</p>
       </details>
@@ -3123,7 +3130,7 @@
     <p class="quote-preview" id="collect-preview"></p>
     <div class="window-body" id="collect-body"></div>
     <p class="status" id="collect-status" role="status"></p>
-    <div class="form-actions"><button type="submit" id="collect-done">Done</button></div>
+    <div class="form-actions"><button type="submit" id="collect-done">Done</button><button type="button" id="collect-undo" hidden>Undo</button></div>
   </form>
 </dialog>
 
@@ -3300,6 +3307,7 @@
   let sharingBusy = false; /* while they're on their way to a friend */
   let collectingIds = [];  /* the quotes the Add to collection window is about */
   let collectingBusy = false; /* while they're being added */
+  let collectingUndo = [];  /* what its Undo button puts back */
   let favOnly = false;
   const saidBy = { main: '', cd: '' };   /* show only quotes this person said, on the main list and in a collection; '' for anyone */
   /* Whose quotes the main list shows; any mix can be on. mine: my own, others:
@@ -3814,6 +3822,7 @@
     if (c.ownerUid === uid) return 'owner';
     return ((c.members || {})[uid] || {}).role === 'admin' ? 'admin' : 'member';
   }
+  function mayRemove(c, q) { return !!me && (q.addedByUid === me.uid || canManage(c)); }
   function canManage(c) { return !!me && roleOf(c, me.uid) !== 'member'; }
   /* How a role is saved: null leaves it out. */
   const savedRole = (role) => (role === 'admin' ? 'admin' : null);
@@ -4659,8 +4668,7 @@
   }
 
   /* A quote's card in its collection, and on the main list when the quote is
-     only in a collection. There it says which one, and removing it is left to
-     the collection's own page. */
+     only in a collection. There it says which one. */
   function collectionCard(c, q, list) {
     const inMain = list === 'list';
     const li = document.createElement('li');
@@ -4700,16 +4708,19 @@
       }));
     }
     /* Anyone can add; only the person who added it, the owner or an admin can remove. */
-    if (!inMain && (q.addedByUid === me.uid || canManage(c))) {
+    if (mayRemove(c, q)) {
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'quiet danger';
       del.textContent = 'Remove';
       del.addEventListener('click', async () => {
-        if (dropWaiting(q.id, 'collections/' + c.id + '/quotes/' + q.id)) return;
+        if (!inMain && dropWaiting(q.id, 'collections/' + c.id + '/quotes/' + q.id)) return;
+        /* On the main list, q is a copy with an id of its own. */
+        const saved = inMain ? { ...c.quotes[q.quoteId], id: q.quoteId } : q;
+        if (!saved.text) return;
         if (!confirm('Remove this quote from “' + c.name + '”? You can bring it back for 30 days.')) return;
         try {
-          await moveToDeleted([deletedEntry(q, c)]);
+          await moveToDeleted([deletedEntry(saved, c)]);
         } catch (e) {
           alert('Couldn’t remove (' + (e.code || e.message || 'error') + ').');
         }
@@ -6559,6 +6570,15 @@
     return index.ids.has(q.id) || (!!key && index.keys.has(key));
   }
 
+  /* The copies of these quotes in a collection, matched the same way. */
+  function copiesIn(c, qs) {
+    const ids = new Set(qs.map((q) => q.id));
+    const keys = new Set(qs.map((q) => quoteKey(q.text)).filter(Boolean));
+    return Object.entries(c.quotes || {})
+      .filter(([, cq]) => cq && cq.text && (ids.has(cq.sourceId) || keys.has(quoteKey(cq.text))))
+      .map(([id, cq]) => ({ ...cq, id }));
+  }
+
   function collectionsContaining(q) {
     return collections.filter((c) => collectionHasQuote(c, q));
   }
@@ -7536,7 +7556,7 @@
         const collectionBtn = document.createElement('button');
         collectionBtn.type = 'button';
         collectionBtn.className = 'quiet';
-        collectionBtn.textContent = 'Add to collection';
+        collectionBtn.textContent = inCols.length ? 'Collections' : 'Add to collection';
         collectionBtn.setAttribute('aria-haspopup', 'dialog');
         collectionBtn.addEventListener('click', () => openCollectDialog([q.id]));
         actions.appendChild(collectionBtn);
@@ -8354,21 +8374,30 @@
     return ok;
   }
 
-  /* ---- The Add to collection window ----
-     Works like the Share window, for one quote or the selected ones. */
+  /* ---- The Collections window ----
+     Works like the Share window, for one quote or the selected ones. It adds
+     them to collections and takes them out again. */
   function openCollectDialog(ids) {
     collectingIds = ids;
-    $('collect-status').textContent = '';
+    const qs = quotes.filter((q) => ids.includes(q.id));
+    $('collect-title').textContent = qs.length !== 1 ? 'Collections for ' + qs.length + ' quotes'
+      : collectionsContaining(qs[0]).length ? 'Collections' : 'Add to a collection';
+    collectStatus('');
     renderCollectDialog();
     if (!$('collect-dialog').open) openWindow($('collect-dialog'));
+  }
+
+  /* The bar with Undo is behind the window, so the window has a button too. */
+  function collectStatus(words, undo) {
+    $('collect-status').textContent = words;
+    collectingUndo = undo || [];
+    $('collect-undo').hidden = !collectingUndo.length;
   }
 
   function renderCollectDialog() {
     const qs = quotes.filter((q) => collectingIds.includes(q.id));
     if (qs.length === 0) { $('collect-dialog').close(); return; }
     const one = qs.length === 1;
-    const status = $('collect-status');
-    $('collect-title').textContent = one ? 'Add to a collection' : 'Add ' + qs.length + ' quotes to a collection';
     $('collect-preview').hidden = !one;
     $('collect-preview').textContent = one ? shareAsText(qs[0]) : '';
     $('collect-body').textContent = '';
@@ -8378,37 +8407,92 @@
       none.remove();
       return;
     }
-    const row = windowSection('collect-body', 'Your collections');
-    collections.forEach((c) => {
+
+    const holding = collections.map((c) => ({ c, copies: copiesIn(c, qs) })).filter((x) => x.copies.length);
+    if (holding.length) {
+      const row = windowSection('collect-body', holding.some(({ c, copies }) => copies.some((q) => mayRemove(c, q)))
+        ? 'Already in. Tap one to remove ' + (one ? 'the quote' : 'them') + '.' : 'Already in');
+      holding.forEach(({ c, copies }) => {
+        const removable = copies.filter((q) => mayRemove(c, q));
+        const b = document.createElement('button');
+        b.type = 'button';
+        if (removable.length) {
+          b.className = 'in-collection';
+          b.append(c.name + (one ? '' : ' (' + removable.length + ')'), icon('close'));
+          b.setAttribute('aria-label', 'Remove from ' + c.name);
+          b.disabled = collectingBusy;
+          b.addEventListener('click', () => takeOut(removable, c));
+        } else {
+          b.textContent = '✓ ' + c.name;
+          b.className = 'shared-already';
+          b.disabled = true;
+        }
+        row.appendChild(b);
+      });
+      if (holding.some(({ c, copies }) => !copies.some((q) => mayRemove(c, q)))) {
+        const why = document.createElement('p');
+        why.className = 'form-hint';
+        why.textContent = '✓ means someone else added it there, so only they, the owner or an admin can remove it.';
+        row.after(why);
+      }
+    }
+
+    /* Quotes already in the collection are skipped so "3 new" adds exactly 3. */
+    const open = collections.map((c) => ({ c, fresh: qs.filter((q) => !collectionHasQuote(c, q)) })).filter((x) => x.fresh.length);
+    if (!open.length) return;
+    const row = windowSection('collect-body', 'Add to');
+    open.forEach(({ c, fresh }) => {
       const b = document.createElement('button');
       b.type = 'button';
-      /* Quotes already in the collection are skipped so "3 new" adds exactly 3. */
-      const fresh = qs.filter((q) => !collectionHasQuote(c, q));
-      if (fresh.length === 0) {
-        b.textContent = '✓ ' + c.name;
-        b.className = 'shared-already';
-        b.disabled = true;
-        b.title = c.name + ' already has ' + (one ? 'this quote' : 'all of these quotes');
-      } else {
-        b.textContent = c.name + (fresh.length < qs.length ? ' (' + fresh.length + ' new)' : '');
-        b.disabled = collectingBusy;
-        b.addEventListener('click', async () => {
-          if (collectingBusy) return;
-          collectingBusy = true;
-          /* As in the Share window: a late message about another quote is dropped. */
-          const ids = collectingIds;
-          const progress = { set textContent(words) { if (collectingIds === ids) status.textContent = words; } };
-          const adding = addQuotesToCollection(fresh, c, progress);
-          renderCollectDialog();
-          try { await adding; } finally {
-            collectingBusy = false;
-            if ($('collect-dialog').open) renderCollectDialog();
-          }
-        });
-      }
+      b.textContent = c.name + (fresh.length < qs.length ? ' (' + fresh.length + ' new)' : '');
+      b.disabled = collectingBusy;
+      b.addEventListener('click', async () => {
+        if (collectingBusy) return;
+        collectingBusy = true;
+        /* As in the Share window: a late message about another quote is dropped. */
+        const ids = collectingIds;
+        const progress = { set textContent(words) { if (collectingIds === ids) collectStatus(words); } };
+        const adding = addQuotesToCollection(fresh, c, progress);
+        renderCollectDialog();
+        try { await adding; } finally {
+          collectingBusy = false;
+          if ($('collect-dialog').open) renderCollectDialog();
+        }
+      });
       row.appendChild(b);
     });
   }
+
+  /* Only the collection's copies go. My own quote stays in my list. */
+  async function takeOut(copies, c) {
+    const one = copies.length === 1;
+    const adder = one && copies[0].addedByUid !== me.uid && copies[0].addedBy;
+    if (!confirm('Remove ' + (one ? 'this quote' : copies.length + ' quotes') + ' from “' + c.name + '”? ' +
+      (adder ? adder + ' added it there. ' : '') + 'Your own list stays the same, and you can undo this for 30 days.')) return;
+    const ids = collectingIds;
+    const entries = copies.map((q) => deletedEntry(q, c));
+    const say = (words, undo) => { if (collectingIds === ids) collectStatus(words, undo); };
+    say('Removed from ' + c.name + '.', entries);
+    try {
+      if (await moveToDeleted(entries)) return;
+      const gone = !collections.some((x) => x.id === c.id && entries.some((entry) => (x.quotes || {})[entry.id]));
+      say(gone ? 'Removed from ' + c.name + ' for good.' : '');
+    } catch (e) {
+      say('Couldn’t remove (' + (e.code || e.message || 'error') + ').');
+    }
+  }
+
+  $('collect-undo').addEventListener('click', async () => {
+    const entries = collectingUndo;
+    const ids = collectingIds;
+    hideUndo();
+    collectStatus('Back in ' + entries[0].collection + '.');
+    try {
+      await restoreQuotes(entries);
+    } catch (e) {
+      if (collectingIds === ids) collectStatus('Couldn’t bring it back: ' + (e.code || e.message || 'error') + '.');
+    }
+  });
 
   $('select-add-collection').addEventListener('click', () => {
     if (selectedIds.size === 0) {
@@ -8487,8 +8571,9 @@
     return (entry.cid ? 'collections/' + entry.cid : 'users/' + me.uid) + '/quotes/' + entry.id;
   }
 
+  /* True once they're in Recently deleted, false if they couldn't be kept. */
   async function moveToDeleted(entries) {
-    if (!entries.length) return;
+    if (!entries.length) return true;
     const changes = {};
     entries.forEach(({ id, ...entry }) => {
       changes[placeOf({ id, ...entry })] = null;
@@ -8497,11 +8582,13 @@
     showUndo(entries);
     try {
       await update(ref(db), changes);
+      return true;
     } catch (e) {
       hideUndo();
       if (!isDenied(e)) throw e;
-      if (!confirm('Quill can’t keep ' + (entries.length === 1 ? 'this one' : 'these') + ' for 30 days right now. Delete for good? This can’t be undone.')) return;
+      if (!confirm('Quill can’t keep ' + (entries.length === 1 ? 'this one' : 'these') + ' for 30 days right now. Delete for good? This can’t be undone.')) return false;
       await update(ref(db), Object.fromEntries(entries.map((entry) => [placeOf(entry), null])));
+      return false;
     }
   }
 
@@ -9545,7 +9632,7 @@
   function problemText(how) {
     let text = '';
     if (how.notAdded.length > 0) {
-      text += ' Couldn’t add it to ' + listNames(how.notAdded) + ' — open the quote and use Add to collection to try again.';
+      text += ' Couldn’t add it to ' + listNames(how.notAdded) + ' — open the quote to try again.';
     }
     if (how.problems.length > 0) text += ' ' + how.problems.join('. ') + '.';
     return text;
