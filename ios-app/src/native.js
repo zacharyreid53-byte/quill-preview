@@ -23,22 +23,27 @@ function shuffled(list) {
   return out;
 }
 
-export function planReminders(time, texts, now = new Date()) {
+/* fromDay(date) gives the quote from that day in an earlier year, or null. */
+export function planReminders(time, texts, fromDay = () => null, now = new Date()) {
   const [hour, minute] = time.split(':').map(Number);
   const plan = [];
   let pool = [];
   for (let day = 0; plan.length < DAYS_AHEAD; day++) {
     const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day, hour, minute);
     if (at <= now) continue;
-    /* Every quote gets a turn before any repeats. */
-    if (pool.length === 0) pool = shuffled(texts);
-    const { title, body } = pool.pop();
+    let text = fromDay(at);
+    if (!text) {
+      /* Every quote gets a turn before any repeats. */
+      if (pool.length === 0) pool = shuffled(texts);
+      text = pool.pop();
+    }
+    const { title, body } = text;
     plan.push({ id: plan.length + 1, title, body, schedule: { at } });
   }
   return plan;
 }
 
-async function schedule(time, texts) {
+async function schedule(time, texts, fromDay) {
   const { display } = await LocalNotifications.requestPermissions();
   if (display !== 'granted') {
     localStorage.removeItem(TIME_KEY);
@@ -47,7 +52,7 @@ async function schedule(time, texts) {
   }
   await LocalNotifications.cancelAll();
   localStorage.setItem(TIME_KEY, time);
-  if (texts.length) await LocalNotifications.schedule({ notifications: planReminders(time, texts) });
+  if (texts.length) await LocalNotifications.schedule({ notifications: planReminders(time, texts, fromDay) });
   return true;
 }
 
@@ -121,7 +126,7 @@ window.QuillNative = {
     await Share.share({ files: [uri] }).catch(() => {});
   },
   reminder: () => localStorage.getItem(TIME_KEY) || '',
-  setReminder: (time, texts) => inTurn(() => schedule(time, texts)),
+  setReminder: (time, texts, fromDay) => inTurn(() => schedule(time, texts, fromDay)),
   clearReminder: () => inTurn(async () => {
     localStorage.removeItem(TIME_KEY);
     await LocalNotifications.cancelAll();
