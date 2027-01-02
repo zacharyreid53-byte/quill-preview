@@ -161,12 +161,18 @@
     "inviteLinks": {
       "$token": {
         ".read": "data.child('at').val() > now - 604800000",
-        ".write": "auth != null && ((!newData.exists() && (!data.exists() || data.child('fromUid').val() === auth.uid || (data.child('cid').isString() && (root.child('collections').child(data.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(data.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin')))) || (!data.exists() && newData.child('fromUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && (!newData.child('cid').exists() || (root.child('collections').child(newData.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(newData.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin'))))",
-        ".validate": "$token.matches(/^[A-Za-z0-9_-]+$/) && $token.length >= 20 && $token.length <= 40 && newData.hasChildren(['fromUid', 'fromName', 'at']) && newData.child('cid').exists() === newData.child('cname').exists()",
+        ".write": "auth != null && ((!newData.exists() && (!data.exists() || data.child('fromUid').val() === auth.uid || (data.child('key').isString() && root.child('inviteUses').child(auth.uid).val() === $token) || (data.child('cid').isString() && (root.child('collections').child(data.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(data.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin')))) || (!data.exists() && newData.child('fromUid').val() === auth.uid && !root.child('banned').child(auth.uid).exists() && (!newData.child('cid').exists() || (root.child('collections').child(newData.child('cid').val()).child('meta').child('ownerUid').val() === auth.uid || root.child('collections').child(newData.child('cid').val()).child('members').child(auth.uid).child('role').val() === 'admin'))))",
+        ".validate": "$token.matches(/^[A-Za-z0-9_-]+$/) && $token.length >= 20 && $token.length <= 40 && newData.hasChildren(['fromUid', 'fromName', 'at']) && newData.child('cid').exists() === newData.child('cname').exists() && newData.child('key').exists() === newData.child('name').exists() && !(newData.child('key').exists() && newData.child('cid').exists())",
         "fromUid": { ".validate": "newData.isString()" },
         "fromName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
         "cid": { ".validate": "newData.isString()" },
         "cname": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+        },
+        "key": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 400"
+        },
         "at": { ".validate": "newData.val() === now" },
         "$other": { ".validate": false }
       }
@@ -229,7 +235,7 @@
           ".read": "auth != null && (auth.uid === $uid)",
           ".write": "auth != null && (auth.uid === $uid)",
           "$fuid": {
-            ".write": "auth != null && (auth.uid === $fuid && (!newData.exists() || (!root.child('banned').child(auth.uid).exists() && (root.child('users').child($uid).child('sentRequests').child(auth.uid).exists() || (!root.child('users').child($uid).child('blocks').child(auth.uid).exists() && root.child('inviteUses').child(auth.uid).exists() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('at').val() > now - 604800000 && !root.child('banned').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val()).exists() && root.child('users').child($uid).child('inviteLink').val() === root.child('inviteUses').child(auth.uid).val() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val() === $uid)))))",
+            ".write": "auth != null && (auth.uid === $fuid && (!newData.exists() || (!root.child('banned').child(auth.uid).exists() && (root.child('users').child($uid).child('sentRequests').child(auth.uid).exists() || (!root.child('users').child($uid).child('blocks').child(auth.uid).exists() && root.child('inviteUses').child(auth.uid).exists() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('at').val() > now - 604800000 && !root.child('banned').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val()).exists() && (root.child('users').child($uid).child('inviteLink').val() === root.child('inviteUses').child(auth.uid).val() || (root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('key').isString() && root.child('users').child($uid).child('nameLinks').child(root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('key').val()).child('code').val() === root.child('inviteUses').child(auth.uid).val())) && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val() === $uid)))))",
             ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 60)"
           }
         },
@@ -237,6 +243,69 @@
           ".read": "auth != null && (auth.uid === $uid)",
           ".write": "auth != null && (auth.uid === $uid)",
           ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "nameLinks": {
+          ".read": "auth != null && (auth.uid === $uid)",
+          "$key": {
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || !root.child('banned').child(auth.uid).exists())) || (data.child('uid').val() === auth.uid && (!newData.exists() || (newData.child('uid').val() === data.child('uid').val() && newData.child('name').val() === data.child('name').val() && newData.child('share').val() === data.child('share').val() && newData.child('at').val() === data.child('at').val() && newData.child('code').val() === data.child('code').val()))) || (data.child('code').isString() && data.child('code').val() === root.child('inviteUses').child(auth.uid).val() && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('at').val() > now - 604800000 && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('fromUid').val() === $uid && root.child('inviteLinks').child(root.child('inviteUses').child(auth.uid).val()).child('key').val() === $key && !root.child('banned').child($uid).exists() && !root.child('banned').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists() && auth.uid !== $uid && newData.child('uid').val() === auth.uid && newData.child('name').val() === data.child('name').val() && newData.child('share').val() === data.child('share').val() && newData.child('at').val() === data.child('at').val() && !newData.child('code').exists()))",
+            ".validate": "newData.hasChildren(['name', 'at']) && (newData.child('uid').exists() || newData.child('code').exists()) && $key.length <= 400",
+            "name": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+            },
+            "uid": {
+              ".validate": "newData.isString() && newData.val().length <= 128 && (newData.val() === data.val() || newData.val() === auth.uid || !newData.parent().child('ok').exists())"
+            },
+            "friendName": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            },
+            "share": {
+              ".validate": "newData.val() === true"
+            },
+            "ok": {
+              ".validate": "newData.val() === true && ((data.val() === true && newData.parent().child('uid').val() === data.parent().child('uid').val()) || newData.parent().child('uid').val() === auth.uid)"
+            },
+            "code": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && newData.val().length <= 40"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "skip": {
+              "$qid": {
+                ".validate": "newData.val() === true"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "linkedBy": {
+          ".read": "auth != null && (auth.uid === $uid)",
+          "$fromUid": {
+            "$key": {
+              ".write": "auth != null && (auth.uid === $uid || (auth.uid === $fromUid && (!newData.exists() || (!root.child('banned').child(auth.uid).exists() && !root.child('users').child($uid).child('blocks').child(auth.uid).exists() && root.child('users').child($uid).child('friends').child(auth.uid).exists() && (!newData.child('ok').exists() || (data.child('ok').val() === true && newData.child('name').val() === data.child('name').val()))))))",
+              ".validate": "newData.hasChildren(['name', 'fromName', 'at']) && $key.length <= 400",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100"
+              },
+              "fromName": {
+                ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+              },
+              "share": {
+                ".validate": "newData.val() === true"
+              },
+              "ok": {
+                ".validate": "newData.val() === true"
+              },
+              "at": {
+                ".validate": "newData.isNumber()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          }
         },
         "friendRequests": {
           ".read": "auth != null && (auth.uid === $uid)",
