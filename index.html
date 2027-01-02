@@ -1253,8 +1253,12 @@
   ul.quotes .meta:has(.card-buttons) { align-items: center; }
   ul.quotes .meta .card-buttons { display: inline-flex; align-items: center; gap: var(--s1); margin-left: auto; margin-right: calc(-1 * var(--s1)); }
   ul.quotes .meta .comment-btn .icon { width: 1.25rem; height: 1.25rem; }
-  .share-row button.in-collection { display: inline-flex; align-items: center; gap: var(--s1); }
-  .in-collection .icon { flex: none; width: 1rem; height: 1rem; color: var(--ink-soft); }
+  /* A collection in the Collections window or an add form: its cover, then its
+     name. The cover is a circle, so it follows the pill's round end. */
+  .share-row button.collection-pill { display: inline-flex; align-items: center; gap: var(--s1); padding-left: var(--in1); text-align: left; }
+  .collection-pill > .cover { width: var(--s3); height: var(--s3); border-radius: 50%; font-size: var(--type-label); line-height: 1; }
+  .collection-pill > .pill-name { min-width: 0; overflow-wrap: anywhere; }
+  .collection-pill > .icon { flex: none; width: 1rem; height: 1rem; color: var(--ink-soft); }
   #collect-undo[hidden] { display: none; }
   .check-pill {
     display: flex;
@@ -4643,6 +4647,18 @@
     el.textContent = cover.emoji || (characters((name || '').trim())[0] || '?').toUpperCase();
   }
 
+  /* A collection's cover and name, for the buttons that stand for it. */
+  function coverAndName(c, words) {
+    const cover = document.createElement('span');
+    cover.className = 'cover';
+    cover.setAttribute('aria-hidden', 'true');
+    paintCover(cover, coverOf(c), c.name);
+    const name = document.createElement('span');
+    name.className = 'pill-name';
+    name.textContent = words || c.name;
+    return [cover, name];
+  }
+
   /* Fills a .cover-picker: a preview, the colours, and the icons. onPick gets
      the new cover after each choice. */
   function setUpCoverPicker(wrap, onPick) {
@@ -7298,13 +7314,13 @@
     const available = collections.filter((c) => c.meta);
     available.forEach((c) => {
       const label = document.createElement('label');
-      label.className = 'check-pill';
+      label.className = 'check-pill collection-pill';
       const cb = document.createElement('input');
       cb.type = 'checkbox';
       cb.value = c.id;
       cb.checked = ticked.has(c.id);
       label.appendChild(cb);
-      label.appendChild(document.createTextNode(c.name));
+      label.append(...coverAndName(c));
       wrap.appendChild(label);
     });
     $('f-collection-field').hidden = available.length === 0;
@@ -10249,14 +10265,14 @@
         const b = document.createElement('button');
         b.type = 'button';
         if (removable.length) {
-          b.className = 'in-collection';
-          b.append(c.name + (one ? '' : ' (' + removable.length + ')'), icon('close'));
+          b.className = 'collection-pill';
+          b.append(...coverAndName(c, c.name + (one ? '' : ' (' + removable.length + ')')), icon('close'));
           b.setAttribute('aria-label', 'Remove from ' + c.name);
           b.disabled = collectingBusy;
           b.addEventListener('click', () => takeOut(removable, c));
         } else {
-          b.textContent = '✓ ' + c.name;
-          b.className = 'shared-already';
+          b.append(...coverAndName(c, '✓ ' + c.name));
+          b.className = 'collection-pill shared-already';
           b.disabled = true;
         }
         row.appendChild(b);
@@ -10276,7 +10292,8 @@
     open.forEach(({ c, fresh }) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = c.name + (fresh.length < qs.length ? ' (' + fresh.length + ' new)' : '');
+      b.className = 'collection-pill';
+      b.append(...coverAndName(c, c.name + (fresh.length < qs.length ? ' (' + fresh.length + ' new)' : '')));
       b.disabled = collectingBusy;
       b.addEventListener('click', async () => {
         if (collectingBusy) return;
