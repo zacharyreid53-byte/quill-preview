@@ -1789,10 +1789,13 @@
   /* The same proportions as .logo-row, --k times the size. */
   #opening-title { position: absolute; left: 50%; top: 42%; display: flex; align-items: flex-end; gap: calc(0.1rem * var(--k, 3)); transform-origin: 0 0; will-change: transform; opacity: 0; }
   #opening-title .wordmark { opacity: 0; font-size: calc(1.6rem * var(--k, 3)); white-space: nowrap; }
-  #opening-title .nib { position: relative; width: calc(1.2rem * var(--k, 3)); height: calc(2.35rem * var(--k, 3)); flex-shrink: 0; }
-  #opening-title .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
-  #opening-title .flourish, #opening-title .flourish > div { position: absolute; inset: 0; overflow: hidden; }
-  #opening-title .flourish { visibility: hidden; }
+  /* The feather and its line, apart. A copy of it takes the place of the real
+     feather in the title, in the same size. */
+  .opening-nib { position: relative; width: calc(1.2rem * var(--k, 3)); height: calc(2.35rem * var(--k, 3)); flex-shrink: 0; }
+  .logo-row .opening-nib { --k: 1; }
+  .opening-nib .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
+  .opening-nib .flourish, .opening-nib .flourish > div { position: absolute; inset: 0; overflow: hidden; }
+  .opening-nib .flourish { visibility: hidden; }
   #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
@@ -1841,7 +1844,7 @@
   <div id="opening-title">
     <div id="opening-ink"></div>
     <div class="wordmark">Quill</div>
-    <div class="nib"><div class="flourish"><div></div></div></div>
+    <div class="opening-nib"><div class="flourish"><div></div></div></div>
   </div>
 </div>
 <script>
@@ -1856,6 +1859,7 @@
     const root = document.documentElement;
     const byId = (id) => document.getElementById(id);
     let done = Promise.resolve();
+    let tidy = () => {};        /* puts the page's own title back as it was */
 
     /* "Quill" in cursive: its outline, from the fonts Great Vibes and, for the
        plainer Q, Italianno (licenses in fonts/), with a rounder
@@ -1966,14 +1970,16 @@
         { opacity: 1, offset: when / total }, { opacity: 1, offset: 1 }
       ];
       const pose = (m) => 'translate(' + m.x.toFixed(2) + 'px,' + m.y.toFixed(2) + 'px) rotate(' + m.lean.toFixed(2) + 'deg)';
-      const hover = pose(moves[moves.length - 1]);
+      const last = moves[moves.length - 1];
+      const hover = pose(last);
+      const hoverAt = (s) => pose({ x: last.x * s, y: last.y * s, lean: last.lean });
       const onDot = pose({ x: dot.x - rest.x, y: dot.y - rest.y, lean: 0 });
       const writing = [
         run(feather, moves.map((m) => ({ transform: pose(m), offset: m.at / total })).concat({ transform: hover, offset: 1 })),
         run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
         ...pieces.map((p) => run(p.canvas, step(p.at)))
       ];
-      return { writing, hover, onDot };
+      return { writing, hover, hoverAt, onDot };
     }
 
     /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
@@ -1988,29 +1994,57 @@
     }
 
     /* Shrinks and fades from the middle of the screen into the title of
-       whichever page is open. */
-    function land(title, word, nib, feather, start) {
+       whichever page is open. That title makes the same move and takes over on
+       the way, because a big drawing made small never looks quite like it:
+       swapping them at the end showed as a little jump. */
+    function land(title, word, nib, hoverAt) {
       const real = document.querySelector('.wrap:not([hidden]) .logo-row');
       const fade = { duration: 350, easing: 'ease-out', fill: 'both' };
       const moves = [byId('opening-paper').animate([{ opacity: 1 }, { opacity: 0 }], fade)];
-      if (!real) return moves.concat(title.animate([{ opacity: 1 }, { opacity: 0 }], fade));
-      if (!real.querySelector('.feather')) moves.push(nib.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      if (!real) return { moves: moves.concat(title.animate([{ opacity: 1 }, { opacity: 0 }], fade)) };
       const from = word.getBoundingClientRect(), to = real.querySelector('.wordmark').getBoundingClientRect();
-      const box = title.getBoundingClientRect();
-      const scale = to.width / from.width;
-      const pose = (s) => 'translate(' + (to.left - box.left - (from.left - box.left) * s) + 'px,' +
-        (to.top + to.height / 2 - box.top - (from.top + from.height / 2 - box.top) * s) + 'px) scale(' + s + ')';
-      return moves.concat(
-        title.animate([{ transform: 'none' }, { transform: pose(scale) }], { duration: 600, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' }),
-        title.animate([{ opacity: 1 }, { opacity: 0.3, offset: 0.6 }, { opacity: 1 }], { duration: 600, fill: 'both' }),
+      const box = title.getBoundingClientRect(), row = real.getBoundingClientRect();
+      const scale = to.width / from.width, grow = 1 / scale;
+      const middle = (b) => b.top + b.height / 2;
+      const small = 'translate(' + (to.left - box.left - (from.left - box.left) * scale) + 'px,' +
+        (middle(to) - box.top - (middle(from) - box.top) * scale) + 'px) scale(' + scale + ')';
+      /* .logo-row grows from the middle of its left side. */
+      const big = 'translate(' + (from.left - row.left - (to.left - row.left) * grow) + 'px,' +
+        (middle(from) - middle(row) - (middle(to) - middle(row)) * grow) + 'px) scale(' + grow + ')';
+
+      const own = real.querySelector('.feather');
+      const copy = own && nib.cloneNode(true);
+      if (own) {
+        own.style.display = 'none';
+        own.after(copy);
+      } else moves.push(nib.animate([{ opacity: 1 }, { opacity: 0 }], fade));
+      real.style.visibility = 'visible';
+      tidy = (finished) => {
+        real.style.visibility = '';
+        /* The copy stays once it has drawn its line. Swapping it for the real
+           feather would move it by a pixel, because what moves is drawn from
+           another pixel than what stands still. */
+        if (own && !finished) { copy.remove(); own.style.display = ''; }
+      };
+
+      const move = { duration: 600, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'both' };
+      const home = { duration: 420, easing: 'ease-in-out', fill: 'both' };
+      moves.push(
+        title.animate([{ transform: 'none' }, { transform: small }], move),
+        title.animate([{ opacity: 1 }, { opacity: 0, offset: 0.65 }, { opacity: 0 }], { duration: 600, fill: 'both' }),
+        real.animate([{ transform: big }, { transform: 'none' }], { ...move, fill: 'backwards' }),
+        real.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 600, fill: 'backwards' }),
         /* The feather goes back to its own spot on the way. */
-        feather.animate([{ transform: start }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out', fill: 'both' })
+        nib.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(1) }, { transform: 'none' }], home)
       );
+      if (own) moves.push(copy.querySelector('.opening-nib > .feather').animate([{ transform: hoverAt(scale) }, { transform: 'none' }], home));
+      return { moves, copy };
     }
 
     /* Once the title is in its corner, the feather goes back and draws the line
        under itself. The page can already be used, so scrolling ends it. */
-    async function underline(feather, flourish) {
+    async function underline(nib) {
+      const feather = nib.querySelector('.opening-nib > .feather'), flourish = nib.querySelector('.flourish');
       byId('opening').style.pointerEvents = 'none';
       const timing = { duration: 600, fill: 'both' };
       const STARTS = 0.15, ENDS = 0.7;
@@ -2035,7 +2069,7 @@
     async function perform() {
       const title = byId('opening-title');
       const word = title.querySelector('.wordmark');
-      const nib = title.querySelector('.nib');
+      const nib = title.querySelector('.opening-nib');
       const flourish = nib.querySelector('.flourish');
       const feather = document.querySelector('#boot-view .feather').cloneNode(true);
       const squiggle = feather.cloneNode(true);
@@ -2052,7 +2086,7 @@
       title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
       title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
 
-      const { writing, hover, onDot } = write(title, word, nib, feather);
+      const { writing, hover, hoverAt, onDot } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
       let skipped = false;
@@ -2067,9 +2101,10 @@
       const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
       if (skipped) lift.finish();
       await lift.finished;
-      await Promise.all(land(title, word, nib, feather, hover).map((a) => a.finished));
-      const real = document.querySelector('.wrap:not([hidden]) .logo-row');
-      if (real && real.querySelector('.feather')) await underline(feather, flourish);
+      const { moves, copy } = land(title, word, nib, hoverAt);
+      await Promise.all(moves.map((a) => a.finished));
+      if (copy) await underline(copy);
+      return true;
     }
 
     function play() {
@@ -2077,7 +2112,8 @@
       root.classList.add('opening');
       /* Whatever goes wrong, never leave it covering the page. */
       const giveUp = new Promise((resolve) => setTimeout(resolve, 8000));
-      done = Promise.race([perform().catch((e) => console.error(e)), giveUp]).then(() => {
+      done = Promise.race([perform().catch((e) => console.error(e)), giveUp]).then((finished) => {
+        tidy(finished);
         root.classList.remove('opening');
         byId('opening').remove();
       });
