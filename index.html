@@ -1720,6 +1720,61 @@
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
 
+  /* Guess who said it, the party game (#/game). */
+  #game-view h2:focus { outline: none; }
+  #game-view .panel p { margin: 0; overflow-wrap: anywhere; }
+  .game-players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+  .game-players li { display: flex; align-items: center; gap: var(--s1); }
+  .game-players input { flex: 1; min-width: 0; }
+  .game-players button { display: inline-flex; flex: none; }
+  .game-players button[hidden] { display: none; }
+  #game-add-player { align-self: flex-start; margin: calc(-1 * var(--s1)) 0 0 calc(-1 * var(--s1)); color: var(--accent); }
+  .game-count { font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
+  #game-play { display: flex; flex-direction: column; gap: var(--s2); }
+  #game-play[hidden], #game-setup[hidden], #game-over[hidden] { display: none; }
+  #game-play h2, #game-over h2 { margin: 0; }
+  #game-play ul.quotes li { cursor: default; }
+  #game-play .speaker.asked { color: var(--accent); }
+  #game-pass { align-items: center; text-align: center; padding-block: calc(var(--s5) - 1px); }
+  #game-pass button { min-height: var(--s6); padding-inline: var(--s4); }
+  .game-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
+  .game-choices[hidden] { display: none; }
+  .game-choices button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s1);
+    min-height: var(--s8);
+    min-width: 0;
+    background: var(--glass-tile);
+    border-color: var(--glass-line);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
+    font-weight: 600;
+  }
+  .game-choices button span { min-width: 0; overflow-wrap: anywhere; }
+  .game-choices button:disabled { opacity: 1; }
+  .game-choices button.other { color: var(--ink-soft); font-weight: 400; }
+  .game-choices button.right { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .game-choices button.wrong { border-color: var(--danger); color: var(--danger); }
+  #game-result { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  #game-result:empty { display: none; }
+  #game-next { min-height: var(--s6); }
+  #game-play .form-actions button.primary { flex: 1; }
+  .game-scores { list-style: none; margin: 0; padding: 0; }
+  .game-scores li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
+  .game-scores li + li { padding-top: var(--in1); border-top: 1px solid var(--line); }
+  .game-scores .game-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .game-scores .winner { font-weight: 600; }
+  .game-scores .game-points { font-variant-numeric: tabular-nums; }
+  #game-over { display: flex; flex-direction: column; gap: var(--s2); }
+  html[data-bg="photo"] #game-play > :is(h2, p:not(:empty)), html[data-bg="photo"] #game-over > h2 {
+    width: fit-content;
+    padding: var(--half) var(--s2);
+    background: var(--photo-plate);
+    border-radius: var(--s2);
+  }
+
   /* A small initial in each speaker's colour, for anyone who turns it on under
      Account & settings. nameWithInitial sets --hue; without one it's grey. */
   .initial {
@@ -2229,6 +2284,7 @@
         <button class="avatar" id="account-toggle" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account menu"></button>
         <div class="account-menu" id="account-menu">
           <p class="account-name" id="account-name"></p>
+          <button type="button" id="menu-game">Guess who said it</button>
           <button type="button" id="menu-account">Account &amp; settings</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
           <button type="button" id="menu-deleted">Recently deleted</button>
@@ -2913,6 +2969,10 @@
         <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, or what one person said. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
       <details>
+        <summary>How do I play Guess who said it?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>On any tab, tap your initial at the top and choose <strong>Guess who said it</strong>. Add everyone who’s playing, pick which quotes to use, and pass the phone around. Sensitive quotes are left out unless you turn them on.</p>
+      </details>
+      <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and choose <strong>Hide sensitive quotes</strong>.</p>
       </details>
@@ -3042,6 +3102,67 @@
     <p class="status" id="deleted-status" role="status"></p>
     <ul class="quotes" id="deleted-list"></ul>
     <div class="empty" id="deleted-empty">Nothing here. Quotes you delete will show up here.</div>
+  </section>
+</div>
+
+<!-- ============ Guess who said it, a party game (#/game) ============ -->
+<div class="wrap" id="game-view" hidden>
+  <header>
+    <div class="header-left">
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+      </div>
+    </div>
+  </header>
+  <section>
+    <button type="button" class="back-btn" id="game-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back</button>
+
+    <div id="game-setup">
+      <h2>Guess who said it</h2>
+      <form class="panel" id="game-form" novalidate>
+        <p>Pass one phone around. Quill shows a quote, and each player guesses who said it.</p>
+        <div role="group" aria-labelledby="game-players-label">
+          <p class="share-title" id="game-players-label">Who’s playing</p>
+          <ul class="game-players" id="game-players"></ul>
+        </div>
+        <button type="button" class="quiet" id="game-add-player">+ Add a player</button>
+        <label>Quotes from
+          <select id="game-source"></select>
+        </label>
+        <label>Quotes for each player
+          <select id="game-rounds"><option>3</option><option selected>5</option><option>10</option></select>
+        </label>
+        <label class="check-row" id="game-sensitive-row"><input type="checkbox" id="game-sensitive"> <span>Include sensitive quotes</span></label>
+        <p class="form-hint" id="game-hint" role="status"></p>
+        <div class="form-actions"><button type="submit" class="primary" id="game-start">Start</button></div>
+      </form>
+    </div>
+
+    <div id="game-play" hidden>
+      <p class="game-count" id="game-count"></p>
+      <div class="panel" id="game-pass">
+        <h2 id="game-pass-title" tabindex="-1"></h2>
+        <p>No peeking, everyone else.</p>
+        <button type="button" class="primary" id="game-ready">Show the quote</button>
+      </div>
+      <h2 id="game-question" tabindex="-1"></h2>
+      <ul class="quotes" id="game-quote"></ul>
+      <div class="game-choices" id="game-choices" role="group" aria-labelledby="game-question"></div>
+      <p id="game-result" role="status"></p>
+      <div class="form-actions">
+        <button type="button" class="primary" id="game-next">Next</button>
+        <button type="button" class="quiet" id="game-stop">End game</button>
+      </div>
+    </div>
+
+    <div id="game-over" hidden>
+      <h2 id="game-over-title" tabindex="-1"></h2>
+      <div class="panel"><ul class="game-scores" id="game-scores"></ul></div>
+      <div class="form-actions">
+        <button type="button" class="primary" id="game-again">Play again</button>
+        <button type="button" id="game-change">Change players or quotes</button>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -3288,6 +3409,7 @@
     $('help-view').hidden = name !== 'help';
     $('deleted-view').hidden = name !== 'deleted';
     $('reports-view').hidden = name !== 'reports';
+    $('game-view').hidden = name !== 'game';
     showDock(name);
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
@@ -3346,6 +3468,9 @@
       else location.replace('#/login');
     } else if (location.hash === '#/deleted') {
       if (me) { $('deleted-status').textContent = ''; renderDeleted(); showPage('deleted'); }
+      else location.replace('#/login');
+    } else if (location.hash === '#/game') {
+      if (me) { showPage('game'); showGame(); }
       else location.replace('#/login');
     } else if (location.hash === '#/reports') {
       if (isAdmin()) showPage('reports');
@@ -3695,6 +3820,7 @@
     renderSentJoinRequestsList();
     populateCollectionPicker();
     if (activeCollectionId) renderCollectionDetail();
+    updateGameSetup();
   }
 
   /* Everything on the Collections page that needs my attention: join
@@ -5599,6 +5725,7 @@
       setActiveCollection(null);
       deletedQuotes = [];
       hideUndo();
+      forgetGame();
       collections = [];
       populateCollectionPicker();
       legacyCollections = [];
@@ -6006,6 +6133,10 @@
     closeAccountMenu();
     hideUndo();
     location.hash = '#/deleted';
+  });
+  $('menu-game').addEventListener('click', () => {
+    closeAccountMenu();
+    location.hash = '#/game';
   });
   $('menu-reports').addEventListener('click', () => {
     closeAccountMenu();
@@ -7158,6 +7289,7 @@
 
   function renderList() {
     assignPersonHues();
+    updateGameSetup();
     if ($('share-dialog').open) renderShareDialog();
     if ($('collect-dialog').open) renderCollectDialog();
     const query = $('search').value.trim().toLowerCase();
@@ -9036,6 +9168,347 @@
     quotesLoaded = loaded;
     renderList();
   }
+
+  /* ---- Guess who said it ----
+     A party game on one phone, passed around. Everything happens on this
+     device: quotes are dealt from what's already loaded, and nothing about a
+     game is saved or sent. game is null while it's being set up. */
+  let game = null;   /* { players: [{ name, score }], questions, at, step: 'pass' | 'ask' | 'told' | 'over' } */
+  let gameOwner = '';   /* whose name the player list started with */
+  const MAX_PLAYERS = 12;
+  /* Names that don't say who it was. */
+  const NOBODY = new Set(['unknown', 'anonymous', 'anon', 'someone', 'no one', 'nobody', 'n/a', '?', '-']);
+
+  function shuffled(list) {
+    const all = list.slice();
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    return all;
+  }
+
+  function collectionGameQuotes(c) {
+    return Object.values(c.quotes || {}).filter((q) => q && typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
+  }
+  /* The choices under "Quotes from". */
+  function gameSources() {
+    return [
+      { id: 'mine', name: 'My quotes', quotes: () => quotes.filter((q) => !q.sharedBy) },
+      { id: 'favorites', name: 'My favorites', quotes: () => quotes.filter((q) => q.fav) },
+      { id: 'all', name: 'Everything, with friends’ and collections’', quotes: () => quotes.concat(quotesOnlyInCollections()) },
+      ...sortedCollections().map((c) => ({ id: 'c:' + c.id, name: c.name, quotes: () => collectionGameQuotes(c) }))
+    ];
+  }
+
+  /* The speakers of a quote who can be asked about: named, and not given away
+     by their own name being in the words. */
+  function guessable(q) {
+    const words = ' ' + nameKey((partsOf(q) || [q]).map((p) => p.text).join(' ')).replace(/[^\p{L}\p{N}]+/gu, ' ') + ' ';
+    return [...new Map(speakersOf(q).map((by) => [nameKey(by), by])).values()].filter((by) => {
+      const plain = nameKey(by).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      return plain && !NOBODY.has(nameKey(by)) && !words.includes(' ' + plain + ' ');
+    });
+  }
+
+  /* What a game can be made from: each quote once, and every name to guess
+     from. */
+  function gamePool() {
+    const source = gameSources().find((s) => s.id === $('game-source').value);
+    const all = source ? source.quotes() : [];
+    const allowed = all.filter((q) => !flagOf(q) || (!hideFlagged && $('game-sensitive').checked));
+    const names = new Map();
+    const seen = new Set();
+    const list = [];
+    allowed.forEach((q) => {
+      speakersOf(q).forEach((by) => { if (!NOBODY.has(nameKey(by)) && !names.has(nameKey(by))) names.set(nameKey(by), by); });
+      const key = quoteKey(q.text);
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (guessable(q).length) list.push(q);
+    });
+    /* Needs at least one wrong name that isn't also in the quote. */
+    const usable = list.filter((q) => names.size > new Set(speakersOf(q).map(nameKey)).size);
+    return { quotes: usable, names, sensitive: all.some((q) => flagOf(q)) };
+  }
+
+  /* One question for each turn. Someone with hundreds of quotes comes up more
+     than someone with two, but not hundreds of times more, or their name would
+     always be the best guess. Nobody is asked about themselves if it can be
+     helped. */
+  function dealQuestions(pool, players, rounds) {
+    const asked = pool.quotes.map((q) => ({ q, answer: shuffled(guessable(q))[0] }));
+    const counts = new Map();
+    asked.forEach((a) => counts.set(nameKey(a.answer), (counts.get(nameKey(a.answer)) || 0) + 1));
+    const deck = asked
+      .map((a) => ({ ...a, order: -Math.log(1 - Math.random()) * Math.sqrt(counts.get(nameKey(a.answer))) }))
+      .sort((a, b) => a.order - b.order);
+    const questions = [];
+    for (let turn = 0; turn < players.length * rounds; turn++) {
+      const player = turn % players.length;
+      const other = deck.findIndex((a) => nameKey(a.answer) !== nameKey(players[player].name));
+      const [{ q, answer }] = deck.splice(Math.max(other, 0), 1);
+      const inQuote = new Set(speakersOf(q).map(nameKey));
+      const wrong = shuffled([...pool.names].filter(([key]) => !inQuote.has(key)).map(([, name]) => name)).slice(0, 3);
+      questions.push({ q, answer, player, guess: null, choices: shuffled([answer, ...wrong]) });
+    }
+    return questions;
+  }
+
+  function playerNames() {
+    return [...$('game-players').querySelectorAll('input')].map((box) => box.value.trim()).filter(Boolean);
+  }
+
+  function addPlayer(name) {
+    const row = document.createElement('li');
+    const box = document.createElement('input');
+    box.value = name;
+    box.maxLength = 40;
+    box.placeholder = 'Name';
+    box.autocomplete = 'off';
+    box.setAttribute('autocapitalize', 'words');
+    box.setAttribute('aria-label', 'Player’s name');
+    box.enterKeyHint = 'next';
+    box.addEventListener('input', updateGameSetup);
+    /* Return goes to the next name, rather than starting the game. */
+    box.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      const next = row.nextElementSibling;
+      if (next) next.querySelector('input').focus();
+      else if (box.value.trim() && !$('game-add-player').hidden) addPlayer('').focus();
+      else box.blur();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'quiet';
+    remove.setAttribute('aria-label', 'Remove this player');
+    remove.appendChild(icon('close'));
+    remove.addEventListener('click', () => { row.remove(); updateGameSetup(); $('game-add-player').focus(); });
+    row.append(box, remove);
+    $('game-players').appendChild(row);
+    updateGameSetup();
+    return box;
+  }
+
+  /* Keeps the form honest as quotes load, people type and choices change. */
+  function updateGameSetup() {
+    if (currentPage !== 'game' || game || !me) return;
+    const sources = gameSources();
+    const select = $('game-source');
+    if ([...select.options].map((o) => o.value + o.text).join('\n') !== sources.map((s) => s.id + s.name).join('\n')) {
+      const was = select.value;
+      select.textContent = '';
+      sources.forEach((s) => select.add(new Option(s.name, s.id)));
+      if (sources.some((s) => s.id === was)) select.value = was;
+    }
+    const rows = $('game-players').children;
+    [...rows].forEach((row) => { row.querySelector('button').hidden = rows.length === 1; });
+    $('game-add-player').hidden = rows.length >= MAX_PLAYERS;
+
+    const pool = gamePool();
+    /* Someone who hides sensitive quotes everywhere isn't asked. */
+    $('game-sensitive-row').hidden = hideFlagged || !pool.sensitive;
+    const count = playerNames().length;
+    const most = Math.floor(pool.quotes.length / Math.max(count, 1));
+    const ok = count > 0 && most > 0;
+    $('game-start').disabled = !ok;
+    let hint = '';
+    if (!pool.quotes.length) {
+      hint = !quotesLoaded && !quotes.length ? 'Loading your quotes…' : 'This needs quotes from at least two different people. Try another choice under “Quotes from”.';
+    } else if (!count) hint = 'Add at least one player.';
+    else if (!most) hint = 'There aren’t enough quotes here for ' + count + ' players.';
+    else {
+      hint = 'Picks from ' + pool.quotes.length + (pool.quotes.length === 1 ? ' quote' : ' quotes') + ' by ' + pool.names.size + ' people. Everyone playing will see the ones that come up.';
+      if (most < Number($('game-rounds').value)) hint += ' That’s enough for ' + most + ' each.';
+    }
+    if ($('game-hint').textContent !== hint) $('game-hint').textContent = hint;
+  }
+
+  function startGame(names) {
+    const pool = gamePool();
+    const rounds = Math.min(Number($('game-rounds').value), Math.floor(pool.quotes.length / names.length));
+    if (!rounds) { game = null; showGame(); return; }
+    const players = names.map((name) => ({ name, score: 0 }));
+    game = { players, questions: dealQuestions(pool, players, rounds), at: 0, step: players.length > 1 ? 'pass' : 'ask' };
+    showGame(true);
+  }
+
+  /* The quote, with the speaker being asked about left out until the guess. */
+  function gameCard(question, told) {
+    const { q, answer } = question;
+    const li = document.createElement('li');
+    const block = quoteBlock(q);
+    const parts = partsOf(q);
+    if (parts && !told) {
+      block.querySelectorAll('.speaker').forEach((el, i) => {
+        if (nameKey(parts[i].by) !== nameKey(answer)) return;
+        el.textContent = 'Who said this?';
+        el.classList.add('asked');
+      });
+    }
+    li.appendChild(block);
+    if (told) {
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      if (!parts) {
+        const by = document.createElement('span');
+        by.className = 'by';
+        nameWithInitial(by, q.by);
+        meta.appendChild(by);
+      }
+      const said = fmtSaid(q.said);
+      if (said) {
+        const date = document.createElement('span');
+        date.className = 'date';
+        date.textContent = said;
+        meta.appendChild(date);
+      }
+      if (meta.childNodes.length) li.appendChild(meta);
+      if (q.note) {
+        const note = document.createElement('p');
+        note.className = 'note';
+        note.textContent = q.note;
+        li.appendChild(note);
+      }
+    }
+    return li;
+  }
+
+  /* Draws whichever step the game is on. moved is true when it has just got
+     there, so the page starts from the top and screen readers hear it. */
+  function showGame(moved) {
+    const over = !!game && game.step === 'over';
+    $('game-setup').hidden = !!game;
+    $('game-play').hidden = !game || over;
+    $('game-over').hidden = !over;
+    let heading = null;
+    if (!game) {
+      if (gameOwner !== me.uid) {
+        gameOwner = me.uid;
+        $('game-players').textContent = '';
+        addPlayer(me.name);
+        addPlayer('');
+      }
+      updateGameSetup();
+    } else if (over) {
+      heading = $('game-over-title');
+      renderGameOver();
+    } else {
+      const question = game.questions[game.at];
+      const player = game.players[question.player];
+      const solo = game.players.length === 1;
+      const pass = game.step === 'pass';
+      const told = game.step === 'told';
+      const last = game.at === game.questions.length - 1;
+      $('game-count').textContent = 'Quote ' + (game.at + 1) + ' of ' + game.questions.length + ' · ' +
+        (solo ? player.score + ' right so far' : player.name + ' has ' + player.score);
+      $('game-pass').hidden = !pass;
+      $('game-pass-title').textContent = (game.at ? 'Pass the phone to ' : 'First up: ') + player.name;
+      $('game-question').hidden = pass;
+      $('game-question').textContent = (solo ? '' : player.name + ', ') + (solo ? 'Who said it?' : 'who said it?');
+      $('game-quote').textContent = '';
+      $('game-choices').textContent = '';
+      $('game-choices').hidden = pass;
+      if (!pass) {
+        $('game-quote').appendChild(gameCard(question, told));
+        question.choices.forEach((name) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          const label = document.createElement('span');
+          label.textContent = name;
+          b.appendChild(label);
+          if (told) {
+            b.disabled = true;
+            const right = name === question.answer;
+            b.className = right ? 'right' : name === question.guess ? 'wrong' : 'other';
+            if (right || name === question.guess) b.prepend(icon(right ? 'check' : 'close'));
+          }
+          b.addEventListener('click', () => guess(name));
+          $('game-choices').appendChild(b);
+        });
+      }
+      $('game-result').textContent = !told ? '' : question.guess === question.answer ? 'Right! It was ' + question.answer + '.'
+        : 'Not ' + question.guess + '. It was ' + question.answer + '.';
+      $('game-next').hidden = !told;
+      $('game-next').textContent = last ? 'See the score' : solo ? 'Next quote' : 'Next player';
+      heading = pass ? $('game-pass-title') : told ? $('game-next') : $('game-question');
+    }
+    if (!moved) return;
+    /* After a guess the page stays put, so the answer shows where it was. */
+    if (!game || game.step !== 'told') window.scrollTo(0, 0);
+    if (heading) heading.focus({ preventScroll: true });
+    if (game && !calm.matches) {
+      const part = over ? $('game-over') : game.step === 'pass' ? $('game-pass') : game.step === 'ask' ? $('game-quote') : null;
+      if (part && part.animate) part.animate([{ opacity: 0, transform: 'translateY(1rem)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+    }
+  }
+
+  function guess(name) {
+    if (!game || game.step !== 'ask') return;
+    const question = game.questions[game.at];
+    question.guess = name;
+    if (name === question.answer) game.players[question.player].score++;
+    game.step = 'told';
+    buzz();
+    showGame(true);
+  }
+
+  function renderGameOver() {
+    const ranked = game.players.slice().sort((a, b) => b.score - a.score);
+    const best = ranked[0].score;
+    const winners = ranked.filter((p) => p.score === best);
+    const answered = game.players.map((p, i) => game.questions.filter((x) => x.player === i && x.guess !== null).length);
+    $('game-over-title').textContent = game.players.length === 1 ? 'You got ' + best + ' of ' + answered[0]
+      : !best ? 'Nobody got one right'
+      : winners.length === 1 ? winners[0].name + ' wins!'
+      : winners.length === game.players.length ? 'It’s a tie!'
+      : listNames(winners.map((p) => p.name)) + ' tie!';
+    const list = $('game-scores');
+    list.textContent = '';
+    ranked.forEach((p) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'game-name';
+      name.textContent = p.name;
+      const points = document.createElement('span');
+      points.className = 'game-points';
+      points.textContent = p.score + ' of ' + answered[game.players.indexOf(p)];
+      if (best && p.score === best) li.className = 'winner';
+      li.append(name, points);
+      list.appendChild(li);
+    });
+  }
+
+  function forgetGame() {
+    game = null;
+    gameOwner = '';
+    ['game-players', 'game-source', 'game-quote', 'game-choices', 'game-scores', 'game-result'].forEach((id) => { $(id).textContent = ''; });
+    $('game-sensitive').checked = false;
+  }
+
+  $('game-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    updateGameSetup();
+    if (!$('game-start').disabled) startGame(playerNames());
+  });
+  ['game-source', 'game-rounds', 'game-sensitive'].forEach((id) => $(id).addEventListener('change', updateGameSetup));
+  $('game-add-player').addEventListener('click', () => addPlayer('').focus());
+  $('game-ready').addEventListener('click', () => { game.step = 'ask'; showGame(true); });
+  $('game-next').addEventListener('click', () => {
+    if (game.at === game.questions.length - 1) game.step = 'over';
+    else { game.at++; game.step = game.players.length > 1 ? 'pass' : 'ask'; }
+    showGame(true);
+  });
+  $('game-stop').addEventListener('click', () => {
+    /* Nothing guessed yet means there's no score to show. */
+    if (game.questions.some((x) => x.guess !== null)) game.step = 'over';
+    else game = null;
+    showGame(true);
+  });
+  $('game-again').addEventListener('click', () => startGame(game.players.map((p) => p.name)));
+  $('game-change').addEventListener('click', () => { game = null; showGame(true); });
+  $('game-back').addEventListener('click', backToTab);
 
   /* ---- Language filter ----
      Covers only what other people will see: shared quotes, collections and
