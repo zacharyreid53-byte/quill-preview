@@ -1018,13 +1018,24 @@
   }
 
   #cd-role { margin: 0; }
-  #cd-role-hint { margin-top: calc(-1 * var(--s1)); }
-  #cd-friend-picker:empty { display: none; }
-  #cd-friend-picker button { max-width: 100%; overflow-wrap: anywhere; }
+  /* The invite window is one surface: plain parts, and a line above the link. */
+  #invite-dialog .section-head { margin-bottom: var(--s3); }
+  #cd-invite-username-form { gap: var(--s3); }
+  .invite-part { display: flex; flex-direction: column; gap: var(--s1); }
+  .invite-part[hidden] { display: none; }
+  .invite-part .form-hint { margin: 0; }
+  .invite-part.link-box { gap: var(--s2); padding-top: var(--s3); border-top: 1px solid var(--glass-line); }
+  /* A long list of friends scrolls by itself, so the rest stays in reach. */
+  #cd-friend-picker { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow-y: auto; }
+  #cd-friend-picker li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
+  #cd-friend-picker li + li { border-top: 1px solid var(--glass-line); }
+  #cd-friend-picker .friend-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+  #cd-friend-picker button, .invite-row button { flex: none; min-height: var(--s5); padding-block: 0; font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; }
+  #invite-dialog .invite-row input { border-radius: 999px; padding-inline: var(--in2); }
   .invite-row { display: flex; gap: var(--s1); }
   .invite-row input { flex: 1; min-width: 0; }
-  #invite-dialog .glass-pane > .form-error, #invite-dialog .glass-pane > .status { margin: 0; overflow-wrap: anywhere; }
-  #invite-dialog .glass-pane > .form-error:empty, #invite-dialog .glass-pane > .status:empty { display: none; }
+  #invite-dialog .form-error, #invite-dialog .status { margin: 0; overflow-wrap: anywhere; }
+  #invite-dialog .form-error:empty, #invite-dialog .status:empty { display: none; }
   #mg-name { margin-bottom: var(--half); }
   .back-btn {
     display: inline-flex;
@@ -2999,7 +3010,7 @@
   <section>
     <div class="section-head">
       <h2>Members</h2>
-      <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" hidden>Invite people</button>
+      <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" aria-label="Invite members" hidden>Invite</button>
     </div>
     <ul class="friends" id="mg-members"></ul>
     <p class="form-hint add-status" id="mg-members-status" role="status"></p>
@@ -3023,29 +3034,38 @@
   </section>
 
   <dialog class="add-dialog glass" id="invite-dialog" aria-labelledby="invite-title">
-    <h2 id="invite-title">Invite people</h2>
+    <div class="section-head">
+      <h2 id="invite-title">Invite members</h2>
+      <button type="button" class="primary" id="invite-done">Done</button>
+    </div>
     <form class="add" id="cd-invite-username-form">
-      <div class="glass-pane">
-        <div class="auth-switch" id="cd-role" role="group" aria-label="Invite them as">
+      <div class="invite-part">
+        <p class="share-title">They join as</p>
+        <div class="auth-switch" id="cd-role" role="group" aria-label="They join as">
           <button type="button" data-role="member" aria-pressed="true" aria-describedby="cd-role-hint">Member</button>
           <button type="button" data-role="admin" aria-pressed="false" aria-describedby="cd-role-hint">Admin</button>
         </div>
         <p class="form-hint" id="cd-role-hint" role="status"></p>
-        <div class="share-row" id="cd-friend-picker" role="group" aria-label="Your friends"></div>
+      </div>
+      <div class="invite-part" id="cd-friends" hidden>
+        <p class="share-title">Your friends</p>
+        <ul id="cd-friend-picker" aria-label="Your friends"></ul>
+      </div>
+      <div class="invite-part">
+        <p class="share-title">Someone else</p>
         <div class="invite-row">
-          <input id="cd-invite-username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Their username">
+          <input id="cd-invite-username" placeholder="Username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Their username">
           <button type="submit" id="cd-invite-username-submit">Invite</button>
         </div>
         <p class="form-error" id="cd-invite-username-error" role="alert"></p>
-        <p class="status" id="cd-invite-status" aria-live="polite"></p>
       </div>
-      <div class="glass-pane link-box" id="cd-link">
+      <p class="status" id="cd-invite-status" aria-live="polite"></p>
+      <div class="invite-part link-box" id="cd-link">
         <p class="share-title">Or send a link</p>
         <div class="share-row"></div>
         <p class="form-hint"></p>
         <p class="status" role="status"></p>
       </div>
-      <div class="form-actions"><button type="button" id="invite-done">Done</button></div>
     </form>
   </dialog>
 </div>
@@ -3353,7 +3373,7 @@
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong> (the three dots), then <strong>Invite people</strong> next to Members. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. If they haven’t answered after 3 days, tap <strong>Manage</strong> next to their name, then <strong>Invite again</strong>. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
+        <p>Open it and tap <strong>Manage</strong> (the three dots), then <strong>Invite</strong> next to Members. Choose whether they join as a member or an admin, then tap <strong>Add</strong> next to a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. If they haven’t answered after 3 days, tap <strong>Manage</strong> next to their name, then <strong>Invite again</strong>. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
       <details>
         <summary>How do I comment on a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -5030,22 +5050,29 @@
   }
 
   function renderFriendPicker(c) {
-    const wrap = $('cd-friend-picker');
-    wrap.textContent = '';
+    const list = $('cd-friend-picker');
+    list.textContent = '';
     /* Only friends who aren't in it yet. */
     const left = friends.filter((f) => !(c.members && c.members[f.uid]));
+    $('cd-friends').hidden = !left.length;
     left.forEach((f) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'friend-name';
+      name.textContent = f.name;
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = f.name;
+      b.textContent = 'Add';
       b.setAttribute('aria-label', 'Add ' + f.name);
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         $('cd-invite-username-error').textContent = '';
-        addToCollection(c, f, $('cd-invite-status'), chosenRole);
+        b.disabled = true;
+        await addToCollection(c, f, $('cd-invite-status'), chosenRole);
+        b.disabled = false;
       });
-      wrap.appendChild(b);
+      li.append(faceOf(f.uid, f.name), name, b);
+      list.appendChild(li);
     });
-    $('cd-invite-username').placeholder = left.length ? 'or type a username' : 'username';
   }
 
   async function respondToJoinRequest(c, r, accept) {
