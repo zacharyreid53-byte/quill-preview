@@ -2,18 +2,24 @@ name: iPhone app
 
 on:
   pull_request:
+    # "closed" only stops a check that is still going, see below.
+    types: [opened, synchronize, reopened, closed]
     paths: ['index.html', 'icon-180.png', 'fonts/**', 'ios-app/**', '.github/workflows/ios.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One check per pull request. Merging or closing it starts a run that cancels the check
+# and skips the job, so old checks don't hold the Macs that TestFlight uploads wait for.
+# Go by number: after a merge, github.ref is the branch it was merged into.
 concurrency:
-  group: ios-${{ github.ref }}
+  group: ios-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
   simulator:
+    if: github.event.action != 'closed'
     runs-on: macos-26-intel
     timeout-minutes: 30
     defaults:
