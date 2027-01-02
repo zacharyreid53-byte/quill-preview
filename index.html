@@ -1089,6 +1089,11 @@
   .quote-preview[hidden] { display: none; }
   .share-picture { display: block; width: 100%; height: 14rem; object-fit: contain; }
   .share-picture:not([src]) { visibility: hidden; }
+  #year-dialog .share-picture { height: min(36rem, 62vh); }
+  #year-undated { margin: 0; }
+  #year-undated:empty { display: none; }
+  .note-body p { margin: 0; }
+  .note-body button { margin-top: var(--s1); }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
   .share-row button.in-collection { display: inline-flex; align-items: center; gap: var(--s1); }
@@ -2241,6 +2246,7 @@
         <div class="account-menu" id="account-menu">
           <p class="account-name" id="account-name"></p>
           <button type="button" id="menu-account">Account &amp; settings</button>
+          <button type="button" id="menu-year">Year in quotes</button>
           <button type="button" id="menu-import">Bulk import &amp; export</button>
           <button type="button" id="menu-deleted">Recently deleted</button>
           <button type="button" id="menu-reports" hidden>Reports <span class="badge" id="reports-badge" hidden></span></button>
@@ -2252,6 +2258,14 @@
   </header>
 
   <div id="notes" hidden>
+    <div class="note-card" id="year-note" hidden>
+      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg>
+      <div class="note-body">
+        <p><strong id="year-note-title"></strong> See who was funniest, and share it.</p>
+        <button type="button" id="year-note-open">See your recap</button>
+      </div>
+      <button type="button" class="note-dismiss" id="year-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
     <div class="note-card" id="privacy-note" hidden>
       <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
@@ -2940,6 +2954,10 @@
         <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, or what one person said. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
       <details>
+        <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. It’s a picture with your funniest person, your most quoted month and one quote to remember, ready to send. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
+      </details>
+      <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and choose <strong>Hide sensitive quotes</strong>.</p>
       </details>
@@ -3117,6 +3135,17 @@
     <div class="window-body" id="collect-body"></div>
     <p class="status" id="collect-status" role="status"></p>
     <div class="form-actions"><button type="submit" id="collect-done">Done</button><button type="button" id="collect-undo" hidden>Undo</button></div>
+  </form>
+</dialog>
+
+<!-- ============ Year in quotes, a recap to share ============ -->
+<dialog class="add-dialog glass quote-window" id="year-dialog" aria-labelledby="year-title">
+  <h2 id="year-title" tabindex="-1" autofocus>Year in quotes</h2>
+  <form method="dialog">
+    <div class="window-body" id="year-body"></div>
+    <p class="status" id="year-status" role="status"></p>
+    <p class="form-hint" id="year-undated"></p>
+    <div class="form-actions"><button type="submit" id="year-done">Done</button></div>
   </form>
 </dialog>
 
@@ -3326,7 +3355,7 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
-    if (name !== currentPage) $('swipe-lesson').close();
+    if (name !== currentPage) { $('swipe-lesson').close(); $('year-dialog').close(); }
     slideTabs(currentPage, name);
     currentPage = name;
     if (name === 'collection') saveSeenHere();
@@ -6092,6 +6121,10 @@
     closeAccountMenu();
     location.hash = '#/import';
   });
+  $('menu-year').addEventListener('click', () => {
+    closeAccountMenu();
+    openYear();
+  });
   $('menu-deleted').addEventListener('click', () => {
     closeAccountMenu();
     hideUndo();
@@ -7787,6 +7820,7 @@
      under Account & settings. A photo background is personal, so it's left
      out. Square, and taller only when a long quote needs it. */
   const PICTURE_SIZE = 1080;
+  const PICTURE_EDGE = 56;      /* from the picture to the card on it */
   const PICTURE_TALLEST = 5400; /* phones refuse much bigger ones */
 
   /* Splits words into lines that fit, keeping the quote's own line breaks. */
@@ -7812,6 +7846,81 @@
     return lines;
   }
 
+  /* What every picture sits on: the background picked in settings and a card. */
+  function drawPictureCard(ctx, height, colour) {
+    /* The background */
+    ctx.fillStyle = colour('--paper');
+    ctx.fillRect(0, 0, PICTURE_SIZE, height);
+    const stops = colour('--bg').startsWith('linear-gradient') && colour('--bg').match(/#[0-9a-f]{6}/gi);
+    if (stops) {
+      const fade = ctx.createLinearGradient(PICTURE_SIZE * 0.4, 0, PICTURE_SIZE * 0.6, height);
+      stops.forEach((stop, i) => fade.addColorStop(i / (stops.length - 1), stop));
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      ctx.globalAlpha = 0.4;
+      ctx.fillStyle = colour('--bg-wash-colour');
+      ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      ctx.globalAlpha = 1;
+    } else {
+      [['--glow-gold', PICTURE_SIZE, height * 0.15], ['--glow-blue', 0, height * 0.8]].forEach(([name, x, y]) => {
+        const glow = ctx.createRadialGradient(x, y, 0, x, y, PICTURE_SIZE * 0.9);
+        const tint = colour(name);
+        glow.addColorStop(0, tint);
+        glow.addColorStop(1, tint.replace(/[\d.]+\)$/, '0)'));
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, PICTURE_SIZE, height);
+      });
+    }
+
+    /* The card, with round corners */
+    const edge = PICTURE_EDGE, right = PICTURE_SIZE - edge, end = height - edge, bend = 48;
+    ctx.beginPath();
+    ctx.moveTo(edge + bend, edge);
+    ctx.arcTo(right, edge, right, end, bend);
+    ctx.arcTo(right, end, edge, end, bend);
+    ctx.arcTo(edge, end, edge, edge, bend);
+    ctx.arcTo(edge, edge, right, edge, bend);
+    ctx.closePath();
+    ctx.fillStyle = colour('--glass-tile');
+    ctx.fill();
+    ctx.strokeStyle = colour('--glass-edge');
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  function drawPictureLogo(ctx, height, colour) {
+    /* The small logo: the same name and feather as at the top of every page */
+    const right = PICTURE_SIZE - PICTURE_EDGE;
+    const baseline = height - PICTURE_EDGE - 64;
+    const feather = 72;
+    const feathered = feather * 75 / 148;
+    ctx.fillStyle = ctx.strokeStyle = colour('--ink');
+    ctx.font = '700 46px ' + colour('--font-display');
+    ctx.fillText('Quill', right - 56 - feathered - 3 - ctx.measureText('Quill').width, baseline);
+    ctx.translate(right - 56 - feathered, baseline + 18 - feather);
+    ctx.scale(feather / 148, feather / 148);
+    ctx.translate(-80, -18);
+    ctx.fill(new Path2D(document.querySelector('.feather .quill-body').getAttribute('d')), 'evenodd');
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.stroke(new Path2D(document.querySelector('.feather .quill-squiggle').getAttribute('d')));
+  }
+
+  /* A canvas doesn't wait for fonts by itself. */
+  function loadPictureFonts(colour, words) {
+    const display = colour('--font-display'), ui = colour('--font-ui');
+    return Promise.all(['400 40px ' + display, '700 40px ' + display, '400 40px ' + ui, '600 40px ' + ui]
+      .map((font) => document.fonts.load(font, words + 'Quill').catch(() => {})));
+  }
+
+  /* Not toBlob: Chrome puts that off until the page is idle, which can take
+     several seconds. */
+  function pictureFile(canvas, name) {
+    const data = canvas.toDataURL('image/png').split(',')[1];
+    if (!data) throw new Error('No picture');
+    return new File([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], name, { type: 'image/png' });
+  }
+
   async function drawQuotePicture(q) {
     const look = getComputedStyle(document.documentElement);
     const colour = (name) => look.getPropertyValue(name).trim();
@@ -7819,13 +7928,11 @@
     const ui = colour('--font-ui');
     const parts = partsOf(q) || [q];
     const words = shareAsText(q);
-    /* A canvas doesn't wait for fonts by itself. */
-    await Promise.all(['400 40px ' + display, '700 40px ' + display, '400 40px ' + ui, '600 40px ' + ui]
-      .map((font) => document.fonts.load(font, words + 'Quill').catch(() => {})));
+    await loadPictureFonts(colour, words);
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-    const edge = 56;       /* from the picture to the card on it */
+    const edge = PICTURE_EDGE;
     const left = edge + 72;
     const width = PICTURE_SIZE - 2 * left;
     const top = edge + 184;    /* under the quotation mark */
@@ -7854,44 +7961,7 @@
     canvas.width = PICTURE_SIZE;
     canvas.height = height;
 
-    /* The background */
-    ctx.fillStyle = colour('--paper');
-    ctx.fillRect(0, 0, PICTURE_SIZE, height);
-    const stops = colour('--bg').startsWith('linear-gradient') && colour('--bg').match(/#[0-9a-f]{6}/gi);
-    if (stops) {
-      const fade = ctx.createLinearGradient(PICTURE_SIZE * 0.4, 0, PICTURE_SIZE * 0.6, height);
-      stops.forEach((stop, i) => fade.addColorStop(i / (stops.length - 1), stop));
-      ctx.fillStyle = fade;
-      ctx.fillRect(0, 0, PICTURE_SIZE, height);
-      ctx.globalAlpha = 0.4;
-      ctx.fillStyle = colour('--bg-wash-colour');
-      ctx.fillRect(0, 0, PICTURE_SIZE, height);
-      ctx.globalAlpha = 1;
-    } else {
-      [['--glow-gold', PICTURE_SIZE, height * 0.15], ['--glow-blue', 0, height * 0.8]].forEach(([name, x, y]) => {
-        const glow = ctx.createRadialGradient(x, y, 0, x, y, PICTURE_SIZE * 0.9);
-        const tint = colour(name);
-        glow.addColorStop(0, tint);
-        glow.addColorStop(1, tint.replace(/[\d.]+\)$/, '0)'));
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, PICTURE_SIZE, height);
-      });
-    }
-
-    /* The card, with round corners */
-    const right = PICTURE_SIZE - edge, end = height - edge, bend = 48;
-    ctx.beginPath();
-    ctx.moveTo(edge + bend, edge);
-    ctx.arcTo(right, edge, right, end, bend);
-    ctx.arcTo(right, end, edge, end, bend);
-    ctx.arcTo(edge, end, edge, edge, bend);
-    ctx.arcTo(edge, edge, right, edge, bend);
-    ctx.closePath();
-    ctx.fillStyle = colour('--glass-tile');
-    ctx.fill();
-    ctx.strokeStyle = colour('--glass-edge');
-    ctx.lineWidth = 3;
-    ctx.stroke();
+    drawPictureCard(ctx, height, colour);
 
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = colour('--mark');
@@ -7908,24 +7978,8 @@
       y += row.height;
     });
 
-    /* The small logo: the same name and feather as at the top of every page */
-    const baseline = end - 64;
-    const feather = 72;
-    const feathered = feather * 75 / 148;
-    ctx.fillStyle = ctx.strokeStyle = colour('--ink');
-    ctx.font = '700 46px ' + display;
-    ctx.fillText('Quill', right - 56 - feathered - 3 - ctx.measureText('Quill').width, baseline);
-    ctx.translate(right - 56 - feathered, baseline + 18 - feather);
-    ctx.scale(feather / 148, feather / 148);
-    ctx.translate(-80, -18);
-    ctx.fill(new Path2D(document.querySelector('.feather .quill-body').getAttribute('d')), 'evenodd');
-    ctx.lineWidth = 2.2;
-    ctx.lineCap = 'round';
-    ctx.stroke(new Path2D(document.querySelector('.feather .quill-squiggle').getAttribute('d')));
-
-    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-    if (!blob) throw new Error('No picture');
-    return new File([blob], 'quill-quote.png', { type: 'image/png' });
+    drawPictureLogo(ctx, height, colour);
+    return pictureFile(canvas, 'quill-quote.png');
   }
 
   function canSharePicture(file) {
@@ -7955,6 +8009,13 @@
     if (failed) return false;
     const row = windowSection('share-body', 'Send as a picture');
     row.before(img);
+    addPictureButtons(row, file, img.src, status);
+    return true;
+  }
+
+  /* "Send picture…" and, on computers, "Save picture". No file yet means it's
+     still being drawn. */
+  function addPictureButtons(row, file, url, status) {
     const button = (words, action) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -7978,7 +8039,7 @@
     if (!native && (!sendable || matchMedia('(hover: hover)').matches)) {
       button('Save picture', () => {
         const a = document.createElement('a');
-        a.href = img.src;
+        a.href = url;
         a.download = file.name;
         document.body.appendChild(a);
         a.click();
@@ -7986,7 +8047,6 @@
         status.textContent = 'Saved the picture to your downloads.';
       });
     }
-    return true;
   }
 
   async function sendPictureFromApp(file) {
@@ -7998,6 +8058,302 @@
     });
     await native.sharePicture(file.name, data);
   }
+
+  /* ---- Year in quotes ----
+     A recap of one year as a tall picture, drawn on this device like a quote's.
+     A quote counts on the day it was said, or else the day it was added.
+     Quotes imported without a date have neither, so no year can count them. */
+  const YEAR_LEAST = 3; /* quotes it takes to make a recap */
+  const YEAR_LONGEST_QUOTE = 180;
+  let yearShown = null; /* the open recap: { year, everyone, options, at, quote, img, file } */
+
+  let yearDrawing = Promise.resolve();
+
+  function dayOf(q) {
+    if (fmtSaid(q.said)) return q.said;
+    const added = new Date(q.added || NaN);
+    return isNaN(added) ? '' : dayText(added);
+  }
+  function quotesOfYear(list, year) {
+    return list.filter((q) => dayOf(q).startsWith(year + '-'));
+  }
+  function everyonesQuotes() { return quotes.concat(quotesOnlyInCollections()); }
+  function myOwnQuotes() { return quotes.filter((q) => !q.sharedBy); }
+
+  /* Years with enough quotes, newest first. */
+  function recapYears(list) {
+    const counts = new Map();
+    list.forEach((q) => {
+      const year = dayOf(q).slice(0, 4);
+      if (year) counts.set(year, (counts.get(year) || 0) + 1);
+    });
+    return [...counts.keys()].filter((year) => counts.get(year) >= YEAR_LEAST && Number(year) <= new Date().getFullYear())
+      .sort().reverse();
+  }
+
+  /* The year whose recap is news: this one in December, last one in January. */
+  function yearToAnnounce() {
+    const now = new Date();
+    if (!me || (now.getMonth() !== 11 && now.getMonth() !== 0)) return '';
+    const year = String(now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
+    return noteDismissed(YEAR_NOTE_KEY + year) || quotesOfYear(myOwnQuotes(), year).length < YEAR_LEAST ? '' : year;
+  }
+
+  function summarizeYear(list, year) {
+    const months = Array(12).fill(0);
+    const people = new Map();
+    const inYear = quotesOfYear(list, year);
+    inYear.forEach((q) => {
+      months[Number(dayOf(q).slice(5, 7)) - 1]++;
+      new Map(speakersOf(q).map((name) => [nameKey(name), name])).forEach((name, key) => {
+        const person = people.get(key) || { name, count: 0, favs: 0 };
+        person.count++;
+        if (q.fav) person.favs++;
+        people.set(key, person);
+      });
+    });
+    const ranked = [...people.values()].sort((a, b) => b.count - a.count || b.favs - a.favs || a.name.localeCompare(b.name));
+    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)) };
+  }
+
+  /* Quotes that could be the one on the picture: favorites first, otherwise in
+     any order. Only from my own list, since a collection's belong to its
+     members, and never a sensitive one, since this is made to be shared. */
+  function quotesToRemember(year, everyone) {
+    const fits = quotesOfYear(everyone ? quotes : myOwnQuotes(), year)
+      .filter((q) => q.text.length <= YEAR_LONGEST_QUOTE && !flagOf(q) && !notAllowed(q.text, q.by));
+    return fits.map((q) => ({ q, order: Math.random() - (q.fav ? 1 : 0) }))
+      .sort((a, b) => a.order - b.order).map((x) => x.q);
+  }
+
+  const countOf = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many);
+  const monthName = (month, style) => new Date(2001, month, 1).toLocaleDateString(undefined, { month: style });
+  function yearHeading(year) {
+    const now = new Date();
+    return Number(year) === now.getFullYear() && now.getMonth() < 11 ? 'in quotes so far' : 'in quotes';
+  }
+  function runnersUp(s) {
+    const next = s.people.slice(1, 3);
+    return next.length ? 'Then ' + next.map((p) => p.name + ' (' + p.count.toLocaleString() + ')').join(' and ') : '';
+  }
+
+  function yearAsText(s, quote) {
+    const best = s.people[0];
+    return [
+      s.year + ' ' + yearHeading(s.year) + ': ' + countOf(s.total, 'quote', 'quotes') + ' from ' + countOf(s.people.length, 'person', 'people') + '.',
+      best ? 'Funniest person: ' + best.name + ', ' + countOf(best.count, 'quote', 'quotes') + '. ' + (runnersUp(s) && runnersUp(s) + '.') : '',
+      'Most quoted month: ' + monthName(s.top, 'long') + ', ' + countOf(s.months[s.top], 'quote', 'quotes') + '.',
+      quote ? 'One to remember: ' + (partsOf(quote) || [quote]).map((p) => '“' + p.text + '” — ' + (p.by || 'Unknown')).join(' ') : ''
+    ].filter(Boolean).join(' ').replace(/ +/g, ' ');
+  }
+
+  async function drawYearPicture(s, quote) {
+    const look = getComputedStyle(document.documentElement);
+    const colour = (name) => look.getPropertyValue(name).trim();
+    const display = colour('--font-display'), ui = colour('--font-ui');
+    await loadPictureFonts(colour, yearAsText(s, quote));
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const left = PICTURE_EDGE + 72;
+    const width = PICTURE_SIZE - 2 * left;
+
+    /* Each row is its height and how to draw it, so the picture can be made
+       as tall as they need before anything is drawn. */
+    const rows = [];
+    const gap = (height) => rows.push({ height, draw() {} });
+    const words = (text, font, size, ink, lineHeight, most) => {
+      if (!text) return;
+      ctx.font = font.replace('SIZE', size + 'px');
+      let lines = wrapWords(ctx, text, width);
+      if (most && lines.length > most) {
+        lines = lines.slice(0, most);
+        let last = lines[most - 1];
+        while (last && ctx.measureText(last + '…').width > width) last = last.slice(0, -1);
+        lines[most - 1] = last.trimEnd() + '…';
+      }
+      const height = size * lineHeight;
+      lines.forEach((line) => rows.push({ height, draw(y) {
+        ctx.font = font.replace('SIZE', size + 'px');
+        ctx.fillStyle = colour(ink);
+        ctx.fillText(line, left, y + height * 0.74);
+      } }));
+    };
+    const label = (text) => words(text, '600 SIZE ' + ui, 32, '--glass-soft', 1.4);
+
+    words(s.year, '700 SIZE ' + display, 208, '--ink', 1);
+    words(yearHeading(s.year), '400 SIZE ' + display, 72, '--ink', 1.2);
+    gap(32);
+    words(countOf(s.total, 'quote', 'quotes') + (s.people.length ? ' from ' + countOf(s.people.length, 'person', 'people') : ''),
+      '600 SIZE ' + ui, 44, '--ink', 1.3, 1);
+    const best = s.people[0];
+    if (best) {
+      gap(72);
+      label('Funniest person');
+      words(best.name, '700 SIZE ' + display, 88, '--accent', 1.2, 2);
+      words(countOf(best.count, 'quote', 'quotes') + (runnersUp(s) ? '. ' + runnersUp(s) : ''), '400 SIZE ' + ui, 36, '--ink', 1.4, 2);
+    }
+    gap(72);
+    label('Most quoted month');
+    words(monthName(s.top, 'long'), '700 SIZE ' + display, 64, '--ink', 1.25, 1);
+    gap(24);
+    const bars = 176, room = width / 12, thick = 40;
+    rows.push({ height: bars + 104, draw(y) {
+      s.months.forEach((count, month) => {
+        const best = month === s.top;
+        const x = left + room * month + (room - thick) / 2;
+        const tall = count ? Math.max(12, bars * count / s.months[s.top]) : 4;
+        const floor = y + 48 + bars;
+        const bend = Math.min(10, tall / 2);
+        ctx.globalAlpha = best ? 1 : 0.3;
+        ctx.fillStyle = colour(best ? '--accent' : '--ink');
+        ctx.beginPath();
+        ctx.moveTo(x, floor);
+        ctx.arcTo(x, floor - tall, x + thick, floor - tall, bend);
+        ctx.arcTo(x + thick, floor - tall, x + thick, floor, bend);
+        ctx.lineTo(x + thick, floor);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = colour(best ? '--ink' : '--glass-soft');
+        ctx.font = (best ? '600' : '400') + ' 30px ' + ui;
+        ctx.fillText(monthName(month, 'narrow'), x + thick / 2, floor + 44);
+        if (best) ctx.fillText(count.toLocaleString(), x + thick / 2, floor - tall - 14);
+        ctx.textAlign = 'left';
+      });
+    } });
+    if (quote) {
+      gap(56);
+      label('One to remember');
+      gap(8);
+      (partsOf(quote) || [quote]).forEach((part, i) => {
+        if (i) gap(20);
+        words('“' + part.text.trim() + '”', '400 SIZE ' + display, 52, '--ink', 1.3);
+        gap(8);
+        words('— ' + (part.by || 'Unknown'), '600 SIZE ' + ui, 34, '--ink', 1.4, 1);
+      });
+    }
+
+    const top = PICTURE_EDGE + 72, bottom = PICTURE_EDGE + 168;
+    const tall = rows.reduce((sum, row) => sum + row.height, 0);
+    const height = Math.max(1920, Math.ceil(top + tall + bottom));
+    if (height > PICTURE_TALLEST) throw new Error('Too long for a picture');
+    canvas.width = PICTURE_SIZE;
+    canvas.height = height;
+    drawPictureCard(ctx, height, colour);
+    ctx.textBaseline = 'alphabetic';
+    let y = top + (height - top - bottom - tall) / 2;
+    rows.forEach((row) => { row.draw(y); y += row.height; });
+    drawPictureLogo(ctx, height, colour);
+    return pictureFile(canvas, 'quill-' + s.year + '-in-quotes.png');
+  }
+
+  function openYear() {
+    const years = recapYears(myOwnQuotes());
+    const everyone = !years.length;
+    const all = everyone ? recapYears(everyonesQuotes()) : years;
+    /* Until December this year has only started, so last year's comes first. */
+    const now = new Date();
+    const finished = now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
+    showYear(all.find((year) => Number(year) <= finished) || all[0] || '', everyone);
+    openWindow($('year-dialog'));
+  }
+
+  function showYear(year, everyone) {
+    dropYearPicture();
+    yearShown = { year, everyone, options: quotesToRemember(year, everyone), at: 0, quote: true, url: '', file: null };
+    drawYear();
+  }
+  function dropYearPicture() {
+    if (yearShown && yearShown.url) URL.revokeObjectURL(yearShown.url);
+  }
+
+  /* Draws the picture again for a new choice. The old one stays up until
+     the new one is ready, so the window doesn't jump. */
+  function drawYear() {
+    const shown = yearShown;
+    $('year-status').textContent = '';
+    shown.file = null;
+    if (!shown.year) { renderYear(); return; }
+    const job = shown.job = {};
+    const s = summarizeYear(shown.everyone ? everyonesQuotes() : myOwnQuotes(), shown.year);
+    const quote = shown.quote ? shown.options[shown.at] : null;
+    shown.text = yearAsText(s, quote);
+    renderYear();
+    /* One at a time, and only the latest, however fast someone taps. */
+    const stale = () => yearShown !== shown || shown.job !== job;
+    const drawing = yearDrawing.then(() => (stale() ? null : drawYearPicture(s, quote)));
+    yearDrawing = drawing.catch(() => {});
+    drawing.then((file) => {
+      if (stale()) return;
+      dropYearPicture();
+      shown.url = URL.createObjectURL(file);
+      shown.file = file;
+      renderYear();
+    }, () => {
+      if (stale()) return;
+      $('year-status').textContent = 'Couldn’t draw the picture. Try again.';
+    });
+  }
+
+  function renderYear() {
+    const shown = yearShown;
+    const body = $('year-body');
+    /* The buttons are made again each time, so give the keyboard its place back. */
+    const held = body.contains(document.activeElement) ? document.activeElement.textContent : '';
+    body.textContent = '';
+    const undated = (shown.everyone ? everyonesQuotes() : myOwnQuotes()).filter((q) => !dayOf(q)).length;
+    $('year-undated').textContent = undated
+      ? countOf(undated, 'quote has', 'quotes have') + ' no date, so ' + (undated === 1 ? 'it isn’t' : 'they aren’t') + ' counted in any year. To count one, edit it and fill in “Date it was said”.' : '';
+    if (!shown.year) {
+      const empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'A recap needs at least three quotes from the same year. Keep writing them down.';
+      body.appendChild(empty);
+      return;
+    }
+    const button = (row, words, action, pressed) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = words;
+      if (pressed !== undefined) { b.className = 'chip'; b.setAttribute('aria-pressed', String(pressed)); }
+      b.addEventListener('click', action);
+      row.appendChild(b);
+    };
+
+    const send = windowSection('year-body', 'Send as a picture');
+    const img = document.createElement('img');
+    img.className = 'share-picture';
+    img.alt = shown.text;
+    if (shown.url) img.src = shown.url;
+    send.before(img);
+    addPictureButtons(send, shown.file, shown.url, $('year-status'));
+
+    if (shown.options.length) {
+      const row = windowSection('year-body', 'One to remember');
+      if (shown.quote && shown.options.length > 1) {
+        button(row, 'Try another quote', () => { shown.at = (shown.at + 1) % shown.options.length; drawYear(); });
+      }
+      button(row, shown.quote ? 'Leave the quote out' : 'Put a quote back', () => { shown.quote = !shown.quote; drawYear(); });
+    }
+
+    const mine = recapYears(myOwnQuotes()), all = recapYears(everyonesQuotes());
+    /* Only worth asking when it would change something. */
+    if (mine.includes(shown.year) && quotesOfYear(everyonesQuotes(), shown.year).length > quotesOfYear(myOwnQuotes(), shown.year).length) {
+      const row = windowSection('year-body', 'Whose quotes');
+      button(row, 'My quotes', () => showYear(shown.year, false), !shown.everyone);
+      button(row, 'Shared ones too', () => showYear(shown.year, true), shown.everyone);
+    }
+    if (all.length > 1) {
+      const row = windowSection('year-body', 'Year');
+      all.forEach((year) => button(row, year, () =>
+        showYear(year, !mine.includes(year) || (shown.everyone && mine.includes(shown.year))), year === shown.year));
+    }
+    if (held) {
+      const again = [...body.querySelectorAll('button')].find((b) => b.textContent === held && !b.disabled);
+      (again || $('year-title')).focus({ preventScroll: true });
+    }
+  }
+  $('year-dialog').addEventListener('close', () => { dropYearPicture(); yearShown = null; });
 
   async function addQuotesToCollection(qs, c, statusEl) {
     if (qs.length === 0) return 0;
@@ -8342,6 +8698,7 @@
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
   const INSTALL_NOTE_KEY = 'quill.note.install.v1';
+  const YEAR_NOTE_KEY = 'quill.note.year.';
 
   /* Private browsing can throw on localStorage, so every access is guarded —
      a note that can't remember being dismissed is better than a broken page. */
@@ -8375,12 +8732,17 @@
     const showInstall = !noteDismissed(INSTALL_NOTE_KEY) && !alreadyInstalled();
     $('privacy-note').hidden = !showPrivacy;
     $('install-note').hidden = !showInstall;
-    $('notes').hidden = !showPrivacy && !showInstall;
+    const year = yearToAnnounce();
+    $('year-note').hidden = !year;
+    if (year) $('year-note-title').textContent = 'Your ' + year + ' in quotes is ready.';
+    $('notes').hidden = !showPrivacy && !showInstall && !year;
     if (showInstall) $('install-note-how').textContent = installHowText();
   }
 
   $('privacy-note-x').addEventListener('click', () => dismissNote(PRIVACY_NOTE_KEY));
   $('install-note-x').addEventListener('click', () => dismissNote(INSTALL_NOTE_KEY));
+  $('year-note-x').addEventListener('click', () => dismissNote(YEAR_NOTE_KEY + yearToAnnounce()));
+  $('year-note-open').addEventListener('click', openYear);
   updateNotes();
 
   /* ---- Add / edit / delete ---- */
@@ -9320,6 +9682,7 @@
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
     quotesLoaded = loaded;
     renderList();
+    updateNotes();
   }
 
   /* ---- Language filter ----
