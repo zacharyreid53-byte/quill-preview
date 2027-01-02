@@ -1113,8 +1113,101 @@
   #year-dialog .share-picture { height: min(36rem, 62vh); }
   #year-undated { margin: 0; }
   #year-undated:empty { display: none; }
-  .note-body p { margin: 0; }
-  .note-body button { margin-top: var(--s1); }
+
+  /* Year in quotes. Its screens are posters, so they keep their own colours
+     in light and dark, and their big words are off the type scale on purpose. */
+  #story { --sheet: #2C55D9; --on: #FFF8EA; --pop: #F4C463; }
+  #story.add-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    flex-direction: column;
+    background: var(--sheet);
+    color: var(--on);
+    transition: background-color 0.35s;
+  }
+  #story[open], #story.leaving { display: flex; }
+  #story[data-look="gold"] { --sheet: #EDB24A; --on: #26221C; --pop: #1E3FA8; }
+  #story[data-look="ink"] { --sheet: #26221C; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="green"] { --sheet: #1F5A4B; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="clay"] { --sheet: #A63F29; --on: #FFF4E6; --pop: #FFD58A; }
+  #story[data-look="cream"] { --sheet: #F8EFDC; --on: #26221C; --pop: #2C55D9; }
+  @media (min-width: 40rem) {
+    #story.add-dialog {
+      width: 27rem;
+      height: min(48rem, calc(100vh - 4rem));
+      margin: auto;
+      border-radius: var(--r-window);
+    }
+  }
+  #story-bars { display: flex; gap: var(--half); }
+  #story-bars i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: 0.3; transition: opacity 0.2s; }
+  #story-bars i.done { opacity: 1; }
+  #story-close {
+    position: absolute;
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    right: var(--s1);
+    z-index: 2;
+    width: var(--s6);
+    height: var(--s6);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+  .story-side[hidden] { display: none; }
+  .story-side { position: absolute; top: 0; bottom: 0; padding: 0; border: none; border-radius: 0; background: none; opacity: 0; }
+  #story-back { left: 0; width: 33%; }
+  #story-next { right: 0; width: 67%; }
+  .story-side:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: calc(-1 * var(--s1)); }
+  #story-slide { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s2); padding-top: var(--s5); }
+  #story-slide > * { margin: 0; overflow-wrap: anywhere; }
+  .story-lead { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--line-title); }
+  .story-big { font-family: var(--font-display); font-weight: 700; color: var(--pop); font-size: 3.5rem; line-height: 1.1; }
+  .story-big.short { font-size: 6rem; line-height: 1; }
+  .story-big.long { font-size: 2.5rem; }
+  .story-small { font-size: var(--type-quote); line-height: var(--line-quote); }
+  .story-quote { font-family: var(--font-display); font-size: 1.875rem; line-height: 1.3; }
+  .story-quote.long { font-size: var(--type-title); line-height: var(--line-title); }
+  @media (max-height: 42rem) { .story-quote.long { font-size: var(--type-quote); line-height: var(--line-quote); } }
+  .story-hint { opacity: 0.8; }
+  .story-rank { display: flex; flex-direction: column; gap: var(--s2); padding: 0; list-style: none; }
+  .story-rank li { display: flex; flex-direction: column; gap: var(--half); }
+  .story-rank span { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--type-quote); line-height: var(--line-quote); font-weight: 600; }
+  .story-rank span b { font-variant-numeric: tabular-nums; }
+  .story-rank i { height: var(--s1); border-radius: var(--half); background: currentColor; opacity: 0.45; }
+  .story-rank li:first-child i { background: var(--pop); opacity: 1; }
+  .story-months { display: flex; align-items: flex-end; gap: var(--s1); height: 14rem; }
+  .story-months span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-months i { width: 100%; min-height: 3px; border-radius: var(--half) var(--half) 0 0; background: currentColor; opacity: 0.35; }
+  .story-months .top { font-weight: 700; }
+  .story-months .top i { background: var(--pop); opacity: 1; }
+  #story-slide .share-picture { flex: 1; min-height: 0; height: 0; }
+  .story-end { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); }
+  .story-end button { background: transparent; border-color: currentColor; color: inherit; }
+  .story-end button:first-child { background: var(--on); border-color: var(--on); color: var(--sheet); }
+  #story button:focus-visible { outline-color: currentColor; }
+  .story-status { text-align: center; }
+  .story-again { text-align: center; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-status:empty { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #story-slide.fresh > * { animation: story-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--at, 0) * 140ms); }
+    #story-slide.fresh .story-months i { animation: story-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: bottom; }
+    #story-slide.fresh .story-rank i { animation: story-stretch 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: left; }
+  }
+  @keyframes story-rise { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes story-grow { from { transform: scaleY(0); } }
+  @keyframes story-stretch { from { transform: scaleX(0); } }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
   /* The comments window. The comments scroll, and the box to write in stays
@@ -1834,52 +1927,104 @@
   #game-time > div { height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; }
   #game-quote li { cursor: default; }
   #game-quote .speaker.asked { color: var(--accent); }
-  .game-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
+  /* Four colours and shapes, always in the same places, so a name can be found
+     at a glance. Pale with dark words, the same in light and dark, like the
+     collection covers. */
+  .game-choices { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--s1); }
   .game-choices button {
+    --tile: #F5B5D3; --tile-ink: #842653;
+    position: relative;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--s1);
-    min-height: var(--s8);
+    gap: var(--half);
+    min-height: 7rem;
     min-width: 0;
-    background: var(--glass-tile);
-    border-color: var(--glass-line);
+    background: var(--tile);
+    border: none;
     border-radius: var(--r-card);
-    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
-    font-weight: 600;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 16px var(--glass-shadow);
+    color: var(--tile-ink);
+    font-size: var(--type-quote); line-height: var(--line-quote);
+    font-weight: 700;
   }
+  .game-choices button:nth-child(2) { --tile: #A9C3F5; --tile-ink: #1F3F9E; }
+  .game-choices button:nth-child(3) { --tile: #F5DC93; --tile-ink: #6E4A06; }
+  .game-choices button:nth-child(4) { --tile: #B9DDA0; --tile-ink: #33561D; }
+  .game-choices .icon { width: 1.75rem; height: 1.75rem; fill: currentColor; }
+  .game-choices .icon.mark { fill: none; stroke-width: 3; }
   .game-choices button span { min-width: 0; overflow-wrap: anywhere; }
   .game-choices button:disabled { opacity: 1; }
-  .game-choices button.other { color: var(--glass-soft); font-weight: 400; }
-  .game-choices button.mine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
-  .game-choices button.right { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-  .game-choices button.wrong { border-color: var(--danger); color: var(--danger); }
-  #game-result { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
-  #game-result:empty, #game-status:empty { display: none; }
-  #game-status { margin: var(--s2) 0 0; }
-  #game-live { display: flex; flex-wrap: wrap; gap: var(--s1); list-style: none; margin: 0; padding: 0; }
-  #game-live li {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--half);
-    max-width: 100%;
-    padding: calc(var(--half) - 1px) var(--in1);
-    background: var(--glass-tile);
-    border: 1px solid var(--glass-line);
+  .game-choices button.other { opacity: 0.35; }
+  .game-choices button.mine { box-shadow: 0 0 0 3px var(--tile-ink); }
+  .game-choices .game-picks {
+    position: absolute;
+    top: var(--s1);
+    right: var(--s1);
+    min-width: var(--s3);
+    padding: 0 var(--s1);
     border-radius: 999px;
+    background: var(--tile-ink);
+    color: var(--tile);
     font-size: var(--type-label); line-height: var(--line-label);
   }
-  #game-live .icon { width: 1rem; height: 1rem; }
-  #game-live li.done { color: var(--accent); }
-  #game-live li.missed { color: var(--danger); }
-  #game-live .game-name { overflow-wrap: anywhere; }
-  #game-live .game-points { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .game-scores { list-style: none; margin: 0; padding: 0; }
-  .game-scores li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
-  .game-scores li + li { padding-top: var(--in1); border-top: 1px solid var(--line); }
-  .game-scores .game-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .game-scores .winner { font-weight: 600; }
-  .game-scores .game-points { font-variant-numeric: tabular-nums; }
+  #game-big[hidden], #game-quote[hidden], .game-choices[hidden], #game-question[hidden], #game-podium[hidden] { display: none; }
+  /* No tabs while playing, where a stray tap would leave the question. */
+  html:has(#game-view:not([hidden]) #game-play:not([hidden])) #dock { display: none; }
+  #game-big li { padding-block: calc(var(--s5) - 1px); text-align: center; }
+  #game-big blockquote { font-size: var(--type-title); line-height: var(--line-title); }
+  #game-result { border-radius: var(--r-card); padding: var(--s2); text-align: center; background: var(--tile); color: var(--tile-ink); --tile: #F4AAA6; --tile-ink: #86241E; }
+  #game-result.right { --tile: #B9DDA0; --tile-ink: #33561D; }
+  #game-result[hidden] { display: none; }
+  #game-result p { margin: 0; overflow-wrap: anywhere; }
+  #game-result .game-verdict { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--line-title); font-weight: 700; }
+  #game-status:empty { display: none; }
+  #game-status { margin: var(--s2) 0 0; }
+  .game-crowd { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1); }
+  .game-crowd li { --tile: #F5B5D3; --tile-ink: #842653; max-width: 100%; padding: var(--s1) var(--s2); border-radius: 999px; background: var(--tile); color: var(--tile-ink); font-weight: 700; overflow-wrap: anywhere; }
+  .game-crowd li:nth-child(4n + 2) { --tile: #A9C3F5; --tile-ink: #1F3F9E; }
+  .game-crowd li:nth-child(4n + 3) { --tile: #F5DC93; --tile-ink: #6E4A06; }
+  .game-crowd li:nth-child(4n + 4) { --tile: #B9DDA0; --tile-ink: #33561D; }
+  .game-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+  .game-board[hidden], .game-board:empty { display: none; }
+  .game-board li {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding: var(--in2);
+    background: var(--glass-tile);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
+  }
+  .game-board li.me { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .game-board .game-place { min-width: var(--s2); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--glass-soft); }
+  .game-board .game-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .game-board .game-gain { font-size: var(--type-label); line-height: var(--line-label); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .game-board .game-points { font-weight: 700; font-variant-numeric: tabular-nums; }
+  #game-over-title { text-align: center; }
+  #game-podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--s1); list-style: none; margin: 0; padding: 0; min-height: 17rem; }
+  #game-podium li { display: flex; flex-direction: column; align-items: center; gap: var(--half); text-align: center; }
+  #game-podium .game-name { max-width: 100%; font-weight: 700; overflow-wrap: anywhere; }
+  #game-podium .game-points { font-size: var(--type-label); line-height: var(--line-label); color: var(--glass-soft); font-variant-numeric: tabular-nums; }
+  #game-podium .game-step {
+    width: 100%;
+    height: 5rem;
+    padding-top: var(--s1);
+    border-radius: var(--r-card) var(--r-card) var(--r-field) var(--r-field);
+    background: #F8C4A0;
+    color: #83360F;
+    font-family: var(--font-display);
+    font-size: var(--type-title); line-height: var(--line-title);
+    font-weight: 700;
+    transform-origin: bottom;
+  }
+  #game-podium .place-1 .game-step { height: 11rem; background: #F5DC93; color: #6E4A06; }
+  #game-podium .place-2 .game-step { height: 8rem; background: #CDB8F0; color: #4B2F8A; }
+  #game-confetti { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+  #game-confetti:empty { display: none; }
+  #game-confetti i { position: absolute; top: -1rem; width: 0.625rem; height: 1rem; border-radius: 2px; }
   html[data-bg="photo"] #game-play > :is(h2, p:not(:empty)), html[data-bg="photo"] :is(#game-setup, #game-lobby, #game-over) > h2 {
     width: fit-content;
     padding: var(--half) var(--s2);
@@ -1971,6 +2116,8 @@
   .opening-nib .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
   .opening-nib .flourish, .opening-nib .flourish > div { position: absolute; inset: 0; overflow: hidden; }
   .opening-nib .flourish { visibility: hidden; }
+  /* Out of the row, or the gap beside it would push the word along. */
+  #opening-ink { position: absolute; left: 0; top: 0; }
   #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
@@ -1989,6 +2136,9 @@
   <symbol id="i-photo" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 17l5-5 4 4 2.5-2.5 5.5 5M15.5 9.5h.01" /></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M12 4.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.7C4.3 15 3.5 13.4 3.5 11.5c0-4 3.5-7 8.5-7z" /></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.1 12 20 12 20z" /></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 3L5.5 13.5h5.5l-1 7.5 8-10.5h-5.5z" /></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></symbol>
 </svg>
@@ -2089,6 +2239,25 @@
         now += LIFT / 2;
       };
 
+      /* The word, or the part of it inside a box given in whole pixels. */
+      const draw = (l, t, r, b) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = (r - l) * density;
+        canvas.height = (b - t) * density;
+        canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (b - t) + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(density, density);
+        ctx.translate(left - l, top - t);
+        ctx.scale(unit, unit);
+        ctx.translate(-VIEW.x, -VIEW.y);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.strokeStyle = ctx.fillStyle = ink;
+        ctx.lineWidth = BOLD;
+        ctx.fill(outline);
+        ctx.stroke(outline);
+        return { canvas, ctx };
+      };
+
       STROKES.forEach((stroke) => {
         const points = stroke.split(' ').map((p) => {
           const [x, y, wide] = p.split(',').map(Number);
@@ -2113,20 +2282,7 @@
           const reach = wide * unit / 2 + 1;
           const l = Math.floor(Math.min(...part.map((q) => q.x)) - reach), r = Math.ceil(Math.max(...part.map((q) => q.x)) + reach);
           const t = Math.floor(Math.min(...part.map((q) => q.y)) - reach), m = Math.ceil(Math.max(...part.map((q) => q.y)) + reach);
-          const canvas = document.createElement('canvas');
-          canvas.width = (r - l) * density;
-          canvas.height = (m - t) * density;
-          canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
-          const ctx = canvas.getContext('2d');
-          ctx.scale(density, density);
-          ctx.translate(left - l, top - t);
-          ctx.scale(unit, unit);
-          ctx.translate(-VIEW.x, -VIEW.y);
-          ctx.lineCap = ctx.lineJoin = 'round';
-          ctx.strokeStyle = ctx.fillStyle = ink;
-          ctx.lineWidth = BOLD;
-          ctx.fill(outline);
-          ctx.stroke(outline);
+          const { canvas, ctx } = draw(l, t, r, m);
           ctx.globalCompositeOperation = 'destination-in';
           ctx.lineWidth = wide;
           ctx.beginPath();
@@ -2135,7 +2291,10 @@
           pieces.push({ canvas, at: now });
         }
       });
-      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
+      /* The finished word, dot and all, drawn the same way as the pieces so that
+         it takes their place without moving by even a pixel. */
+      const whole = draw(Math.floor(left) - 2, Math.floor(top) - 2, Math.ceil(left + wordBox.width) + 2, Math.ceil(top + size) + 2).canvas;
+      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas), whole);
 
       /* Up to wait over the i. */
       const dot = { x: left + (DOT.x - VIEW.x) * unit, y: top + (DOT.y - VIEW.y) * unit };
@@ -2159,7 +2318,7 @@
         run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
         ...pieces.map((p) => run(p.canvas, step(p.at)))
       ];
-      return { writing, hover, hoverAt, onDot };
+      return { writing, hover, hoverAt, onDot, whole };
     }
 
     /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
@@ -2269,7 +2428,7 @@
       title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
       title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
 
-      const { writing, hover, hoverAt, onDot } = write(title, word, nib, feather);
+      const { writing, hover, hoverAt, onDot, whole } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
       let skipped = false;
@@ -2278,8 +2437,9 @@
       await pageReady();
       /* Dot the i. */
       await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
-      word.style.opacity = '1';
-      byId('opening-ink').remove();
+      whole.style.opacity = '1';
+      /* whole has to stay where it is: put in again, Safari draws it empty. */
+      byId('opening-ink').querySelectorAll('canvas').forEach((c) => { if (c !== whole) c.remove(); });
       /* A moment to see the finished word, with the feather lifted off it. */
       const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
       if (skipped) lift.finish();
@@ -2412,14 +2572,6 @@
   </header>
 
   <div id="notes" hidden>
-    <div class="note-card" id="year-note" hidden>
-      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg>
-      <div class="note-body">
-        <p><strong id="year-note-title"></strong> See who was funniest, and share it.</p>
-        <button type="button" id="year-note-open">See your recap</button>
-      </div>
-      <button type="button" class="note-dismiss" id="year-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
-    </div>
     <div class="note-card" id="privacy-note" hidden>
       <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
@@ -3121,7 +3273,7 @@
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. It’s a picture with your funniest person, your most quoted month and one quote to remember, ready to send. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
+        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. Tap through to see your funniest person, your most quoted month and more. The last screen is a picture you can send. A new one comes out every year on the Wednesday after Thanksgiving, and opens by itself once. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3171,7 +3323,7 @@
       </details>
       <details>
         <summary>How do I play Guess who said it?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open a collection you share with someone and tap <strong>Play</strong>. Everyone else opens the same collection on their own phone and taps <strong>Join</strong>. You all see the same quote, and get a point for naming who said it. It needs quotes from at least two people. Sensitive quotes are left out unless whoever starts the game turns them on.</p>
+        <p>Open a collection you share with someone and tap <strong>Play</strong>. Everyone else opens the same collection on their own phone and taps <strong>Join</strong>. You all see the same quote, and the faster you pick the right name, the more points you get. It needs quotes from at least two people. Sensitive quotes are left out unless whoever starts the game turns them on.</p>
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3287,7 +3439,7 @@
     <div id="game-setup">
       <h2 id="game-setup-title" tabindex="-1">Guess who said it</h2>
       <form class="panel" id="game-form">
-        <p>Everyone plays on their own phone. Quill shows a quote from this collection, and you each have 20 seconds to guess who said it.</p>
+        <p>Everyone plays on their own phone. Quill shows a quote from this collection, and you race to pick who said it. Faster right answers earn more points.</p>
         <label>How many quotes
           <select id="game-rounds"><option>5</option><option selected>10</option><option>20</option></select>
         </label>
@@ -3301,7 +3453,7 @@
       <h2 id="game-lobby-title" tabindex="-1"></h2>
       <div class="panel">
         <p id="game-lobby-text"></p>
-        <ul class="game-scores" id="game-players"></ul>
+        <ul class="game-crowd" id="game-players"></ul>
         <div class="form-actions">
           <button type="button" class="primary" id="game-join">Join</button>
           <button type="button" class="primary" id="game-begin">Begin</button>
@@ -3314,23 +3466,26 @@
       <p id="game-count"></p>
       <div id="game-time" aria-hidden="true"><div></div></div>
       <h2 id="game-question" tabindex="-1">Who said it?</h2>
+      <div id="game-result" role="status" hidden></div>
+      <ul class="quotes" id="game-big"></ul>
       <ul class="quotes" id="game-quote"></ul>
       <div class="game-choices" id="game-choices" role="group" aria-labelledby="game-question"></div>
-      <p id="game-result" role="status"></p>
+      <ol class="game-board" id="game-board" hidden></ol>
       <p id="game-waiting"></p>
-      <ul id="game-live" aria-label="Scores"></ul>
       <div class="form-actions"><button type="button" class="quiet" id="game-leave">Leave game</button></div>
     </div>
 
     <div id="game-over" hidden>
       <h2 id="game-over-title" tabindex="-1"></h2>
-      <div class="panel"><ul class="game-scores" id="game-scores"></ul></div>
+      <ol id="game-podium"></ol>
+      <ol class="game-board" id="game-scores"></ol>
       <div class="form-actions">
         <button type="button" class="primary" id="game-again">Play again</button>
         <button type="button" id="game-done">Done</button>
       </div>
     </div>
     <p class="form-error" id="game-status" role="alert"></p>
+    <div id="game-confetti" aria-hidden="true"></div>
   </section>
 </div>
 
@@ -3396,7 +3551,16 @@
   </form>
 </dialog>
 
-<!-- ============ Year in quotes, a recap to share ============ -->
+<!-- ============ Year in quotes, one full screen at a time ============ -->
+<dialog class="add-dialog" id="story" aria-label="Year in quotes">
+  <div id="story-bars" aria-hidden="true"></div>
+  <div id="story-slide" aria-live="polite"></div>
+  <button type="button" class="story-side" id="story-back" aria-label="Back"></button>
+  <button type="button" class="story-side" id="story-next" aria-label="Next" autofocus></button>
+  <button type="button" id="story-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
+</dialog>
+
+<!-- ============ Year in quotes, its picture and what's on it ============ -->
 <dialog class="add-dialog glass quote-window" id="year-dialog" aria-labelledby="year-title">
   <h2 id="year-title" tabindex="-1" autofocus>Year in quotes</h2>
   <form method="dialog">
@@ -3630,7 +3794,7 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
-    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog'].forEach((id) => $(id).close());
+    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog', 'story'].forEach((id) => $(id).close());
     slideTabs(currentPage, name);
     currentPage = name;
     if (name === 'collection') saveSeenHere();
@@ -3976,7 +4140,7 @@
       }, () => upsertCollection(cid, { quotes: null }));
       /* Denied until the database rules know about games, which leaves the
          Play button hidden. */
-      const onGame = onValue(ref(db, 'collections/' + cid + '/game'), (s) => gameChanged(cid, s.val()), () => gameChanged(cid, undefined));
+      const onGame = onValue(ref(db, 'collections/' + cid + '/quiz'), (s) => gameChanged(cid, s.val()), () => gameChanged(cid, undefined));
       const onComments = onValue(ref(db, 'collections/' + cid + '/comments'), (s) => {
         upsertCollection(cid, { comments: s.val() || {} });
       }, () => {}); /* denied until the new database rules are published */
@@ -5363,7 +5527,7 @@
     const pendingInvitees = Object.keys(c.invites || {});
     await dropCollectionLink(c.id);
     await remove(ref(db, 'collections/' + c.id + '/quotes'));
-    await removeQuietly('collections/' + c.id + '/game');
+    await removeQuietly('collections/' + c.id + '/quiz');
     await remove(ref(db, 'collections/' + c.id + '/media'));
     await removeQuietly('collections/' + c.id + '/comments');
     for (const uid of members) {
@@ -9408,13 +9572,46 @@
       .sort().reverse();
   }
 
-  /* The year whose recap is news: this one in December, last one in January. */
-  function yearToAnnounce() {
-    const now = new Date();
-    if (!me || (now.getMonth() !== 11 && now.getMonth() !== 0)) return '';
-    const year = String(now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
-    return noteDismissed(YEAR_NOTE_KEY + year) || quotesOfYear(myOwnQuotes(), year).length < YEAR_LEAST ? '' : year;
+  /* A year's recap comes out on the Wednesday after Thanksgiving, when Spotify
+     Wrapped usually does, and is news until the end of January. Quotes from
+     the rest of December still count. */
+  function recapIsOut(year, now = new Date()) {
+    const firstThursday = 1 + (4 - new Date(year, 10, 1).getDay() + 7) % 7;
+    return now >= new Date(year, 10, firstThursday + 21 + 6);
   }
+  /* The recap that's news now, or '' if there isn't one. */
+  function yearInSeason() {
+    const now = new Date(), thisYear = now.getFullYear();
+    const year = now.getMonth() === 0 ? thisYear - 1 : recapIsOut(thisYear, now) ? thisYear : 0;
+    return year && quotesOfYear(myOwnQuotes(), year).length >= YEAR_LEAST ? String(year) : '';
+  }
+
+  /* In season it opens by itself, once for each person on each device, when
+     they open Quill. If they're already doing something, or there's an invite
+     or the swipe lesson to show, it waits for the next time. */
+  const YEAR_SEEN_KEY = 'quill.yearSeen.';
+  let yearSeen = '';   /* for when nothing can be saved */
+  const yearSeenKey = (year) => YEAR_SEEN_KEY + me.uid + '.' + year;
+  function sawYear(year) {
+    yearSeen = yearSeenKey(year);
+    try { localStorage.setItem(yearSeen, '1'); } catch (e) { /* this visit only */ }
+  }
+  function offerYear() {
+    window.quillOpening.done.then(() => setTimeout(() => {
+      const year = me && yearInSeason();
+      if (!year || yearSeen === yearSeenKey(year) || noteDismissed(yearSeenKey(year))) return;
+      const busy = currentPage !== 'app' || document.hidden || invite || selectMode || openId || window.scrollY > 0 ||
+        document.querySelector('dialog[open], .account-menu.open, .filter-menu:not([hidden])') ||
+        (document.activeElement && document.activeElement.matches('input, textarea, select'));
+      if (!busy) openYear();
+    }, 900));
+  }
+  /* Phones keep apps open for days, so coming back after a while counts too. */
+  let leftAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leftAt = Date.now();
+    else if (quotesLoaded && leftAt && Date.now() - leftAt > 30 * 60 * 1000) offerYear();
+  });
 
   function summarizeYear(list, year) {
     const months = Array(12).fill(0);
@@ -9430,7 +9627,10 @@
       });
     });
     const ranked = [...people.values()].sort((a, b) => b.count - a.count || b.favs - a.favs || a.name.localeCompare(b.name));
-    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)) };
+    /* By one person each, so it's clear who it was. */
+    const lengths = inYear.filter((q) => !partsOf(q) && (q.by || '').trim())
+      .map((q) => ({ by: q.by.trim(), words: q.text.trim().split(/\s+/).length })).sort((a, b) => a.words - b.words);
+    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)), shortest: lengths[0], longest: lengths[lengths.length - 1] };
   }
 
   /* Quotes that could be the one on the picture: favorites first, otherwise in
@@ -9446,8 +9646,7 @@
   const countOf = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many);
   const monthName = (month, style) => new Date(2001, month, 1).toLocaleDateString(undefined, { month: style });
   function yearHeading(year) {
-    const now = new Date();
-    return Number(year) === now.getFullYear() && now.getMonth() < 11 ? 'in quotes so far' : 'in quotes';
+    return !recapIsOut(Number(year)) ? 'in quotes so far' : 'in quotes';
   }
   function runnersUp(s) {
     const next = s.people.slice(1, 3);
@@ -9568,11 +9767,15 @@
     const years = recapYears(myOwnQuotes());
     const everyone = !years.length;
     const all = everyone ? recapYears(everyonesQuotes()) : years;
-    /* Until December this year has only started, so last year's comes first. */
-    const now = new Date();
-    const finished = now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
-    showYear(all.find((year) => Number(year) <= finished) || all[0] || '', everyone);
-    openWindow($('year-dialog'));
+    /* Until its recap is out, this year has only started, so last year's comes first. */
+    showYear(all.find((year) => recapIsOut(Number(year))) || all[0] || '', everyone);
+    storyAt = 0;
+    $('year-title').textContent = yearShown.year ? 'Change your recap' : 'Year in quotes';
+    openWindow($(yearShown.year ? 'story' : 'year-dialog'));
+    if (yearShown.year) {
+      sawYear(yearShown.year);
+      renderStory(true);
+    }
   }
 
   function showYear(year, everyone) {
@@ -9595,7 +9798,10 @@
     const s = summarizeYear(shown.everyone ? everyonesQuotes() : myOwnQuotes(), shown.year);
     const quote = shown.quote ? shown.options[shown.at] : null;
     shown.text = yearAsText(s, quote);
+    shown.summary = s;
+    shown.remember = quote;
     renderYear();
+    if ($('story').open) renderStory();
     /* One at a time, and only the latest, however fast someone taps. */
     const stale = () => yearShown !== shown || shown.job !== job;
     const drawing = yearDrawing.then(() => (stale() ? null : drawYearPicture(s, quote)));
@@ -9606,6 +9812,7 @@
       shown.url = URL.createObjectURL(file);
       shown.file = file;
       renderYear();
+      if ($('story').open) renderStory();
     }, () => {
       if (stale()) return;
       $('year-status').textContent = 'Couldn’t draw the picture. Try again.';
@@ -9670,7 +9877,127 @@
       (again || $('year-title')).focus({ preventScroll: true });
     }
   }
-  $('year-dialog').addEventListener('close', () => { dropYearPicture(); yearShown = null; });
+  /* The window for changing the picture opens over the story, and closing it
+     goes back there. */
+  function forgetYear() {
+    if ($('story').open || $('year-dialog').open) return;
+    dropYearPicture();
+    yearShown = null;
+  }
+  $('year-dialog').addEventListener('close', forgetYear);
+  $('story').addEventListener('close', forgetYear);
+
+  /* ---- Year in quotes, one screen at a time ----
+     Tap the right side to go on and the left to go back. Nothing moves on by
+     itself, so everyone can read at their own speed. */
+  let storyAt = 0;
+  const part = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const bigWords = (text) => part('p', 'story-big' + (text.length <= 5 ? ' short' : text.length > 16 ? ' long' : ''), text);
+
+  function storySlides() {
+    const s = yearShown.summary, quote = yearShown.remember;
+    const best = s.people[0];
+    const slides = [['blue', () => [
+      bigWords(s.year), part('p', 'story-lead', yearHeading(s.year) === 'in quotes' ? 'The year in quotes. Here’s who said what.' : 'The year in quotes, so far.'),
+      part('p', 'story-small story-hint', 'Tap to begin')
+    ]], ['gold', () => {
+      const weekly = Math.round(s.total / 52);
+      return [part('p', 'story-lead', yearShown.everyone ? 'Together you wrote down' : 'You wrote down'), bigWords(s.total.toLocaleString()),
+        part('p', 'story-lead', (s.total === 1 ? 'quote' : 'quotes') + (s.people.length ? ' from ' + countOf(s.people.length, 'person', 'people') : '') + '.'),
+        weekly > 1 && yearHeading(s.year) === 'in quotes' ? part('p', 'story-small', 'That’s about ' + weekly + ' a week.') : null];
+    }]];
+    if (best) {
+      slides.push(['clay', () => [part('p', 'story-lead', 'The funniest person of the year was'), bigWords(best.name),
+        part('p', 'story-small', 'They made it into your book ' + countOf(best.count, 'time', 'times') + '.')]]);
+    }
+    if (s.people.length > 1) {
+      slides.push(['cream', () => {
+        const list = part('ul', 'story-rank');
+        s.people.slice(0, 5).forEach((person) => {
+          const row = part('li'), line = part('span', '', person.name), bar = part('i');
+          line.append(part('b', '', person.count.toLocaleString()));
+          bar.style.width = Math.max(2, 100 * person.count / best.count) + '%';
+          row.append(line, bar);
+          list.append(row);
+        });
+        return [part('p', 'story-lead', 'But they had competition'), list];
+      }]);
+    }
+    slides.push(['green', () => {
+      const chart = part('div', 'story-months');
+      chart.setAttribute('aria-hidden', 'true');
+      s.months.forEach((count, month) => {
+        const column = part('span', month === s.top ? 'top' : ''), bar = part('i');
+        bar.style.height = 75 * count / s.months[s.top] + '%';
+        column.append(month === s.top ? count.toLocaleString() : '', bar, monthName(month, 'narrow'));
+        chart.append(column);
+      });
+      return [part('p', 'story-lead', 'Your most quoted month was'), bigWords(monthName(s.top, 'long')), chart];
+    }]);
+    if (s.longest && s.shortest && s.longest.words > s.shortest.words * 2) {
+      slides.push(['ink', () => [part('p', 'story-lead', 'Some people take their time.'),
+        part('p', 'story-big long', s.longest.by + ' needed ' + countOf(s.longest.words, 'word', 'words') + '.'),
+        part('p', 'story-big long', (s.shortest.by === s.longest.by ? 'And once, only ' : s.shortest.by + ' needed ') + s.shortest.words.toLocaleString() + '.')]]);
+    }
+    if (quote) {
+      slides.push(['gold', () => [part('p', 'story-lead', 'One to remember')].concat((partsOf(quote) || [quote]).flatMap((p) => [
+        part('p', 'story-quote' + (quote.text.length > 90 ? ' long' : ''), '“' + p.text + '”'),
+        part('p', 'story-small', '— ' + (p.by || 'Unknown'))]))]);
+    }
+    slides.push(['blue', () => {
+      const img = part('img', 'share-picture');
+      img.alt = yearShown.text;
+      if (yearShown.url) img.src = yearShown.url;
+      const row = part('div', 'story-end'), status = part('p', 'story-small story-status');
+      status.setAttribute('role', 'status');
+      addPictureButtons(row, yearShown.file, yearShown.url, status);
+      const change = part('button', '', 'Change it');
+      change.type = 'button';
+      change.addEventListener('click', () => openWindow($('year-dialog')));
+      row.append(change);
+      return [img, row, status, part('p', 'story-again', 'To see this again, tap your initial at the top of Quill.')];
+    }]);
+    return slides;
+  }
+
+  /* fresh plays the screen's entrance; without it, the screen is only redrawn. */
+  function renderStory(fresh) {
+    const slides = storySlides();
+    /* The last screen stays the last one if another year has fewer. */
+    storyAt = Math.min(storyAt, slides.length - 1);
+    if (!fresh && storyAt < slides.length - 1 && !$('year-dialog').open) return;
+    if (!fresh && $('year-dialog').open) storyAt = slides.length - 1;
+    const [look, make] = slides[storyAt];
+    $('story').dataset.look = look;
+    $('story-bars').replaceChildren(...slides.map((slide, i) => part('i', i <= storyAt ? 'done' : '')));
+    const slide = $('story-slide');
+    slide.classList.remove('fresh');
+    slide.replaceChildren(...make().filter(Boolean));
+    [...slide.children].forEach((el, i) => el.style.setProperty('--at', i));
+    if (fresh) { void slide.offsetWidth; slide.classList.add('fresh'); }
+    $('story-back').hidden = storyAt === 0;
+    $('story-next').hidden = storyAt === slides.length - 1;
+    if (fresh && $('story-next').hidden && document.activeElement === document.body) $('story-close').focus();
+  }
+  function moveStory(by) {
+    const to = storyAt + by;
+    if (to < 0 || to >= storySlides().length) return;
+    storyAt = to;
+    renderStory(true);
+  }
+  $('story-next').addEventListener('click', () => moveStory(1));
+  $('story-back').addEventListener('click', () => moveStory(-1));
+  $('story-close').addEventListener('click', () => $('story').close());
+  $('story').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    moveStory(e.key === 'ArrowRight' ? 1 : -1);
+  });
 
   async function addQuotesToCollection(qs, c, statusEl) {
     if (qs.length === 0) return 0;
@@ -10036,7 +10363,6 @@
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
   const INSTALL_NOTE_KEY = 'quill.note.install.v1';
-  const YEAR_NOTE_KEY = 'quill.note.year.';
 
   /* Private browsing can throw on localStorage, so every access is guarded —
      a note that can't remember being dismissed is better than a broken page. */
@@ -10070,17 +10396,12 @@
     const showInstall = !noteDismissed(INSTALL_NOTE_KEY) && !alreadyInstalled();
     $('privacy-note').hidden = !showPrivacy;
     $('install-note').hidden = !showInstall;
-    const year = yearToAnnounce();
-    $('year-note').hidden = !year;
-    if (year) $('year-note-title').textContent = 'Your ' + year + ' in quotes is ready.';
-    $('notes').hidden = !showPrivacy && !showInstall && !year;
+    $('notes').hidden = !showPrivacy && !showInstall;
     if (showInstall) $('install-note-how').textContent = installHowText();
   }
 
   $('privacy-note-x').addEventListener('click', () => dismissNote(PRIVACY_NOTE_KEY));
   $('install-note-x').addEventListener('click', () => dismissNote(INSTALL_NOTE_KEY));
-  $('year-note-x').addEventListener('click', () => dismissNote(YEAR_NOTE_KEY + yearToAnnounce()));
-  $('year-note-open').addEventListener('click', openYear);
   updateNotes();
 
   /* ---- Add / edit / delete ---- */
@@ -11038,24 +11359,29 @@
     if (quotesLoaded && loaded) noticeNew(allQuotes, all, 'add-section');
     allQuotes = all;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
+    const arrived = loaded && !quotesLoaded;
     quotesLoaded = loaded;
     renderList();
-    updateNotes();
+    if (arrived) offerYear();
     shareLinkedQuotes();
   }
 
   /* ---- Guess who said it ----
      A game for everyone in a collection, each on their own phone. It lives at
-     collections/$cid/game, one at a time, and holds no quotes, only their ids:
+     collections/$cid/quiz, one at a time, and holds no quotes, only their ids:
        deck     { uid, created, total, sensitive, questions: [{ quote, answer, choices }] }, never changed
        turn     { at, step: 'lobby' | 'ask' | 'told' | 'over', since }
        players  { uid: when they joined }
-       answers  { at: { uid: which choice } }
+       answers  { at: { uid: { choice, took } } }, took in milliseconds
      Nobody is in charge once it starts. Every phone watches the clock, and the
      first to notice that time is up, or that everyone has answered, moves the
      turn on. So the game carries on if the person who started it leaves. */
+  const READ_TIME = 4000;    /* the quote on its own, before the names appear */
   const ASK_TIME = 20000;
-  const TOLD_TIME = 6000;
+  const TOLD_TIME = 5000;    /* the answer */
+  const BOARD_TIME = 5000;   /* then the scores so far, except after the last quote */
+  const TOP_POINTS = 1000;   /* for an instant right answer, falling to half */
+  const SHAPES = ['heart', 'star', 'moon', 'bolt'];
   /* When nobody has moved a game on for this long, they've all gone. The
      database rules have the same two limits. */
   const LOBBY_LASTS = 30 * 60 * 1000;
@@ -11077,11 +11403,30 @@
   }
   function iAmPlaying(g) { return !!(g && g.players && g.players[me.uid]); }
   function activeCollection() { return collections.find((x) => x.id === activeCollectionId); }
-  function gameRef(c, path) { return ref(db, 'collections/' + c.id + '/game' + (path ? '/' + path : '')); }
+  function gameRef(c, path) { return ref(db, 'collections/' + c.id + '/quiz' + (path ? '/' + path : '')); }
   function answerOf(g, at, uid) {
     const all = (g.answers || {})[at];
     const a = all && all[uid];
-    return typeof a === 'number' ? a : null;
+    return a && typeof a.choice === 'number' ? a : null;
+  }
+  function choiceOf(g, at, uid) {
+    const a = answerOf(g, at, uid);
+    return a ? a.choice : null;
+  }
+  /* When the quote came up isn't kept once the turn moves on, so each answer
+     carries how long it took. */
+  function pointsFor(g, at, uid) {
+    const a = answerOf(g, at, uid);
+    if (!a || a.choice !== g.deck.questions[at].answer) return 0;
+    const took = Math.min(ASK_TIME, Math.max(0, a.took || 0));
+    return Math.round(TOP_POINTS * (1 - took / ASK_TIME / 2));
+  }
+  function toldTime(g) { return TOLD_TIME + (g.turn.at + 1 < g.deck.total ? BOARD_TIME : 0); }
+  /* Which part of the turn it is, by the clock: read, ask, told or board. */
+  function gamePhase(g) {
+    const spent = gameNow() - g.turn.since;
+    if (g.turn.step === 'ask') return spent < READ_TIME ? 'read' : 'ask';
+    return spent < TOLD_TIME || g.turn.at + 1 >= g.deck.total ? 'told' : 'board';
   }
 
   /* value is undefined when games can't be read, and null when there's none. */
@@ -11160,14 +11505,23 @@
       });
   }
 
-  function playersOf(c) {
+  /* Everyone playing, best first. Scores count the quotes up to and including
+     "last", or all that have been answered so far. */
+  function playersOf(c, last) {
     const g = c.game;
-    const last = g.turn.at - (g.turn.step === 'ask' || g.turn.step === 'lobby' ? 1 : 0);
-    return Object.keys(g.players || {}).map((uid) => {
-      let score = 0;
-      for (let at = 0; at <= last; at++) if (answerOf(g, at, uid) === g.deck.questions[at].answer) score++;
-      return { uid, joined: g.players[uid], name: ((c.members || {})[uid] || {}).name || 'Someone who left', score };
+    if (last === undefined) last = g.turn.at - (g.turn.step === 'ask' || g.turn.step === 'lobby' ? 1 : 0);
+    const all = Object.keys(g.players || {}).map((uid) => {
+      let score = 0, right = 0, streak = 0;
+      for (let at = 0; at <= last; at++) {
+        const points = pointsFor(g, at, uid);
+        score += points;
+        streak = points ? streak + 1 : 0;
+        if (points) right++;
+      }
+      return { uid, joined: g.players[uid], name: ((c.members || {})[uid] || {}).name || 'Someone who left', score, right, streak };
     }).sort((a, b) => b.score - a.score || a.joined - b.joined);
+    all.forEach((p) => { p.place = 1 + all.filter((x) => x.score > p.score).length; });
+    return all;
   }
 
   /* Whether anyone is still thinking. Someone who let the last two go by has
@@ -11176,7 +11530,7 @@
     const at = g.turn.at;
     return Object.keys(g.players || {}).some((uid) => {
       if (answerOf(g, at, uid) !== null) return false;
-      const gone = at > 1 && g.players[uid] < g.turn.since - 2 * (ASK_TIME + TOLD_TIME) &&
+      const gone = at > 1 && g.players[uid] < g.turn.since - 2 * (READ_TIME + ASK_TIME + TOLD_TIME + BOARD_TIME) &&
         answerOf(g, at - 1, uid) === null && answerOf(g, at - 2, uid) === null;
       return !gone;
     });
@@ -11211,20 +11565,20 @@
       return;
     }
     const spent = gameNow() - g.turn.since;
-    const time = g.turn.step === 'ask' ? ASK_TIME : TOLD_TIME;
-    $('game-time').firstElementChild.style.transform = 'scaleX(' + Math.min(1, Math.max(0, 1 - spent / time)) + ')';
-    const last = g.turn.at + 1 >= g.deck.total;
-    if (g.turn.step === 'told') {
-      $('game-waiting').textContent = (last ? 'Scores in ' : 'Next quote in ') + Math.min(TOLD_TIME / 1000, Math.max(1, Math.ceil((time - spent) / 1000)));
-    }
+    const phase = gamePhase(g);
+    const part = { read: spent / READ_TIME, ask: (spent - READ_TIME) / ASK_TIME, told: spent / toldTime(g), board: spent / toldTime(g) }[phase];
+    $('game-time').firstElementChild.style.transform = 'scaleX(' + Math.min(1, Math.max(0, phase === 'read' ? part : 1 - part)) + ')';
+    if (iAmPlaying(g) && !gameDrawn.endsWith('|' + phase)) renderGamePlay(c);
     if (!iAmPlaying(g)) return;
-    if (g.turn.step === 'ask' && (spent >= ASK_TIME || !stillWaiting(g))) moveTurn(c, 'told', g.turn.at);
-    else if (g.turn.step === 'told' && spent >= TOLD_TIME) moveTurn(c, last ? 'over' : 'ask', last ? g.turn.at : g.turn.at + 1);
+    const last = g.turn.at + 1 >= g.deck.total;
+    if (g.turn.step === 'ask' && (spent >= READ_TIME + ASK_TIME || (phase === 'ask' && !stillWaiting(g)))) moveTurn(c, 'told', g.turn.at);
+    else if (g.turn.step === 'told' && spent >= toldTime(g)) moveTurn(c, last ? 'over' : 'ask', last ? g.turn.at : g.turn.at + 1);
   }
   function stopGameTimer() {
     clearInterval(gameTimer);
     gameTimer = null;
     gameShown = '';
+    $('game-confetti').textContent = '';
     keepScreenOn(false);
   }
 
@@ -11293,19 +11647,22 @@
     if ($('game-hint').textContent !== hint) $('game-hint').textContent = hint;
   }
 
-  function gameRow(p, points) {
+  function gameSpan(className, text) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+  function gameRow(p, gain) {
     const li = document.createElement('li');
-    const name = document.createElement('span');
-    name.className = 'game-name';
-    name.textContent = p.name;
-    li.appendChild(name);
-    if (points !== undefined) {
-      const number = document.createElement('span');
-      number.className = 'game-points';
-      number.textContent = points;
-      li.appendChild(number);
-    }
+    if (p.uid === me.uid) li.className = 'me';
+    li.append(gameSpan('game-place', p.place), gameSpan('game-name', p.name));
+    if (gain) li.appendChild(gameSpan('game-gain', '+' + gain.toLocaleString()));
+    li.appendChild(gameSpan('game-points', p.score.toLocaleString()));
     return li;
+  }
+  function placeText(n) {
+    return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
   }
 
   function renderGameLobby(c) {
@@ -11317,12 +11674,16 @@
     $('game-lobby-title').textContent = playing ? 'Waiting for players' : waiting ? starter + ' started a game' : 'A game is on';
     $('game-lobby-text').textContent = (playing
       ? 'Ask everyone to open ' + c.name + ' on their phone and tap Join.'
-      : waiting ? 'Guess who said each quote. ' + g.deck.total + (g.deck.total === 1 ? ' quote' : ' quotes') + ', 20 seconds each.'
+      : waiting ? 'Guess who said each quote. ' + g.deck.total + (g.deck.total === 1 ? ' quote' : ' quotes') + ', and faster right answers earn more points.'
       : 'They’re on quote ' + (g.turn.at + 1) + ' of ' + g.deck.total + '. You can still join.') +
       (g.deck.sensitive ? ' Includes sensitive quotes.' : '');
     const list = $('game-players');
     list.textContent = '';
-    players.forEach((p) => list.appendChild(gameRow(p, waiting ? undefined : p.score)));
+    players.forEach((p) => {
+      const li = document.createElement('li');
+      li.textContent = p.name;
+      list.appendChild(li);
+    });
     $('game-join').hidden = playing;
     $('game-begin').hidden = !playing;
     $('game-begin').disabled = players.length < 2;
@@ -11380,88 +11741,188 @@
   function renderGamePlay(c) {
     const g = c.game;
     const { at, step } = g.turn;
+    const phase = gamePhase(g);
     const told = step === 'told';
     const question = g.deck.questions[at];
-    const mine = answerOf(g, at, me.uid);
-    const players = playersOf(c);
-    $('game-count').textContent = c.name + ' · Quote ' + (at + 1) + ' of ' + g.deck.total;
+    const mine = choiceOf(g, at, me.uid);
+    const uids = Object.keys(g.players || {});
+    const count = $('game-count');
+    count.textContent = c.name + ' · Quote ' + (at + 1) + ' of ' + g.deck.total;
+    const answered = uids.filter((uid) => answerOf(g, at, uid)).length;
+    $('game-waiting').textContent = phase === 'read' ? 'Get ready…'
+      : phase === 'ask' ? answered + ' of ' + uids.length + (answered === 1 ? ' has' : ' have') + ' answered' : '';
 
-    const key = [g.deck.created, at, step, mine, !!(c.quotes || {})[question.quote]].join('|');
-    if (key !== gameDrawn) {
-      const asked = [g.deck.created, at].join('|') + '|';
-      const fresh = !gameDrawn.startsWith(asked);
-      gameDrawn = key;
-      $('game-quote').textContent = '';
-      $('game-quote').appendChild(gameCard(c, question, told));
-      $('game-choices').textContent = '';
+    const key = [g.deck.created, at, mine, !!(c.quotes || {})[question.quote], uids.length, phase].join('|');
+    if (key === gameDrawn) { tickGame(); return; }
+    const moved = gameDrawn.split('|')[1] !== String(at) || !gameDrawn.endsWith('|' + phase);
+    gameDrawn = key;
+
+    $('game-question').hidden = phase === 'told';
+    $('game-question').textContent = phase === 'board' ? 'Leaderboard' : 'Who said it?';
+    const big = $('game-big');
+    const small = $('game-quote');
+    big.textContent = '';
+    small.textContent = '';
+    big.hidden = phase !== 'read';
+    small.hidden = phase === 'read' || phase === 'board';
+    if (phase !== 'board') (phase === 'read' ? big : small).appendChild(gameCard(c, question, told));
+
+    const choices = $('game-choices');
+    choices.textContent = '';
+    choices.hidden = phase !== 'ask' && phase !== 'told';
+    if (!choices.hidden) {
       question.choices.forEach((name, i) => {
         const b = document.createElement('button');
         b.type = 'button';
-        const label = document.createElement('span');
-        label.textContent = name;
-        b.appendChild(label);
         b.disabled = told || mine !== null;
         const right = told && i === question.answer;
-        if (right) b.className = 'right';
-        else if (i === mine) b.className = told ? 'wrong' : 'mine';
-        else if (b.disabled) b.className = 'other';
-        if (right || i === mine) b.prepend(icon(told && !right ? 'close' : 'check'));
-        b.addEventListener('click', () => sendGuess(c, at, i));
-        $('game-choices').appendChild(b);
-      });
-      const answer = question.choices[question.answer];
-      $('game-result').textContent = !told ? '' : mine === question.answer ? 'Right! It was ' + answer + '.'
-        : mine === null ? 'Time’s up. It was ' + answer + '.'
-        : 'Not ' + question.choices[mine] + '. It was ' + answer + '.';
-      if (fresh) {
-        window.scrollTo(0, 0);
-        $('game-question').focus({ preventScroll: true });
-        if (!calm.matches && $('game-quote').animate) {
-          $('game-quote').animate([{ opacity: 0, transform: 'translateY(1rem)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+        if (i === mine) b.classList.add('mine');
+        if (told ? !right : mine !== null && i !== mine) b.classList.add('other');
+        const shape = icon(told && right ? 'check' : told && i === mine ? 'close' : SHAPES[i]);
+        if (told && (right || i === mine)) shape.classList.add('mark');
+        b.append(shape, gameSpan('', name));
+        if (told) {
+          const picks = uids.filter((uid) => choiceOf(g, at, uid) === i).length;
+          const label = gameSpan('game-picks', picks);
+          label.setAttribute('aria-label', picks === 1 ? '1 person picked this' : picks + ' people picked this');
+          b.appendChild(label);
         }
+        b.addEventListener('click', () => sendGuess(c, at, i));
+        choices.appendChild(b);
+      });
+    }
+
+    const result = $('game-result');
+    result.hidden = phase !== 'told';
+    result.textContent = '';
+    if (phase === 'told') {
+      const gained = pointsFor(g, at, me.uid);
+      const self = playersOf(c).find((p) => p.uid === me.uid);
+      const line = (className, text) => {
+        const p = document.createElement('p');
+        p.className = className;
+        p.textContent = text;
+        result.appendChild(p);
+      };
+      result.classList.toggle('right', gained > 0);
+      line('game-verdict', gained ? 'Right! +' + gained.toLocaleString() : mine === null ? 'Time’s up' : 'Not this time');
+      line('', (gained ? '' : 'It was ' + question.choices[question.answer] + '. ') +
+        (gained && self.streak > 1 ? self.streak + ' in a row. ' : '') +
+        (uids.length > 1 ? 'You’re in ' + placeText(self.place) + ' place.' : ''));
+      if (moved && gained) buzz();
+    }
+
+    const board = $('game-board');
+    const before = phase === 'board' && at > 0 ? playersOf(c, at - 1).map((p) => p.uid) : [];
+    board.hidden = phase !== 'board';
+    board.textContent = '';
+    if (phase === 'board') {
+      const ranked = playersOf(c);
+      const shown = ranked.slice(0, 5);
+      const self = ranked.find((p) => p.uid === me.uid);
+      if (!shown.includes(self)) shown.push(self);
+      shown.forEach((p) => board.appendChild(gameRow(p, pointsFor(g, at, p.uid))));
+      /* Everyone slides from where they were before this quote. */
+      if (moved && !calm.matches && board.animate) {
+        shown.forEach((p, i) => {
+          const was = before.indexOf(p.uid);
+          const row = board.children[i];
+          if (was < 0 || was === i) return;
+          row.animate([{ transform: 'translateY(' + (Math.min(was, shown.length) - i) * (row.offsetHeight + 8) + 'px)' }, { transform: 'none' }],
+            { duration: 700, delay: 250, fill: 'backwards', easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' });
+        });
       }
     }
 
-    const live = $('game-live');
-    live.textContent = '';
-    let answered = 0;
-    players.forEach((p) => {
-      const a = answerOf(g, at, p.uid);
-      if (a !== null) answered++;
-      const li = gameRow(p, p.score);
-      const right = a === question.answer;
-      if (told ? right : a !== null) { li.classList.add('done'); li.prepend(icon('check')); }
-      else if (told) { li.classList.add('missed'); li.prepend(icon('close')); }
-      live.appendChild(li);
-    });
-    if (!told) $('game-waiting').textContent = answered + ' of ' + players.length + (answered === 1 ? ' has' : ' have') + ' answered';
+    if (moved) {
+      /* Once the names are up nothing above them moves, so a tap lands right. */
+      if (phase === 'read' || phase === 'board') {
+        window.scrollTo(0, 0);
+        $('game-question').focus({ preventScroll: true });
+      }
+      if (!calm.matches && big.animate) {
+        const pop = [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }];
+        const bounce = { duration: 380, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)', fill: 'backwards' };
+        if (phase === 'read') big.animate(pop, bounce);
+        if (phase === 'ask') [...choices.children].forEach((b, i) => b.animate(pop, { ...bounce, delay: i * 50 }));
+        if (phase === 'told') result.animate(pop, bounce);
+      }
+    }
     tickGame();
   }
 
+  /* The top three rise in turn, third place first, and the winner gets
+     confetti. Everyone else is listed below. */
   function renderGameOver(c) {
     const ranked = playersOf(c);
-    const best = ranked[0].score;
-    const winners = ranked.filter((p) => p.score === best);
-    $('game-over-title').textContent = !best ? 'Nobody got one right'
+    const key = [c.game.deck.created, 'over', ranked.length].join('|');
+    if (key === gameDrawn && $('game-podium').childElementCount) return;
+    const again = gameDrawn.startsWith(c.game.deck.created + '|over');
+    gameDrawn = key;
+    const winners = ranked.filter((p) => p.place === 1);
+    const any = ranked[0].score > 0;
+    $('game-over-title').textContent = !any ? 'Nobody got one right'
       : winners.length > 1 && winners.length === ranked.length ? 'It’s a tie!'
       : winners.length > 1 ? listNames(winners.map((p) => p.name)) + ' tie!'
       : winners[0].uid === me.uid ? 'You win!' : winners[0].name + ' wins!';
+    const podium = $('game-podium');
+    podium.textContent = '';
+    const top = any ? ranked.slice(0, 3) : [];
+    podium.hidden = !top.length;
+    const motion = !calm.matches && !again && !!podium.animate;
+    /* In the order they finished for screen readers, and by column for eyes. */
+    top.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.className = 'place-' + p.place;
+      li.style.gridColumn = [2, 1, 3][i];
+      li.style.gridRow = 1;
+      li.append(gameSpan('game-name', p.name), gameSpan('game-points', p.score.toLocaleString() + ' · ' + p.right + ' right'), gameSpan('game-step', p.place));
+      podium.appendChild(li);
+      if (!motion) return;
+      const delay = 300 + (top.length - 1 - i) * 700;
+      li.lastElementChild.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 600, delay, fill: 'backwards', easing: 'cubic-bezier(0.3, 1.2, 0.4, 1)' });
+      [...li.children].slice(0, 2).forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delay + 400, fill: 'backwards' }));
+    });
+    /* The title would give the winner away before the podium does. */
+    if (motion && top.length) {
+      $('game-over-title').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 300 + (top.length - 1) * 700 + 500, fill: 'backwards' });
+      throwConfetti(300 + (top.length - 1) * 700 + 400);
+    }
     const list = $('game-scores');
     list.textContent = '';
-    ranked.forEach((p) => {
-      const li = gameRow(p, p.score + ' of ' + c.game.deck.total);
-      if (best && p.score === best) li.className = 'winner';
-      list.appendChild(li);
-    });
+    ranked.slice(top.length).forEach((p) => list.appendChild(gameRow(p)));
+  }
+
+  function throwConfetti(delay) {
+    const box = $('game-confetti');
+    box.textContent = '';
+    const colours = ['#F5B5D3', '#A9C3F5', '#F5DC93', '#B9DDA0', '#CDB8F0', '#F8C4A0'];
+    for (let i = 0; i < 60; i++) {
+      const bit = document.createElement('i');
+      bit.style.left = Math.random() * 100 + '%';
+      bit.style.background = colours[i % colours.length];
+      box.appendChild(bit);
+      bit.animate([
+        { transform: 'none', opacity: 1 },
+        { opacity: 1, offset: 0.8 },
+        { transform: 'translate(' + (Math.random() * 10 - 5) + 'rem, 105vh) rotate(' + (Math.random() * 1440 - 720) + 'deg)', opacity: 0 }
+      ], { duration: 2200 + Math.random() * 1600, delay: delay + Math.random() * 500, fill: 'both', easing: 'cubic-bezier(0.2, 0.4, 0.6, 1)' })
+        .onfinish = () => bit.remove();
+    }
   }
 
   async function sendGuess(c, at, choice) {
     const g = c.game;
-    if (!gameIsLive(g) || g.turn.step !== 'ask' || g.turn.at !== at || answerOf(g, at, me.uid) !== null) return;
+    if (!gameIsLive(g) || g.turn.step !== 'ask' || g.turn.at !== at || answerOf(g, at, me.uid)) return;
     buzz();
     $('game-status').textContent = '';
+    const send = () => set(gameRef(c, 'answers/' + at + '/' + me.uid), {
+      choice, took: Math.round(Math.min(ASK_TIME, Math.max(0, gameNow() - g.turn.since - READ_TIME)))
+    });
     try {
-      await set(gameRef(c, 'answers/' + at + '/' + me.uid), choice);
+      /* Refused if it took much longer to arrive than it says, as on a poor
+         connection. Then it counts from now instead. */
+      await send().catch((e) => { if (isDenied(e)) return send(); throw e; });
     } catch (e) {
       /* Too late is no surprise: the answer is on screen by then. */
       if (!isDenied(e)) gameFailed(e);
@@ -12051,10 +12512,10 @@
       if (meta.ownerUid === uid) {
         await update(ref(db, 'collections/' + cid + '/meta'), { ownerUid: others[0], ownerName: members[others[0]].name || 'Someone' });
       }
-      await gone('collections/' + cid + '/game/players/' + uid);
-      const game = await read('game');
+      await gone('collections/' + cid + '/quiz/players/' + uid);
+      const game = await read('quiz');
       for (const at of Object.keys(game.answers || {})) {
-        if (uid in (game.answers[at] || {})) await gone('collections/' + cid + '/game/answers/' + at + '/' + uid);
+        if (uid in (game.answers[at] || {})) await gone('collections/' + cid + '/quiz/answers/' + at + '/' + uid);
       }
       await gone('collections/' + cid + '/members/' + uid);
     }
