@@ -1092,8 +1092,101 @@
   #year-dialog .share-picture { height: min(36rem, 62vh); }
   #year-undated { margin: 0; }
   #year-undated:empty { display: none; }
-  .note-body p { margin: 0; }
-  .note-body button { margin-top: var(--s1); }
+
+  /* Year in quotes. Its screens are posters, so they keep their own colours
+     in light and dark, and their big words are off the type scale on purpose. */
+  #story { --sheet: #2C55D9; --on: #FFF8EA; --pop: #F4C463; }
+  #story.add-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    flex-direction: column;
+    background: var(--sheet);
+    color: var(--on);
+    transition: background-color 0.35s;
+  }
+  #story[open], #story.leaving { display: flex; }
+  #story[data-look="gold"] { --sheet: #EDB24A; --on: #26221C; --pop: #1E3FA8; }
+  #story[data-look="ink"] { --sheet: #26221C; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="green"] { --sheet: #1F5A4B; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="clay"] { --sheet: #A63F29; --on: #FFF4E6; --pop: #FFD58A; }
+  #story[data-look="cream"] { --sheet: #F8EFDC; --on: #26221C; --pop: #2C55D9; }
+  @media (min-width: 40rem) {
+    #story.add-dialog {
+      width: 27rem;
+      height: min(48rem, calc(100vh - 4rem));
+      margin: auto;
+      border-radius: var(--r-window);
+    }
+  }
+  #story-bars { display: flex; gap: var(--half); }
+  #story-bars i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: 0.3; transition: opacity 0.2s; }
+  #story-bars i.done { opacity: 1; }
+  #story-close {
+    position: absolute;
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    right: var(--s1);
+    z-index: 2;
+    width: var(--s6);
+    height: var(--s6);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+  .story-side[hidden] { display: none; }
+  .story-side { position: absolute; top: 0; bottom: 0; padding: 0; border: none; border-radius: 0; background: none; opacity: 0; }
+  #story-back { left: 0; width: 33%; }
+  #story-next { right: 0; width: 67%; }
+  .story-side:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: calc(-1 * var(--s1)); }
+  #story-slide { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s2); padding-top: var(--s5); }
+  #story-slide > * { margin: 0; overflow-wrap: anywhere; }
+  .story-lead { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--line-title); }
+  .story-big { font-family: var(--font-display); font-weight: 700; color: var(--pop); font-size: 3.5rem; line-height: 1.1; }
+  .story-big.short { font-size: 6rem; line-height: 1; }
+  .story-big.long { font-size: 2.5rem; }
+  .story-small { font-size: var(--type-quote); line-height: var(--line-quote); }
+  .story-quote { font-family: var(--font-display); font-size: 1.875rem; line-height: 1.3; }
+  .story-quote.long { font-size: var(--type-title); line-height: var(--line-title); }
+  @media (max-height: 42rem) { .story-quote.long { font-size: var(--type-quote); line-height: var(--line-quote); } }
+  .story-hint { opacity: 0.8; }
+  .story-rank { display: flex; flex-direction: column; gap: var(--s2); padding: 0; list-style: none; }
+  .story-rank li { display: flex; flex-direction: column; gap: var(--half); }
+  .story-rank span { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--type-quote); line-height: var(--line-quote); font-weight: 600; }
+  .story-rank span b { font-variant-numeric: tabular-nums; }
+  .story-rank i { height: var(--s1); border-radius: var(--half); background: currentColor; opacity: 0.45; }
+  .story-rank li:first-child i { background: var(--pop); opacity: 1; }
+  .story-months { display: flex; align-items: flex-end; gap: var(--s1); height: 14rem; }
+  .story-months span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-months i { width: 100%; min-height: 3px; border-radius: var(--half) var(--half) 0 0; background: currentColor; opacity: 0.35; }
+  .story-months .top { font-weight: 700; }
+  .story-months .top i { background: var(--pop); opacity: 1; }
+  #story-slide .share-picture { flex: 1; min-height: 0; height: 0; }
+  .story-end { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); }
+  .story-end button { background: transparent; border-color: currentColor; color: inherit; }
+  .story-end button:first-child { background: var(--on); border-color: var(--on); color: var(--sheet); }
+  #story button:focus-visible { outline-color: currentColor; }
+  .story-status { text-align: center; }
+  .story-again { text-align: center; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-status:empty { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #story-slide.fresh > * { animation: story-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--at, 0) * 140ms); }
+    #story-slide.fresh .story-months i { animation: story-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: bottom; }
+    #story-slide.fresh .story-rank i { animation: story-stretch 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: left; }
+  }
+  @keyframes story-rise { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes story-grow { from { transform: scaleY(0); } }
+  @keyframes story-stretch { from { transform: scaleX(0); } }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
   /* The comments window. The comments scroll, and the box to write in stays
@@ -2391,14 +2484,6 @@
   </header>
 
   <div id="notes" hidden>
-    <div class="note-card" id="year-note" hidden>
-      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg>
-      <div class="note-body">
-        <p><strong id="year-note-title"></strong> See who was funniest, and share it.</p>
-        <button type="button" id="year-note-open">See your recap</button>
-      </div>
-      <button type="button" class="note-dismiss" id="year-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
-    </div>
     <div class="note-card" id="privacy-note" hidden>
       <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
@@ -3095,7 +3180,7 @@
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. It’s a picture with your funniest person, your most quoted month and one quote to remember, ready to send. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
+        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. Tap through to see your funniest person, your most quoted month and more. The last screen is a picture you can send. A new one comes out every year on the Wednesday after Thanksgiving, and opens by itself once. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3366,7 +3451,16 @@
   </form>
 </dialog>
 
-<!-- ============ Year in quotes, a recap to share ============ -->
+<!-- ============ Year in quotes, one full screen at a time ============ -->
+<dialog class="add-dialog" id="story" aria-label="Year in quotes">
+  <div id="story-bars" aria-hidden="true"></div>
+  <div id="story-slide" aria-live="polite"></div>
+  <button type="button" class="story-side" id="story-back" aria-label="Back"></button>
+  <button type="button" class="story-side" id="story-next" aria-label="Next" autofocus></button>
+  <button type="button" id="story-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
+</dialog>
+
+<!-- ============ Year in quotes, its picture and what's on it ============ -->
 <dialog class="add-dialog glass quote-window" id="year-dialog" aria-labelledby="year-title">
   <h2 id="year-title" tabindex="-1" autofocus>Year in quotes</h2>
   <form method="dialog">
@@ -3593,7 +3687,7 @@
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
-    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog'].forEach((id) => $(id).close());
+    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog', 'story'].forEach((id) => $(id).close());
     slideTabs(currentPage, name);
     currentPage = name;
     if (name === 'collection') saveSeenHere();
@@ -8945,13 +9039,46 @@
       .sort().reverse();
   }
 
-  /* The year whose recap is news: this one in December, last one in January. */
-  function yearToAnnounce() {
-    const now = new Date();
-    if (!me || (now.getMonth() !== 11 && now.getMonth() !== 0)) return '';
-    const year = String(now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
-    return noteDismissed(YEAR_NOTE_KEY + year) || quotesOfYear(myOwnQuotes(), year).length < YEAR_LEAST ? '' : year;
+  /* A year's recap comes out on the Wednesday after Thanksgiving, when Spotify
+     Wrapped usually does, and is news until the end of January. Quotes from
+     the rest of December still count. */
+  function recapIsOut(year, now = new Date()) {
+    const firstThursday = 1 + (4 - new Date(year, 10, 1).getDay() + 7) % 7;
+    return now >= new Date(year, 10, firstThursday + 21 + 6);
   }
+  /* The recap that's news now, or '' if there isn't one. */
+  function yearInSeason() {
+    const now = new Date(), thisYear = now.getFullYear();
+    const year = now.getMonth() === 0 ? thisYear - 1 : recapIsOut(thisYear, now) ? thisYear : 0;
+    return year && quotesOfYear(myOwnQuotes(), year).length >= YEAR_LEAST ? String(year) : '';
+  }
+
+  /* In season it opens by itself, once for each person on each device, when
+     they open Quill. If they're already doing something, or there's an invite
+     or the swipe lesson to show, it waits for the next time. */
+  const YEAR_SEEN_KEY = 'quill.yearSeen.';
+  let yearSeen = '';   /* for when nothing can be saved */
+  const yearSeenKey = (year) => YEAR_SEEN_KEY + me.uid + '.' + year;
+  function sawYear(year) {
+    yearSeen = yearSeenKey(year);
+    try { localStorage.setItem(yearSeen, '1'); } catch (e) { /* this visit only */ }
+  }
+  function offerYear() {
+    window.quillOpening.done.then(() => setTimeout(() => {
+      const year = me && yearInSeason();
+      if (!year || yearSeen === yearSeenKey(year) || noteDismissed(yearSeenKey(year))) return;
+      const busy = currentPage !== 'app' || document.hidden || invite || selectMode || openId || window.scrollY > 0 ||
+        document.querySelector('dialog[open], .account-menu.open, .filter-menu:not([hidden])') ||
+        (document.activeElement && document.activeElement.matches('input, textarea, select'));
+      if (!busy) openYear();
+    }, 900));
+  }
+  /* Phones keep apps open for days, so coming back after a while counts too. */
+  let leftAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leftAt = Date.now();
+    else if (quotesLoaded && leftAt && Date.now() - leftAt > 30 * 60 * 1000) offerYear();
+  });
 
   function summarizeYear(list, year) {
     const months = Array(12).fill(0);
@@ -8967,7 +9094,10 @@
       });
     });
     const ranked = [...people.values()].sort((a, b) => b.count - a.count || b.favs - a.favs || a.name.localeCompare(b.name));
-    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)) };
+    /* By one person each, so it's clear who it was. */
+    const lengths = inYear.filter((q) => !partsOf(q) && (q.by || '').trim())
+      .map((q) => ({ by: q.by.trim(), words: q.text.trim().split(/\s+/).length })).sort((a, b) => a.words - b.words);
+    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)), shortest: lengths[0], longest: lengths[lengths.length - 1] };
   }
 
   /* Quotes that could be the one on the picture: favorites first, otherwise in
@@ -8983,8 +9113,7 @@
   const countOf = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many);
   const monthName = (month, style) => new Date(2001, month, 1).toLocaleDateString(undefined, { month: style });
   function yearHeading(year) {
-    const now = new Date();
-    return Number(year) === now.getFullYear() && now.getMonth() < 11 ? 'in quotes so far' : 'in quotes';
+    return !recapIsOut(Number(year)) ? 'in quotes so far' : 'in quotes';
   }
   function runnersUp(s) {
     const next = s.people.slice(1, 3);
@@ -9105,11 +9234,15 @@
     const years = recapYears(myOwnQuotes());
     const everyone = !years.length;
     const all = everyone ? recapYears(everyonesQuotes()) : years;
-    /* Until December this year has only started, so last year's comes first. */
-    const now = new Date();
-    const finished = now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
-    showYear(all.find((year) => Number(year) <= finished) || all[0] || '', everyone);
-    openWindow($('year-dialog'));
+    /* Until its recap is out, this year has only started, so last year's comes first. */
+    showYear(all.find((year) => recapIsOut(Number(year))) || all[0] || '', everyone);
+    storyAt = 0;
+    $('year-title').textContent = yearShown.year ? 'Change your recap' : 'Year in quotes';
+    openWindow($(yearShown.year ? 'story' : 'year-dialog'));
+    if (yearShown.year) {
+      sawYear(yearShown.year);
+      renderStory(true);
+    }
   }
 
   function showYear(year, everyone) {
@@ -9132,7 +9265,10 @@
     const s = summarizeYear(shown.everyone ? everyonesQuotes() : myOwnQuotes(), shown.year);
     const quote = shown.quote ? shown.options[shown.at] : null;
     shown.text = yearAsText(s, quote);
+    shown.summary = s;
+    shown.remember = quote;
     renderYear();
+    if ($('story').open) renderStory();
     /* One at a time, and only the latest, however fast someone taps. */
     const stale = () => yearShown !== shown || shown.job !== job;
     const drawing = yearDrawing.then(() => (stale() ? null : drawYearPicture(s, quote)));
@@ -9143,6 +9279,7 @@
       shown.url = URL.createObjectURL(file);
       shown.file = file;
       renderYear();
+      if ($('story').open) renderStory();
     }, () => {
       if (stale()) return;
       $('year-status').textContent = 'Couldn’t draw the picture. Try again.';
@@ -9207,7 +9344,127 @@
       (again || $('year-title')).focus({ preventScroll: true });
     }
   }
-  $('year-dialog').addEventListener('close', () => { dropYearPicture(); yearShown = null; });
+  /* The window for changing the picture opens over the story, and closing it
+     goes back there. */
+  function forgetYear() {
+    if ($('story').open || $('year-dialog').open) return;
+    dropYearPicture();
+    yearShown = null;
+  }
+  $('year-dialog').addEventListener('close', forgetYear);
+  $('story').addEventListener('close', forgetYear);
+
+  /* ---- Year in quotes, one screen at a time ----
+     Tap the right side to go on and the left to go back. Nothing moves on by
+     itself, so everyone can read at their own speed. */
+  let storyAt = 0;
+  const part = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const bigWords = (text) => part('p', 'story-big' + (text.length <= 5 ? ' short' : text.length > 16 ? ' long' : ''), text);
+
+  function storySlides() {
+    const s = yearShown.summary, quote = yearShown.remember;
+    const best = s.people[0];
+    const slides = [['blue', () => [
+      bigWords(s.year), part('p', 'story-lead', yearHeading(s.year) === 'in quotes' ? 'The year in quotes. Here’s who said what.' : 'The year in quotes, so far.'),
+      part('p', 'story-small story-hint', 'Tap to begin')
+    ]], ['gold', () => {
+      const weekly = Math.round(s.total / 52);
+      return [part('p', 'story-lead', yearShown.everyone ? 'Together you wrote down' : 'You wrote down'), bigWords(s.total.toLocaleString()),
+        part('p', 'story-lead', (s.total === 1 ? 'quote' : 'quotes') + (s.people.length ? ' from ' + countOf(s.people.length, 'person', 'people') : '') + '.'),
+        weekly > 1 && yearHeading(s.year) === 'in quotes' ? part('p', 'story-small', 'That’s about ' + weekly + ' a week.') : null];
+    }]];
+    if (best) {
+      slides.push(['clay', () => [part('p', 'story-lead', 'The funniest person of the year was'), bigWords(best.name),
+        part('p', 'story-small', 'They made it into your book ' + countOf(best.count, 'time', 'times') + '.')]]);
+    }
+    if (s.people.length > 1) {
+      slides.push(['cream', () => {
+        const list = part('ul', 'story-rank');
+        s.people.slice(0, 5).forEach((person) => {
+          const row = part('li'), line = part('span', '', person.name), bar = part('i');
+          line.append(part('b', '', person.count.toLocaleString()));
+          bar.style.width = Math.max(2, 100 * person.count / best.count) + '%';
+          row.append(line, bar);
+          list.append(row);
+        });
+        return [part('p', 'story-lead', 'But they had competition'), list];
+      }]);
+    }
+    slides.push(['green', () => {
+      const chart = part('div', 'story-months');
+      chart.setAttribute('aria-hidden', 'true');
+      s.months.forEach((count, month) => {
+        const column = part('span', month === s.top ? 'top' : ''), bar = part('i');
+        bar.style.height = 75 * count / s.months[s.top] + '%';
+        column.append(month === s.top ? count.toLocaleString() : '', bar, monthName(month, 'narrow'));
+        chart.append(column);
+      });
+      return [part('p', 'story-lead', 'Your most quoted month was'), bigWords(monthName(s.top, 'long')), chart];
+    }]);
+    if (s.longest && s.shortest && s.longest.words > s.shortest.words * 2) {
+      slides.push(['ink', () => [part('p', 'story-lead', 'Some people take their time.'),
+        part('p', 'story-big long', s.longest.by + ' needed ' + countOf(s.longest.words, 'word', 'words') + '.'),
+        part('p', 'story-big long', (s.shortest.by === s.longest.by ? 'And once, only ' : s.shortest.by + ' needed ') + s.shortest.words.toLocaleString() + '.')]]);
+    }
+    if (quote) {
+      slides.push(['gold', () => [part('p', 'story-lead', 'One to remember')].concat((partsOf(quote) || [quote]).flatMap((p) => [
+        part('p', 'story-quote' + (quote.text.length > 90 ? ' long' : ''), '“' + p.text + '”'),
+        part('p', 'story-small', '— ' + (p.by || 'Unknown'))]))]);
+    }
+    slides.push(['blue', () => {
+      const img = part('img', 'share-picture');
+      img.alt = yearShown.text;
+      if (yearShown.url) img.src = yearShown.url;
+      const row = part('div', 'story-end'), status = part('p', 'story-small story-status');
+      status.setAttribute('role', 'status');
+      addPictureButtons(row, yearShown.file, yearShown.url, status);
+      const change = part('button', '', 'Change it');
+      change.type = 'button';
+      change.addEventListener('click', () => openWindow($('year-dialog')));
+      row.append(change);
+      return [img, row, status, part('p', 'story-again', 'To see this again, tap your initial at the top of Quill.')];
+    }]);
+    return slides;
+  }
+
+  /* fresh plays the screen's entrance; without it, the screen is only redrawn. */
+  function renderStory(fresh) {
+    const slides = storySlides();
+    /* The last screen stays the last one if another year has fewer. */
+    storyAt = Math.min(storyAt, slides.length - 1);
+    if (!fresh && storyAt < slides.length - 1 && !$('year-dialog').open) return;
+    if (!fresh && $('year-dialog').open) storyAt = slides.length - 1;
+    const [look, make] = slides[storyAt];
+    $('story').dataset.look = look;
+    $('story-bars').replaceChildren(...slides.map((slide, i) => part('i', i <= storyAt ? 'done' : '')));
+    const slide = $('story-slide');
+    slide.classList.remove('fresh');
+    slide.replaceChildren(...make().filter(Boolean));
+    [...slide.children].forEach((el, i) => el.style.setProperty('--at', i));
+    if (fresh) { void slide.offsetWidth; slide.classList.add('fresh'); }
+    $('story-back').hidden = storyAt === 0;
+    $('story-next').hidden = storyAt === slides.length - 1;
+    if (fresh && $('story-next').hidden && document.activeElement === document.body) $('story-close').focus();
+  }
+  function moveStory(by) {
+    const to = storyAt + by;
+    if (to < 0 || to >= storySlides().length) return;
+    storyAt = to;
+    renderStory(true);
+  }
+  $('story-next').addEventListener('click', () => moveStory(1));
+  $('story-back').addEventListener('click', () => moveStory(-1));
+  $('story-close').addEventListener('click', () => $('story').close());
+  $('story').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    moveStory(e.key === 'ArrowRight' ? 1 : -1);
+  });
 
   async function addQuotesToCollection(qs, c, statusEl) {
     if (qs.length === 0) return 0;
@@ -9573,7 +9830,6 @@
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
   const INSTALL_NOTE_KEY = 'quill.note.install.v1';
-  const YEAR_NOTE_KEY = 'quill.note.year.';
 
   /* Private browsing can throw on localStorage, so every access is guarded —
      a note that can't remember being dismissed is better than a broken page. */
@@ -9607,17 +9863,12 @@
     const showInstall = !noteDismissed(INSTALL_NOTE_KEY) && !alreadyInstalled();
     $('privacy-note').hidden = !showPrivacy;
     $('install-note').hidden = !showInstall;
-    const year = yearToAnnounce();
-    $('year-note').hidden = !year;
-    if (year) $('year-note-title').textContent = 'Your ' + year + ' in quotes is ready.';
-    $('notes').hidden = !showPrivacy && !showInstall && !year;
+    $('notes').hidden = !showPrivacy && !showInstall;
     if (showInstall) $('install-note-how').textContent = installHowText();
   }
 
   $('privacy-note-x').addEventListener('click', () => dismissNote(PRIVACY_NOTE_KEY));
   $('install-note-x').addEventListener('click', () => dismissNote(INSTALL_NOTE_KEY));
-  $('year-note-x').addEventListener('click', () => dismissNote(YEAR_NOTE_KEY + yearToAnnounce()));
-  $('year-note-open').addEventListener('click', openYear);
   updateNotes();
 
   /* ---- Add / edit / delete ---- */
@@ -10573,9 +10824,10 @@
     if (quotesLoaded && loaded) noticeNew(allQuotes, all, 'add-section');
     allQuotes = all;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
+    const arrived = loaded && !quotesLoaded;
     quotesLoaded = loaded;
     renderList();
-    updateNotes();
+    if (arrived) offerYear();
   }
 
   /* ---- Guess who said it ----
