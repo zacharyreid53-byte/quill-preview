@@ -1410,6 +1410,12 @@
   @media (prefers-reduced-motion: reduce) {
     header .logo-row, #top-bar, html.scrolled #top-bar { transition: none; }
   }
+  /* While a card turns, a blur over the list would be worked out again on every
+     frame, which made swiping rough. The bars go plain until it lands. */
+  #top-bar.resting, #dock.resting #tab-bar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #dock.resting #tab-bar { background: linear-gradient(var(--glass-bar), var(--glass-bar)), var(--paper); }
+  #top-bar::before { transition: opacity 0.25s; }
+  #top-bar.resting::before { opacity: 1; transition: none; }
   #offline-note { z-index: 8; }
   .avatar { position: relative; }
   .avatar[data-waiting]::after {
@@ -1442,9 +1448,11 @@
   }
   #dock[hidden], html.keyboard #dock { display: none; }
   #dock > * { pointer-events: auto; }
-  #tab-bar, .dock-add {
+  #tab-bar {
     -webkit-backdrop-filter: blur(20px) saturate(1.8);
     backdrop-filter: blur(20px) saturate(1.8);
+  }
+  #tab-bar, .dock-add {
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 0, 0, 0.18);
   }
   #tab-bar {
@@ -1689,7 +1697,8 @@
      and the keyboard. */
   ul.quotes .meta .flip-btn:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
   ul.quotes li.turning { z-index: 1; will-change: transform; user-select: none; -webkit-user-select: none; }
-  /* The swipe lesson. A fingertip slides across the sample card until someone
+  /* The swipe lesson. A fingertip slides across the sample card, one way
+     and then the other, until someone
      touches it. */
   #swipe-lesson h2 { margin: 0 0 var(--s1); outline: none; }
   #swipe-lesson > p { margin: 0 0 var(--s2); font-size: var(--type-body); line-height: var(--line-body); min-height: calc(2 * var(--line-body)); }
@@ -1707,13 +1716,16 @@
   }
   #swipe-lesson.touched #lesson-finger { display: none; }
   @keyframes swipe-hint {
-    0%, 15% { opacity: 0; transform: translateX(5rem) scale(1.3); }
-    30% { opacity: 0.55; transform: translateX(5rem); }
+    0%, 7% { opacity: 0; transform: translateX(5rem) scale(1.3); }
+    15% { opacity: 0.55; transform: translateX(5rem); }
+    32% { opacity: 0.55; transform: translateX(-5rem); }
+    40%, 57% { opacity: 0; transform: translateX(-5rem) scale(1.3); }
     65% { opacity: 0.55; transform: translateX(-5rem); }
-    80%, 100% { opacity: 0; transform: translateX(-5rem) scale(1.3); }
+    82% { opacity: 0.55; transform: translateX(5rem); }
+    90%, 100% { opacity: 0; transform: translateX(5rem) scale(1.3); }
   }
   @media (prefers-reduced-motion: no-preference) {
-    #lesson-finger { animation: swipe-hint 2.4s ease-in-out infinite; }
+    #lesson-finger { animation: swipe-hint 4.8s ease-in-out infinite; }
     .wrap { animation: appear 0.2s ease-out; }
     dialog.add-dialog[open]::backdrop { animation: appear 0.3s ease-out; }
     .who-menu { animation: unfold 0.18s ease-out; transform-origin: top; }
@@ -2988,7 +3000,7 @@
       </details>
       <details>
         <summary>Where are the date and context?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>On the back of the card. Swipe the card sideways, or drag it with a mouse, and do it again to turn it back. In a collection, you can also tap the quote.</p>
+        <p>On the back of the card. Swipe the card left or right, or drag it with a mouse, and do it again either way to turn it back. In a collection, you can also tap the quote.</p>
         <p>To record the day something was said, fill in <strong>Date it was said</strong> when you add or edit the quote. Otherwise the card shows the day it was added.</p>
         <p><button type="button" id="help-lesson">Show me how to swipe</button></p>
       </details>
@@ -7576,16 +7588,20 @@
       li.style.transform = '';
       setRoomy(li, flipped.has(t.id));
     }
-    if (turning === t) turning = null;
+    if (turning === t) { turning = null; restBlur(false); }
   }
 
   /* Carries the card on from wherever it is, all the way over or back again.
      Handed to the browser as one animation, so it stays smooth even when the
-     page is busy. */
-  function settleTurn(t, to) {
+     page is busy. speed is how fast the finger was turning it, in degrees per
+     ms, so that letting go doesn't make the card jump to another speed. */
+  function settleTurn(t, to, speed = 0) {
     const from = t.turn;
     const byHand = from > 0;   /* already moving, so only slow down */
-    t.ms = calm.matches ? 0 : Math.max(240, FLIP_MS * Math.abs(to - from) / 180);
+    const left = Math.abs(to - from);
+    t.ms = calm.matches ? 0 : Math.max(240, FLIP_MS * left / 180);
+    /* The easing below starts at three times its average speed. */
+    if (t.ms && speed > 0) t.ms = Math.max(200, Math.min(420, 3 * left / speed));
     t.turn = to;
     if (!t.ms || from === to) { endTurn(t); return; }
     const ease = (p) => (byHand ? 1 - (1 - p) ** 3 : p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
@@ -7628,9 +7644,18 @@
     drawTurn(turning);
   }
 
+  /* See .resting. The blur comes back a moment after the last card lands. */
+  let blurBack = 0;
+  function restBlur(on) {
+    clearTimeout(blurBack);
+    const set = () => ['top-bar', 'dock'].forEach((id) => $(id).classList.toggle('resting', on));
+    if (on) set(); else blurBack = setTimeout(set, 300);
+  }
+
   function startTurn(list, id, way) {
     /* One at a time: whatever was still turning lands now. */
     if (turning) endTurn(turning);
+    restBlur(true);
     turning = { list, id, way, turn: 0, startedOnBack: flipped.has(id) };
     turningCard(turning).classList.add('turning');
     return turning;
@@ -7649,8 +7674,9 @@
     list.addEventListener('pointerdown', (e) => {
       if (e.button || !e.isPrimary) return;
       const li = e.target.closest('li[data-id]');
-      /* Leave the screen's edge to the phone's own back swipe. */
-      if (!li || !li.querySelector('.side.back') || li.classList.contains('open') || (e.pointerType !== 'mouse' && e.clientX < 24)) return;
+      /* Leave the screen's edge to the browser's own back swipe. The iPhone app
+         has none. */
+      if (!li || !li.querySelector('.side.back') || li.classList.contains('open') || (!native && e.pointerType !== 'mouse' && e.clientX < 24)) return;
       s = { id: li.dataset.id, width: li.offsetWidth, x: e.clientX, y: e.clientY, lastX: e.clientX, lastAt: e.timeStamp, speed: 0, t: null };
     });
 
@@ -7671,10 +7697,12 @@
       if (elapsed > 0) s.speed = 0.6 * (e.clientX - s.lastX) / elapsed + 0.4 * s.speed;
       s.lastX = e.clientX;
       s.lastAt = e.timeStamp;
+      /* Going back past where it began turns the card the other way. */
+      const pull = e.clientX - s.x;
+      if (pull) s.t.way = Math.sign(pull);
       if (calm.matches) return;
       const pastBefore = s.t.turn >= 90;
-      const pull = (e.clientX - s.x) * s.t.way;
-      s.t.turn = Math.max(0, Math.min(180, pull / (s.width * 0.75) * 180));
+      s.t.turn = Math.min(180, Math.abs(pull) / (s.width * 0.75) * 180);
       if (s.t.turn >= 90 !== pastBefore) buzz();
       /* Fingers report more often than the screen redraws. */
       const t = s.t;
@@ -7693,7 +7721,7 @@
       const flick = e.timeStamp - done.lastAt < 80 ? done.speed * t.way : 0;   /* px per ms */
       const over = e.type === 'pointerup' && flick > -0.3 && (far > done.width * 0.25 || flick > 0.3);
       if (over && t.turn < 90) buzz();
-      settleTurn(t, over ? 180 : 0);
+      settleTurn(t, over ? 180 : 0, (over ? flick : -flick) / (done.width * 0.75) * 180);
     };
     list.addEventListener('pointerup', finish);
     list.addEventListener('pointercancel', finish);
@@ -7792,14 +7820,14 @@
     addSides(li, q, front);
     $('lesson-list').replaceChildren(li);
     $('swipe-lesson').classList.remove('touched');
-    $('lesson-text').textContent = swipeWord + ' this one sideways to see its context and date.';
+    $('lesson-text').textContent = swipeWord + ' this one left or right to see its context and date.';
     $('lesson-done').textContent = 'Skip';
     $('lesson-done').classList.remove('primary');
     new MutationObserver((changes, watcher) => {
       if (!li.classList.contains('flipped') || li.classList.contains('turning')) return;
       watcher.disconnect();
       $('swipe-lesson').classList.add('touched');
-      $('lesson-text').textContent = 'That’s it! ' + swipeWord + ' again to turn it back. It works on all your quotes.';
+      $('lesson-text').textContent = 'That’s it! ' + swipeWord + ' either way to turn it back. It works on all your quotes.';
       $('lesson-done').textContent = 'Got it';
       $('lesson-done').classList.add('primary');
     }).observe(li, { attributes: true, attributeFilter: ['class'] });
