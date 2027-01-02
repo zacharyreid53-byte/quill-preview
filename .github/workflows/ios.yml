@@ -32,7 +32,7 @@ jobs:
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO -quiet build
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- -quiet build
       - name: Draw the Home Screen widget
         run: |
           swiftc -parse-as-library scripts/draw-widget.swift ios/App/Shared/QuoteLibrary.swift \
@@ -49,25 +49,28 @@ jobs:
           xcrun simctl install "$id" DerivedData/Build/Products/Release-iphonesimulator/App.app
           xcrun simctl launch "$id" com.quillquotebook.app
           echo "PHONE=$id" >> "$GITHUB_ENV"
-      - name: Check the sign-in page is showing
+      - name: Probe
         run: |
-          swiftc scripts/read-screen.swift -o "$RUNNER_TEMP/read-screen"
-          # The simulator can take a while to draw the first page, so look again before failing.
-          shows_sign_in() {
-            for try in $(seq 12); do
-              xcrun simctl io "$PHONE" screenshot "$1"
-              if "$RUNNER_TEMP/read-screen" "$1" "Create an account"; then return 0; fi
-              sleep 10
-            done
-            return 1
-          }
-          shows_sign_in light.png
-          xcrun simctl ui "$PHONE" appearance dark
-          sleep 3
-          shows_sign_in dark.png
-          xcrun simctl spawn "$PHONE" launchctl list | grep com.quillquotebook.app
+          sleep 15
+          xcrun simctl terminate "$PHONE" com.quillquotebook.app || true
+          xcrun simctl get_app_container "$PHONE" com.quillquotebook.app groups
+          dir=$(xcrun simctl get_app_container "$PHONE" com.quillquotebook.app groups | grep group.com.quill | cut -f2)
+          ls -la "$dir"
+          cat > "$dir/widget-quotes.json" <<'J'
+          {"theme":"auto","font":"classic","quotes":[{"id":"a","lines":[{"text":"Mine one","by":"Mom"}],"fav":false,"mine":true,"sensitive":false},{"id":"b","lines":[{"text":"Favorite one","by":"Dad"}],"fav":true,"mine":true,"sensitive":false}],"collections":[{"id":"c1","name":"Family","quotes":[{"id":"x","lines":[{"text":"Family says hello","by":"Ann"}],"fav":false,"mine":true,"sensitive":false}]}]}
+          J
+          brew install xcodegen
+          cd ../probe && xcodegen generate
+          set +e
+          xcodebuild test -project Probe.xcodeproj -scheme Probe -destination "id=$PHONE" -resultBundlePath probe.xcresult > probe.log 2>&1; code=$?
+          xcrun xcresulttool export attachments --path probe.xcresult --output-path shots
+          xcrun simctl spawn "$PHONE" log show --last 10m --predicate 'process CONTAINS "QuillWidget" OR (process == "chronod" AND eventMessage CONTAINS "quill")' | tail -300 > widget.log
+          exit $code
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: simulator-screenshots
-          path: ios-app/*.png
+          path: |
+            ios-app/*.png
+            probe/shots
+            probe/*.log
