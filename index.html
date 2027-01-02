@@ -2095,6 +2095,8 @@
   .opening-nib .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
   .opening-nib .flourish, .opening-nib .flourish > div { position: absolute; inset: 0; overflow: hidden; }
   .opening-nib .flourish { visibility: hidden; }
+  /* Out of the row, or the gap beside it would push the word along. */
+  #opening-ink { position: absolute; left: 0; top: 0; }
   #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
@@ -2216,6 +2218,25 @@
         now += LIFT / 2;
       };
 
+      /* The word, or the part of it inside a box given in whole pixels. */
+      const draw = (l, t, r, b) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = (r - l) * density;
+        canvas.height = (b - t) * density;
+        canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (b - t) + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(density, density);
+        ctx.translate(left - l, top - t);
+        ctx.scale(unit, unit);
+        ctx.translate(-VIEW.x, -VIEW.y);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.strokeStyle = ctx.fillStyle = ink;
+        ctx.lineWidth = BOLD;
+        ctx.fill(outline);
+        ctx.stroke(outline);
+        return { canvas, ctx };
+      };
+
       STROKES.forEach((stroke) => {
         const points = stroke.split(' ').map((p) => {
           const [x, y, wide] = p.split(',').map(Number);
@@ -2240,20 +2261,7 @@
           const reach = wide * unit / 2 + 1;
           const l = Math.floor(Math.min(...part.map((q) => q.x)) - reach), r = Math.ceil(Math.max(...part.map((q) => q.x)) + reach);
           const t = Math.floor(Math.min(...part.map((q) => q.y)) - reach), m = Math.ceil(Math.max(...part.map((q) => q.y)) + reach);
-          const canvas = document.createElement('canvas');
-          canvas.width = (r - l) * density;
-          canvas.height = (m - t) * density;
-          canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
-          const ctx = canvas.getContext('2d');
-          ctx.scale(density, density);
-          ctx.translate(left - l, top - t);
-          ctx.scale(unit, unit);
-          ctx.translate(-VIEW.x, -VIEW.y);
-          ctx.lineCap = ctx.lineJoin = 'round';
-          ctx.strokeStyle = ctx.fillStyle = ink;
-          ctx.lineWidth = BOLD;
-          ctx.fill(outline);
-          ctx.stroke(outline);
+          const { canvas, ctx } = draw(l, t, r, m);
           ctx.globalCompositeOperation = 'destination-in';
           ctx.lineWidth = wide;
           ctx.beginPath();
@@ -2262,7 +2270,10 @@
           pieces.push({ canvas, at: now });
         }
       });
-      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
+      /* The finished word, dot and all, drawn the same way as the pieces so that
+         it takes their place without moving by even a pixel. */
+      const whole = draw(Math.floor(left) - 2, Math.floor(top) - 2, Math.ceil(left + wordBox.width) + 2, Math.ceil(top + size) + 2).canvas;
+      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas), whole);
 
       /* Up to wait over the i. */
       const dot = { x: left + (DOT.x - VIEW.x) * unit, y: top + (DOT.y - VIEW.y) * unit };
@@ -2286,7 +2297,7 @@
         run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
         ...pieces.map((p) => run(p.canvas, step(p.at)))
       ];
-      return { writing, hover, hoverAt, onDot };
+      return { writing, hover, hoverAt, onDot, whole };
     }
 
     /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
@@ -2396,7 +2407,7 @@
       title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
       title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
 
-      const { writing, hover, hoverAt, onDot } = write(title, word, nib, feather);
+      const { writing, hover, hoverAt, onDot, whole } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
       let skipped = false;
@@ -2405,8 +2416,9 @@
       await pageReady();
       /* Dot the i. */
       await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
-      word.style.opacity = '1';
-      byId('opening-ink').remove();
+      whole.style.opacity = '1';
+      /* whole has to stay where it is: put in again, Safari draws it empty. */
+      byId('opening-ink').querySelectorAll('canvas').forEach((c) => { if (c !== whole) c.remove(); });
       /* A moment to see the finished word, with the feather lifted off it. */
       const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
       if (skipped) lift.finish();
