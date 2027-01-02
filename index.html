@@ -1079,6 +1079,24 @@
   /* The whole icon takes the tap, not just the small badge. */
   .cover-edit button::after { content: ""; position: absolute; right: 0; bottom: 0; width: 4.5rem; height: 4.5rem; }
   .cover-edit button .icon { width: 1rem; height: 1rem; }
+  #mg-rename {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--s5);
+    height: var(--s5);
+    min-height: 0;
+    margin-left: calc(-1 * var(--s1));
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    box-shadow: none;
+    color: var(--accent);
+  }
+  #mg-rename[hidden] { display: none; }
+  #mg-rename .icon { width: 1.25rem; height: 1.25rem; }
   /* All the icons scroll by themselves, so Save stays in reach. */
   #mg-cover > :not(.fewer) > .cover-options { max-height: 15rem; overflow-y: auto; margin-inline: calc(-1 * var(--half)); padding: var(--half); }
   .back-btn {
@@ -3051,6 +3069,7 @@
         <button type="button" id="mg-icon-edit" aria-haspopup="dialog" aria-label="Change the color and icon" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pencil" /></svg></button>
       </div>
       <h2 id="mg-name"></h2>
+      <button type="button" id="mg-rename" aria-haspopup="dialog" aria-label="Change the name" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pencil" /></svg></button>
     </div>
     <p class="form-hint" id="mg-owner"></p>
   </section>
@@ -3094,6 +3113,18 @@
         <button type="submit" class="primary" id="cover-save">Save</button>
         <button type="button" id="cover-cancel">Cancel</button>
         <p class="form-error" id="cover-error" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="add-dialog glass" id="rename-dialog" aria-labelledby="rename-title">
+    <h2 id="rename-title">Collection name</h2>
+    <form class="add" id="rename-form">
+      <input id="rename-input" required maxlength="60" autocomplete="off" aria-labelledby="rename-title">
+      <div class="form-actions">
+        <button type="submit" class="primary" id="rename-save">Save</button>
+        <button type="button" id="rename-cancel">Cancel</button>
+        <p class="form-error" id="rename-error" role="alert"></p>
       </div>
     </form>
   </dialog>
@@ -3454,11 +3485,11 @@
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, change the color and icon, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin (tap <strong>Manage</strong> next to their name) and delete the collection.</p>
+        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, change the name, color and icon, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin (tap <strong>Manage</strong> next to their name) and delete the collection.</p>
       </details>
       <details>
-        <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>If you’re the owner or an admin, open the collection, tap <strong>Manage</strong> (the three dots), then tap the pencil on its icon. Pick a color and an icon and tap <strong>Save</strong>. Everyone in the collection sees it.</p>
+        <summary>How do I change a collection’s name or icon?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>If you’re the owner or an admin, open the collection, tap <strong>Manage</strong> (the three dots), then tap the pencil next to its name, or the one on its icon. Make your change and tap <strong>Save</strong>. Everyone in the collection sees it.</p>
       </details>
       <details>
         <summary>How do I report or block someone?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3914,7 +3945,7 @@
     if (name !== 'collection') closeCollectionFilterMenu();
     if (name !== 'collections') { closeCollectionsSortMenu(); closeCollectionDialog(); }
     if (name !== 'friends') $('friend-dialog').close();
-    if (name !== 'manage') { $('invite-dialog').close(); $('cover-dialog').close(); }
+    if (name !== 'manage') { $('invite-dialog').close(); $('cover-dialog').close(); $('rename-dialog').close(); }
     if (name !== 'app') { $('share-dialog').close(); $('collect-dialog').close(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
@@ -4517,7 +4548,7 @@
 
   /* ---- Collection covers ----
      A colour, and an icon or else the first letter of the name. Saved as
-     cover in the collection's meta, which only its owner can change. One
+     cover in the collection's meta, which its owner and admins can change. One
      without a cover gets a colour from its id, so it looks the same to
      everyone. */
   /* The pastel, and a deep shade of it for the letter on top. */
@@ -4830,6 +4861,34 @@
       error.textContent = 'Couldn’t save it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
       $('cover-save').disabled = false;
+    }
+  });
+
+  /* Renaming a collection, for its owner and admins. */
+  $('mg-rename').addEventListener('click', () => {
+    const c = collections.find((x) => x.id === activeCollectionId);
+    if (!c) return;
+    $('rename-input').value = c.name;
+    $('rename-error').textContent = '';
+    openWindow($('rename-dialog'));
+  });
+  $('rename-cancel').addEventListener('click', () => $('rename-dialog').close());
+  $('rename-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = $('rename-error');
+    error.textContent = '';
+    const name = $('rename-input').value.trim();
+    if (!name) { error.textContent = 'Type a name first.'; return; }
+    if (!online) { error.textContent = OFFLINE_MESSAGE; return; }
+    const cid = activeCollectionId;
+    $('rename-save').disabled = true;
+    try {
+      await set(ref(db, 'collections/' + cid + '/meta/name'), name);
+      if (cid === activeCollectionId) $('rename-dialog').close();
+    } catch (e2) {
+      error.textContent = 'Couldn’t save it (' + (e2.code || e2.message || 'error') + ').';
+    } finally {
+      $('rename-save').disabled = false;
     }
   });
 
@@ -5411,14 +5470,15 @@
     const owner = isOwner(c);
     const manage = canManage(c);
     const ownerName = c.ownerName || 'the owner';
-    $('mg-name').textContent = 'Manage ' + c.name;
+    $('mg-name').textContent = c.name;
     $('mg-owner').textContent = owner ? ''
-      : manage ? 'You’re an admin. You can invite people, change the icon, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
+      : manage ? 'You’re an admin. You can invite people, change the name and icon, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
       : 'You’re a member. Only ' + ownerName + ' and admins can invite or remove people.';
 
     paintCover($('mg-icon'), coverOf(c), c.name);
     $('mg-icon-edit').hidden = !manage;
-    if (!manage) $('cover-dialog').close();
+    $('mg-rename').hidden = !manage;
+    if (!manage) { $('cover-dialog').close(); $('rename-dialog').close(); }
 
     const list = $('mg-members');
     list.textContent = '';
