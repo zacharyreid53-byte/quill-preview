@@ -28,8 +28,6 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a photo to add to a quote, or to use as your background.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Record a voice clip to add to a quote.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save a quote to your photos as a picture.</string>
 	<key>UIApplicationSceneManifest</key>

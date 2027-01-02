@@ -1,6 +1,6 @@
 /* Tells people's iPhones when a friend request arrives or is sent again, and
    when someone adds a quote to a collection they're in. Also clears away the
-   photo and voice clip of a deleted quote.
+   photo of a deleted quote.
    Talks to Apple directly, so the app needs no extra Firebase parts. */
 const http2 = require('node:http2');
 const { createHash, sign } = require('node:crypto');
@@ -193,11 +193,11 @@ exports.newQuotePush = onValueCreated({
   }
 });
 
-/* A deleted quote's photo and voice clip. Quill removes them itself; this is
+/* A deleted quote's photo. Quill removes it itself; this is
    for iPhones with an older version, which doesn't know about them. While the
    quote is in someone's Recently deleted list, they stay, in case it's put
    back. */
-const hasMedia = (quote) => !!(quote && (quote.photo || quote.clip));
+const hasMedia = (quote) => !!(quote && quote.photo);
 const cleanup = { region: 'us-central1', maxInstances: 5 };
 const exists = (node) => node.get().then((s) => s.exists());
 
