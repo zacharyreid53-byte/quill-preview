@@ -1173,6 +1173,7 @@
   .story-small { font-size: var(--type-quote); line-height: var(--line-quote); }
   .story-quote { font-family: var(--font-display); font-size: 1.875rem; line-height: 1.3; }
   .story-quote.long { font-size: var(--type-title); line-height: var(--line-title); }
+  @media (max-height: 42rem) { .story-quote.long { font-size: var(--type-quote); line-height: var(--line-quote); } }
   .story-hint { opacity: 0.8; }
   .story-rank { display: flex; flex-direction: column; gap: var(--s2); padding: 0; list-style: none; }
   .story-rank li { display: flex; flex-direction: column; gap: var(--half); }
