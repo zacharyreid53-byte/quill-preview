@@ -792,6 +792,17 @@
   .filter-menu[hidden]:not(.leaving) { display: none; }
   /* These buttons sit at the right edge, so their menus open leftwards. */
   #collections-sort-menu, #filter-menu, #cd-filter-menu { left: auto; right: 0; }
+  .person-wrap .filter-menu { left: auto; right: 0; min-width: 9rem; scroll-margin-bottom: 7rem; }
+  .person-wrap .filter-option.danger { color: var(--danger); }
+  .person-manage { min-height: var(--s5); padding-block: 0; font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; }
+  /* Two buttons beside a name need the room; on a narrow phone they get a line. */
+  #sent-requests-list li, #friend-list li { column-gap: var(--s1); }
+  #sent-requests-list .friend-name, #friend-list .friend-name { margin-left: var(--half); }
+  @media (max-width: 23rem) { #sent-requests-list .friend-name, #friend-list .friend-name { flex-basis: calc(100% - var(--s6)); } }
+  .initial.face { width: var(--s4); height: var(--s4); font-size: var(--type-label); }
+  ul.friends .initial + .friend-name { min-width: 0; overflow-wrap: anywhere; }
+  /* Above the people further down the list. */
+  #mg-members li:has(.filter-menu:not([hidden]), .filter-menu.leaving) { position: relative; z-index: 2; }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
   /* Choices that can each be on or off, with a box to say so. */
@@ -2822,7 +2833,7 @@
     <p class="form-hint page-status" id="collections-status" role="status"></p>
     <!-- iPhone app only, until they've answered -->
     <div class="panel push-offer" hidden>
-      <p>Get a notification when someone adds a quote to one of your collections or sends you a friend request.</p>
+      <p>Get a notification when someone adds a quote to one of your collections, invites you to one or sends you a friend request.</p>
       <button type="button" data-status="collections-status">Turn on</button>
     </div>
     <ul class="collections" id="collection-list"></ul>
@@ -2966,7 +2977,7 @@
 
   <section>
     <div class="section-head">
-      <h2>People</h2>
+      <h2>Members</h2>
       <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" hidden>Invite people</button>
     </div>
     <ul class="friends" id="mg-members"></ul>
@@ -3036,7 +3047,7 @@
 
   <!-- iPhone app only, until they've answered -->
   <section class="panel push-offer" hidden>
-    <p>Get a notification when someone sends you a friend request or adds a quote to one of your collections.</p>
+    <p>Get a notification when someone sends you a friend request, invites you to a collection or adds a quote to one of yours.</p>
     <button type="button" data-status="friends-status">Turn on</button>
   </section>
 
@@ -3312,7 +3323,7 @@
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong> (the three dots), then <strong>Invite people</strong> next to People. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
+        <p>Open it and tap <strong>Manage</strong> (the three dots), then <strong>Invite people</strong> next to Members. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. If they haven’t answered after 3 days, tap <strong>Manage</strong> next to their name, then <strong>Invite again</strong>. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
       <details>
         <summary>How do I comment on a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3328,7 +3339,7 @@
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
+        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin (tap <strong>Manage</strong> next to their name), change the cover and delete the collection.</p>
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -5026,8 +5037,7 @@
       const name = document.createElement('span');
       name.className = 'friend-name';
       name.textContent = r.name;
-      li.appendChild(name);
-
+      li.append(faceOf(r.uid, r.name), name);
       const acceptBtn = document.createElement('button');
       acceptBtn.type = 'button';
       acceptBtn.textContent = 'Accept';
@@ -5075,18 +5085,17 @@
     }
   }
 
-  function personLine(name, detail) {
+  /* Someone's initial, their name, and what they are in the collection. */
+  function personLine(uid, name, role) {
     const li = document.createElement('li');
     const nameSpan = document.createElement('span');
     nameSpan.className = 'friend-name';
     nameSpan.textContent = name;
-    li.appendChild(nameSpan);
-    if (detail) {
-      const note = document.createElement('span');
-      note.className = 'col-count';
-      note.textContent = detail;
-      li.appendChild(note);
-    }
+    const note = document.createElement('span');
+    note.className = 'request-when';
+    note.textContent = role;
+    nameSpan.appendChild(note);
+    li.append(faceOf(uid, name), nameSpan);
     return li;
   }
 
@@ -5098,6 +5107,50 @@
     b.addEventListener('click', () => onClick(b));
     return b;
   }
+
+  /* The Manage button beside someone in a collection, and what it opens. The
+     list is drawn again whenever anything in the collection changes, so which
+     menu is open is kept here. */
+  let personOpen = null;     /* their uid */
+  function personMenu(uid, name, options) {
+    const wrap = document.createElement('span');
+    wrap.className = 'filter-wrap person-wrap';
+    const menu = document.createElement('div');
+    menu.className = 'filter-menu';
+    menu.hidden = personOpen !== uid;
+    const button = personButton('Manage', () => {
+      const open = menu.hidden;
+      closePersonMenu();
+      if (!open) return;
+      personOpen = uid;
+      openMenu(menu, button);
+      menu.scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    });
+    button.className = 'person-manage';
+    button.setAttribute('aria-label', 'Manage ' + name);
+    button.setAttribute('aria-haspopup', 'true');
+    button.setAttribute('aria-expanded', String(!menu.hidden));
+    options.forEach(({ label, act, danger, disabled }) => {
+      const b = personButton(label, () => { closePersonMenu(); act(button); });
+      b.className = danger ? 'filter-option danger' : 'filter-option';
+      b.disabled = !!disabled;
+      menu.appendChild(b);
+    });
+    wrap.append(button, menu);
+    return wrap;
+  }
+  function closePersonMenu() {
+    personOpen = null;
+    const menu = document.querySelector('#mg-members .filter-menu:not([hidden])');
+    if (menu) closeMenu(menu, menu.previousElementSibling);
+  }
+  document.addEventListener('click', (e) => {
+    if (personOpen && !e.target.closest('.person-wrap')) closePersonMenu();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePersonMenu();
+  });
+  window.addEventListener('hashchange', closePersonMenu);
 
   /* An invite left behind would let them back in, or back to admin. */
   function clearInvite(c, uid) {
@@ -5154,6 +5207,38 @@
     }
   }
 
+  /* Invites someone again who hasn't answered for a while. The collection's own
+     copy goes first, as a transaction: they clear it when they answer, so an
+     answered invite can't come back. See resendFriendRequest(). */
+  let reinviteTimer = 0;
+  async function reinvite(c, uid, name, btn) {
+    btn.disabled = true;
+    const sentAt = new Date().toISOString();
+    const ours = ref(db, 'collections/' + c.id + '/invites/' + uid);
+    let before = null;
+    try {
+      const { committed } = await runTransaction(ours, (i) => {
+        before = i;
+        if (i === null) return null; /* also what an unloaded copy looks like */
+        return resendWait(i.sentAt) > 0 ? undefined : { ...i, sentAt };
+      }, { applyLocally: false });
+      const invite = committed ? (await get(ours)).val() : null;
+      if (invite) {
+        try {
+          await set(ref(db, 'users/' + uid + '/collectionInvites/' + c.id),
+            { name: c.name, ownerName: me.name, ownerUid: me.uid, role: savedRole(invite.role), sentAt });
+        } catch (e) {
+          await update(ours, { sentAt: (before && before.sentAt) || null }).catch(() => {});
+          throw e;
+        }
+      }
+      flashStatus('mg-members-status', invite ? 'Invited ' + name + ' again.' : name + ' has already answered, or was just invited again.', 6000);
+    } catch (e) {
+      alert('Couldn’t invite ' + name + ' again (' + (e.code || e.message || 'error') + ').');
+    }
+    btn.disabled = false;
+  }
+
   /* The manage page: who's in the collection and what they are. The owner and
      admins can invite and remove people, and the owner can change roles.
      Everyone but the owner can leave or report it. */
@@ -5171,29 +5256,41 @@
 
     const list = $('mg-members');
     list.textContent = '';
+    const inside = Object.keys(c.members || {});
+    const invited = manage ? Object.keys(c.invites || {}).filter((uid) => !inside.includes(uid)) : [];
     const order = ['owner', 'admin', 'member'];
-    Object.keys(c.members || {})
+    inside
       .map((uid) => ({ uid, name: (c.members[uid] || {}).name || 'Someone', role: roleOf(c, uid) }))
       .sort((a, b) => order.indexOf(a.role) - order.indexOf(b.role) || a.name.localeCompare(b.name))
       .forEach(({ uid, name, role }) => {
-        const li = personLine(name, (uid === me.uid ? 'you, ' : '') + role);
+        const li = personLine(uid, name + (uid === me.uid ? ' (you)' : ''), role[0].toUpperCase() + role.slice(1));
+        const options = [];
         if (owner && role !== 'owner') {
           const other = role === 'admin' ? 'member' : 'admin';
-          li.appendChild(personButton('Make ' + other, (b) => changeRole(c, uid, name, other, b)));
+          options.push({ label: 'Make ' + other, act: (b) => changeRole(c, uid, name, other, b) });
         }
         if (uid !== me.uid && (owner || (manage && role === 'member'))) {
-          li.appendChild(personButton('Remove', (b) => removeMember(c, uid, name, b), true));
+          options.push({ label: 'Remove', act: (b) => removeMember(c, uid, name, b), danger: true });
         }
+        if (options.length) li.appendChild(personMenu(uid, name, options));
         list.appendChild(li);
       });
-    if (manage) {
-      Object.keys(c.invites || {}).filter((uid) => !(c.members && c.members[uid])).forEach((uid) => {
-        const invite = c.invites[uid] || {};
-        const li = personLine(invite.name || 'Someone', 'invited as ' + asRole(invite.role));
-        li.appendChild(personButton('Cancel invite', (b) => cancelInvite(c, uid, b), true));
-        list.appendChild(li);
-      });
-    }
+    clearTimeout(reinviteTimer);
+    const waits = [];
+    invited.forEach((uid) => {
+      const invite = c.invites[uid] || {};
+      const name = invite.name || 'Someone';
+      const wait = resendWait(invite.sentAt);
+      if (wait > 0) waits.push(wait);
+      const li = personLine(uid, name, 'Invited' + (invite.role === 'admin' ? ' as an admin' : ''));
+      li.appendChild(personMenu(uid, name, [
+        { label: wait > 0 ? 'Invite again in ' + daysText(wait, Math.ceil) : 'Invite again', act: (b) => reinvite(c, uid, name, b), disabled: wait > 0 },
+        { label: 'Cancel invite', act: (b) => cancelInvite(c, uid, b), danger: true }
+      ]));
+      list.appendChild(li);
+    });
+    /* Drawn again when the next one can be invited again, if Quill stays open. */
+    if (waits.length) reinviteTimer = setTimeout(() => { if (c.id === activeCollectionId) renderCollectionDetail(); }, Math.min(...waits) + 1000);
 
     $('mg-notify-section').hidden = !(native && native.push);
     renderNotify();
@@ -6081,7 +6178,7 @@
       const name = document.createElement('span');
       name.className = 'friend-name';
       name.textContent = r.name;
-      li.appendChild(name);
+      li.append(faceOf(r.uid, r.name), name);
       li.appendChild(reportButton({ kind: 'person', aboutUid: r.uid, aboutName: r.name }));
 
       const acceptBtn = document.createElement('button');
@@ -6210,7 +6307,7 @@
   /* Where a tapped notification leads: 'friends' or 'collection/<id>'. */
   function openFromPush(page) {
     if (!me) return;
-    if (page === 'friends') location.hash = '#/friends';
+    if (page === 'friends' || page === 'collections') location.hash = '#/' + page;
     if (page.startsWith('collection/')) {
       openWhenListed = page.slice('collection/'.length);
       openListedCollection();
@@ -6251,7 +6348,7 @@
       when.textContent = wait > 0 ? 'Resend in ' + daysText(wait, Math.ceil)
         : ago ? 'Sent ' + daysText(ago, Math.floor) + ' ago' : 'Not answered yet';
       name.appendChild(when);
-      li.appendChild(name);
+      li.append(faceOf(p.uid, p.name), name);
 
       const resendBtn = document.createElement('button');
       resendBtn.type = 'button';
@@ -6298,7 +6395,7 @@
       const name = document.createElement('span');
       name.className = 'friend-name';
       name.textContent = f.name;
-      li.appendChild(name);
+      li.append(faceOf(f.uid, f.name), name);
       li.appendChild(reportButton({ kind: 'person', aboutUid: f.uid, aboutName: f.name }));
 
       const delBtn = document.createElement('button');
@@ -7213,14 +7310,28 @@
   function nameWithInitial(el, name) {
     el.textContent = name || 'Unknown';
     if (!initialsOn) return;
-    const hue = personHues.get(nameKey(name || ''));
+    el.prepend(initialOf(name, personHues.get(nameKey(name || ''))));
+    el.classList.add('has-initial');
+  }
+
+  function initialOf(name, hue) {
     const initial = document.createElement('span');
     initial.className = hue === undefined ? 'initial unknown' : 'initial';
     if (hue !== undefined) initial.style.setProperty('--hue', hue);
     initial.textContent = ((name || '').match(/[\p{L}\p{N}]/u) || ['?'])[0].toUpperCase();
     initial.setAttribute('aria-hidden', 'true');
-    el.prepend(initial);
-    el.classList.add('has-initial');
+    return initial;
+  }
+
+  /* The icon beside someone with an account. Its colour comes from their
+     account, so it's the same on every page and every device, whether or not
+     colors for people are on. */
+  function faceOf(uid, name) {
+    let sum = 0;
+    for (const letter of String(uid)) sum = (sum * 31 + letter.codePointAt(0)) >>> 0;
+    const face = initialOf(name, PERSON_HUES[sum % PERSON_HUES.length]);
+    face.classList.add('face');
+    return face;
   }
 
   function quoteBlock(q) {

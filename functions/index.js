@@ -1,5 +1,5 @@
-/* Tells people's iPhones when a friend request arrives or is sent again, and
-   when someone adds a quote to a collection they're in. Also clears away the
+/* Tells people's iPhones when a friend request or an invite to a collection
+   arrives or is sent again, and when someone adds a quote to a collection they're in. Also clears away the
    photo of a deleted quote.
    Talks to Apple directly, so the app needs no extra Firebase parts. */
 const http2 = require('node:http2');
@@ -119,6 +119,43 @@ exports.friendRequestPush = onValueWritten({
     page: 'friends'
   };
   await sendAll(db, [{ phones, collapseId: 'friend-' + fromUid, payload }]);
+});
+
+/* An invite to a collection, the first time and when it's sent again. */
+exports.collectionInvitePush = onValueWritten({
+  ref: '/users/{toUid}/collectionInvites/{cid}',
+  region: 'us-central1',
+  secrets: [APNS_KEY],
+  maxInstances: 5
+}, async (event) => {
+  const { toUid, cid } = event.params;
+  const invite = event.data.after.val();
+  const before = event.data.before.val();
+  if (!invite || (before && before.sentAt === invite.sentAt)) return;
+
+  const db = event.data.after.ref.root;
+  const phones = await phonesOf(db, toUid);
+  if (!phones.length) return;
+
+  const now = Date.now();
+  const { committed } = await db.child('pushSent/' + toUid + '/invite-' + cid)
+    .transaction((last) => (last && now - last < QUIET_MS ? undefined : ServerValue.TIMESTAMP));
+  if (!committed) return;
+
+  const from = String(invite.ownerName || 'Someone').slice(0, 60);
+  const name = String(invite.name || 'a collection').slice(0, 60);
+  const payload = {
+    aps: {
+      alert: {
+        title: 'Collection invite',
+        body: before ? from + ' is still waiting for you to answer their invite to ' + name + '.' : from + ' invited you to ' + name + '.'
+      },
+      sound: 'default'
+    },
+    page: 'collections'
+  };
+  /* Apple allows 64 characters here. */
+  await sendAll(db, [{ phones, collapseId: ('invite-' + cid).slice(0, 64), payload }]);
 });
 
 /* Quotes one person adds to a collection within this long of the first count
