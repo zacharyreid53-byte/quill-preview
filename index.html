@@ -116,6 +116,27 @@
       if (blob) document.documentElement.style.setProperty('--photo', 'url("' + this.url + '")');
       else document.documentElement.style.removeProperty('--photo');
       if (old) URL.revokeObjectURL(old);
+      this.tint(this.url);
+    },
+    /* The photo's average colour, brightened so words stay easy to read, for
+       the menus to take on. */
+    async tint(url) {
+      const style = document.documentElement.style;
+      if (!url) { style.removeProperty('--menu-tint'); return; }
+      try {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 16;
+        const draw = canvas.getContext('2d');
+        draw.drawImage(img, 0, 0, 16, 16);
+        const dots = draw.getImageData(0, 0, 16, 16).data;
+        const sum = [0, 0, 0];
+        dots.forEach((v, i) => { if (i % 4 < 3) sum[i % 4] += v; });
+        const lift = 215 / Math.max(1, ...sum);
+        if (this.url === url) style.setProperty('--menu-tint', sum.map((v) => Math.round(v * lift)).join(', '));
+      } catch (e) { /* menus keep the page's own colour */ }
     }
   };
   try {
@@ -171,6 +192,7 @@
     --bg-wash: rgba(253, 249, 240, 0.7);
     --bg-wash-colour: rgb(253, 249, 240);
     --bg-wash-amount: 70%;
+    --menu-amount: 0.3;       /* how much of the background's colour menus take on */
     --photo-wash: rgba(253, 249, 240, 0.25);
     --photo-tile: rgba(255, 255, 255, 0.9);
     --photo-plate: rgba(253, 249, 240, 0.86);
@@ -207,6 +229,7 @@
       --bg-wash: rgba(24, 21, 16, 0.82);
       --bg-wash-colour: rgb(24, 21, 16);
       --bg-wash-amount: 82%;
+      --menu-amount: 0.18;
       --photo-wash: rgba(24, 21, 16, 0.35);
       --photo-tile: rgba(41, 37, 30, 0.9);
       --photo-plate: rgba(31, 28, 22, 0.86);
@@ -243,6 +266,7 @@
     --bg-wash: rgba(24, 21, 16, 0.82);
     --bg-wash-colour: rgb(24, 21, 16);
     --bg-wash-amount: 82%;
+    --menu-amount: 0.18;
     --photo-wash: rgba(24, 21, 16, 0.35);
     --photo-tile: rgba(41, 37, 30, 0.9);
     --photo-plate: rgba(31, 28, 22, 0.86);
@@ -824,33 +848,28 @@
   #mg-members li:has(.filter-menu:not([hidden]), .filter-menu.leaving) { position: relative; z-index: 2; }
   .filter-people { display: flex; flex-direction: column; gap: var(--half); max-height: 50vh; overflow-y: auto; }
   .filter-people .filter-option { overflow-wrap: anywhere; flex-shrink: 0; }
-  /* Choices that can each be on or off, with a box to say so. */
-  .filter-box { display: flex; align-items: center; gap: var(--s1); }
-  .filter-box::before {
-    content: "";
-    flex-shrink: 0;
-    box-sizing: border-box;
-    width: 1.25rem;
-    height: 1.25rem;
-    border: 2px solid var(--ink-soft);
-    border-radius: calc(var(--r-item) - var(--s1));
-    color: var(--accent-ink);
-    font-size: var(--type-caption); line-height: 1rem;
-    font-weight: 700;
-    text-align: center;
-  }
-  .filter-box[aria-checked="true"]::before { content: "✓"; background: var(--accent); border-color: var(--accent); }
+  /* Each choice in a filter menu has an icon, which turns blue while it's on. */
+  .filter-pick { display: flex; align-items: center; gap: var(--s1); }
+  .filter-option.filter-pick .icon { margin: 0; }
+  .filter-option.filter-pick[aria-pressed="true"]::before { content: none; }
+  .filter-pick:is([aria-pressed="true"], [aria-checked="true"]) > .icon:first-child { color: var(--accent); }
+  #filter-fav[aria-pressed="true"] .icon { fill: currentColor; }
+  .filter-pick[aria-checked="true"] { font-weight: 600; }
+  .filter-pick[hidden], .filter-owners[hidden] { display: none; }
+  .filter-owners { display: flex; flex-direction: column; gap: var(--half); }
   ul.quotes li.unselectable { opacity: 0.55; }
-  /* "Who said it" opens its list of names in place of the menu's other choices. */
-  .filter-said { display: flex; align-items: center; gap: var(--half); }
-  .filter-said span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .filter-said .icon { margin: 0; transform: rotate(180deg); }
-  .filter-menu:has(.filter-said) { width: 14rem; }
-  .filter-menu.naming > :not(.said-panel), .filter-menu:not(.naming) > .said-panel { display: none; }
+  /* Author and Collection open a list in place of the menu's other choices. */
+  .filter-said span { flex-shrink: 0; }
+  .filter-said .filter-chosen { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink-soft); font-weight: 400; }
+  .filter-said .icon:last-child { transform: rotate(180deg); }
+  .filter-menu:has(.filter-said) { width: min(16rem, calc(100vw - 6rem)); }
+  .filter-menu.naming > :not(.said-panel.open), .said-panel:not(.open) { display: none; }
   .said-panel { display: flex; flex-direction: column; gap: var(--s1); }
   .said-back { display: flex; align-items: center; font-weight: 600; }
   .said-panel .filter-people { max-height: 40vh; overscroll-behavior: contain; }
-  .said-panel .filter-people .filter-option { display: flex; gap: var(--half); }
+  .said-panel .filter-people .filter-option { display: flex; align-items: center; gap: var(--half); }
+  .said-panel .cover { width: var(--s3); height: var(--s3); border-radius: calc(var(--r-item) - var(--half)); font-size: var(--type-caption); margin-right: var(--half); }
+  .said-panel .cover .icon, .said-panel .cover svg { margin: 0; }
   .said-name { flex: 1; min-width: 0; }
   .said-count { color: var(--ink-soft); font-weight: 400; }
   .said-none { margin: var(--s1); font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
@@ -1475,7 +1494,7 @@
   .who-menu, .filter-menu, .account-menu {
     --paper: var(--glass-field);
     --line: var(--glass-line);
-    background: var(--glass-menu);
+    background: linear-gradient(var(--menu-wash, transparent), var(--menu-wash, transparent)), var(--glass-menu);
     border-color: var(--glass-line);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
@@ -1929,14 +1948,18 @@
      readable and makes one set of colours work in light and dark. */
   [data-bg] { --wash: var(--bg-wash); }
   [data-bg="default"] { --wash: transparent; --bg: radial-gradient(circle at 100% 15%, var(--glow-gold), transparent 70%), radial-gradient(circle at 0 80%, var(--glow-blue), transparent 70%); }
-  [data-bg="sunrise"] { --bg-top: #F9A56B; --bg: linear-gradient(170deg, var(--bg-top), #F58CA0 50%, #B48BE0); }
-  [data-bg="ocean"] { --bg-top: #6FD0D8; --bg: linear-gradient(170deg, var(--bg-top), #4FA3E3 55%, #5B78DB); }
-  [data-bg="meadow"] { --bg-top: #E3DB6E; --bg: linear-gradient(170deg, var(--bg-top), #86CB7C 50%, #3FA38C); }
-  [data-bg="lavender"] { --bg-top: #D5B3F5; --bg: linear-gradient(170deg, var(--bg-top), #9D92EC 55%, #7FA9EE); }
-  [data-bg="blossom"] { --bg-top: #FBC3D4; --bg: linear-gradient(170deg, var(--bg-top), #F391B4 55%, #F7B58F); }
+  [data-bg="sunrise"] { --menu-tint: 247, 150, 139; --bg-top: #F9A56B; --bg: linear-gradient(170deg, var(--bg-top), #F58CA0 50%, #B48BE0); }
+  [data-bg="ocean"] { --menu-tint: 91, 178, 223; --bg-top: #6FD0D8; --bg: linear-gradient(170deg, var(--bg-top), #4FA3E3 55%, #5B78DB); }
+  [data-bg="meadow"] { --menu-tint: 171, 209, 119; --bg-top: #E3DB6E; --bg: linear-gradient(170deg, var(--bg-top), #86CB7C 50%, #3FA38C); }
+  [data-bg="lavender"] { --menu-tint: 180, 159, 240; --bg-top: #D5B3F5; --bg: linear-gradient(170deg, var(--bg-top), #9D92EC 55%, #7FA9EE); }
+  [data-bg="blossom"] { --menu-tint: 246, 166, 192; --bg-top: #FBC3D4; --bg: linear-gradient(170deg, var(--bg-top), #F391B4 55%, #F7B58F); }
   [data-bg="notebook"] { --bg: radial-gradient(circle, #8E7F60 1.5px, transparent 2px) 0 0 / 1.5rem 1.5rem; }
   [data-bg="photo"] { --wash: var(--photo-wash); --bg: var(--photo, none) center / cover no-repeat; }
   #backdrop, .bg-swatch, html[data-bg]:not([data-bg="photo"]) #top-bar::before { background: linear-gradient(var(--wash), var(--wash)), var(--bg), var(--paper); }
+  /* Menus take on the background's colour. A photo's comes from quillPhoto. */
+  html:is([data-bg="sunrise"], [data-bg="ocean"], [data-bg="meadow"], [data-bg="lavender"], [data-bg="blossom"], [data-bg="photo"]) {
+    --menu-wash: rgba(var(--menu-tint, 253, 249, 240), var(--menu-amount));
+  }
   #backdrop { position: fixed; inset: 0; z-index: -2; pointer-events: none; }
   html:not([data-bg]) #backdrop { display: none; }
   /* The plain colour under it all, which phones also use around the page. */
@@ -2185,6 +2208,9 @@
   <symbol id="i-quotes" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" /></symbol>
   <symbol id="i-collections" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6 6.5h12M8 3h8" /></symbol>
   <symbol id="i-friends" viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.7-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.4a3.5 3.5 0 0 1 0 6.3M18.5 15c1.9.8 3 2.5 3 5" /></symbol>
+  <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.5 3.2-6 7.5-6s7.5 2.5 7.5 6" /></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M12 3.5v10M8 9.5l4 4 4-4M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" /></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
   <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4" /></symbol>
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" /></symbol>
@@ -2663,15 +2689,16 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter" /></svg>
         </button>
         <div class="filter-menu" id="filter-menu" hidden>
-          <p class="filter-menu-label">Show</p>
-          <button type="button" class="filter-option" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
-          <button type="button" class="filter-option" id="filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
-          <p class="filter-menu-label">Who said it</p>
-          <button type="button" class="filter-option filter-said" id="filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
-          <p class="filter-menu-label">Whose quotes</p>
-          <button type="button" class="filter-option filter-box" role="checkbox" data-owner="mine" aria-checked="true">My quotes</button>
-          <button type="button" class="filter-option filter-box" role="checkbox" data-owner="others" aria-checked="false">Shared with me</button>
-          <button type="button" class="filter-option filter-box" role="checkbox" data-owner="collections" aria-checked="false">In a shared collection</button>
+          <button type="button" class="filter-option filter-pick" id="filter-fav" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-star" /></svg>Favorites only</button>
+          <button type="button" class="filter-option filter-pick" id="filter-flagged" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye" /></svg>Show sensitive</button>
+          <button type="button" class="filter-option filter-pick filter-said" id="filter-said" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-person" /></svg><span>Author</span><span class="filter-chosen"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
+          <button type="button" class="filter-option filter-pick filter-said" id="filter-collection" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-collections" /></svg><span>Collection</span><span class="filter-chosen"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
+          <div class="filter-owners" id="filter-owners">
+            <p class="filter-menu-label">Whose quotes</p>
+            <button type="button" class="filter-option filter-pick" role="checkbox" data-owner="mine" aria-checked="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg>My quotes</button>
+            <button type="button" class="filter-option filter-pick" role="checkbox" data-owner="others" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox" /></svg>Shared with me</button>
+            <button type="button" class="filter-option filter-pick" role="checkbox" data-owner="collections" aria-checked="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-friends" /></svg>In a shared collection</button>
+          </div>
         </div>
       </div>
       <button class="icon-btn" id="select-toggle" type="button" aria-pressed="false" aria-label="Select quotes">
@@ -2953,10 +2980,8 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter" /></svg>
         </button>
         <div class="filter-menu" id="cd-filter-menu" hidden>
-          <p class="filter-menu-label">Show</p>
-          <button type="button" class="filter-option" id="cd-filter-flagged" aria-pressed="false">Hide sensitive quotes</button>
-          <p class="filter-menu-label">Who said it</p>
-          <button type="button" class="filter-option filter-said" id="cd-filter-said" aria-pressed="false"><span>Anyone</span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
+          <button type="button" class="filter-option filter-pick" id="cd-filter-flagged" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-eye" /></svg>Show sensitive</button>
+          <button type="button" class="filter-option filter-pick filter-said" id="cd-filter-said" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-person" /></svg><span>Author</span><span class="filter-chosen"></span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button>
           <p class="filter-menu-label">Added by</p>
           <div class="filter-people" id="cd-filter-people"></div>
         </div>
@@ -3371,7 +3396,7 @@
       </details>
       <details>
         <summary>How do I find a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, or what one person said. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
+        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, what one person said (<strong>Author</strong>), or everything in one <strong>Collection</strong>. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3379,7 +3404,7 @@
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and choose <strong>Hide sensitive quotes</strong>.</p>
+        <p>It's sensitive. Either someone marked it that way, or Quill thinks it may be overly sexual or racist. Quill checks the words on your device, so it can miss some and flag others by mistake. To change one of your own, open it, choose <strong>Edit</strong>, and tick or untick <strong>Mark as sensitive</strong>. To hide them all, tap the filter button and turn off <strong>Show sensitive</strong>.</p>
       </details>
     </div>
   </section>
@@ -3866,6 +3891,7 @@
   let collectingUndo = [];  /* what its Undo button puts back */
   let favOnly = false;
   const saidBy = { main: '', cd: '' };   /* show only quotes this person said, on the main list and in a collection; '' for anyone */
+  let fromCollection = '';   /* id of the one collection the main list shows, or '' */
   /* Whose quotes the main list shows; any mix can be on. mine: my own, others:
      shared with me, collections: anything in a collection I share with people. */
   const startingOwners = { mine: true, others: false, collections: false };
@@ -4269,7 +4295,10 @@
     collections.forEach(saveSeen);
     refreshCollectionViews();
     updateRequestBadges();
-    if (owners.collections) renderList();
+    const left = fromCollection && !wanted.has(fromCollection);
+    if (left) fromCollection = '';
+    updateFilterUI();
+    if (owners.collections || left) renderList();
   }
 
   function upsertCollection(cid, patch) {
@@ -4300,7 +4329,10 @@
     refreshCollectionViews();
     updateRequestBadges();
     /* The main list shows which collections a quote is already in. */
-    if ('quotes' in patch || owners.collections) renderList();
+    const filtered = fromCollection === cid;
+    if (filtered && !c.meta) fromCollection = '';   /* deleted */
+    updateFilterUI();
+    if ('quotes' in patch || owners.collections || filtered) renderList();
   }
 
   /* ---- Quotes I haven't seen ----
@@ -5468,8 +5500,8 @@
     [['', 'Everyone'], [me.uid, 'Me'], ...others].forEach(([uid, name]) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'filter-option';
-      b.textContent = name;
+      b.className = 'filter-option filter-pick';
+      b.append(icon(uid ? 'person' : 'friends'), name);
       b.setAttribute('aria-pressed', String(uid === collectionAdder));
       b.addEventListener('click', () => {
         collectionAdder = uid;
@@ -5478,7 +5510,7 @@
       });
       wrap.appendChild(b);
     });
-    $('cd-filter-flagged').setAttribute('aria-pressed', String(hideFlagged));
+    $('cd-filter-flagged').setAttribute('aria-pressed', String(!hideFlagged));
     $('cd-filter-toggle').setAttribute('aria-pressed', String(!!collectionAdder || !!saidBy.cd || hideFlagged));
     cdNames.update();
   }
@@ -7279,6 +7311,7 @@
     favOnly = false;
     owners = { ...startingOwners };
     saidBy.main = '';
+    fromCollection = '';
     updateFilterUI();
     closeFilterMenu();
     setActiveCollection(null);
@@ -7826,7 +7859,7 @@
   function hiddenByFlag(q) { return hideFlagged && !!flagOf(q); }
   function flaggedHiddenText(count) {
     return (count === 1 ? '1 sensitive quote is hidden.' : count + ' sensitive quotes are hidden.') +
-      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn off “Hide sensitive quotes”.';
+      ' To see ' + (count === 1 ? 'it' : 'them') + ', press the filter button and turn on “Show sensitive”.';
   }
   function toggleHideFlagged() {
     hideFlagged = !hideFlagged;
@@ -7857,7 +7890,7 @@
     personHues = new Map();
     const oldestFirst = (list) => list.slice().sort((a, b) =>
       (a.added || '').localeCompare(b.added || '') || String(a.id).localeCompare(String(b.id)));
-    oldestFirst(allQuotes).concat(oldestFirst(collectionQuotes), owners.collections ? oldestFirst(quotesOnlyInCollections()) : []).forEach((q) => {
+    oldestFirst(allQuotes).concat(oldestFirst(collectionQuotes), oldestFirst(chosenQuotes().filter((q) => q.collection))).forEach((q) => {
       (partsOf(q) || [q]).forEach((p) => {
         const key = nameKey(p.by || '');
         if (key && !personHues.has(key)) personHues.set(key, PERSON_HUES[personHues.size % PERSON_HUES.length]);
@@ -8877,45 +8910,38 @@
     return !name || speakersOf(q).some((by) => nameKey(by) === nameKey(name));
   }
 
-  /* The "Who said it" choice in a filter menu, and the list of names it opens.
-     list is 'main' or 'cd', from() gives the quotes to take names from, and
-     changed() runs after a name is chosen. */
-  function setUpSaidBy(list, row, menu, from, changed) {
+  /* A choice in a filter menu that opens a list to pick from, in place of the
+     menu's other choices. options() gives [{ value, label, count, collection }],
+     chosen() the value picked, '' for any, and choose(value) picks one. */
+  function setUpChooser(row, menu, { title, any, searchWords, nothing, options, chosen, choose }) {
     const panel = document.createElement('div');
     panel.className = 'said-panel';
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'filter-option said-back';
-    back.append(icon('back'), 'Who said it');
+    back.append(icon('back'), title);
     const search = document.createElement('input');
     search.type = 'search';
-    search.placeholder = 'Search names';
-    search.setAttribute('aria-label', 'Search names');
+    search.placeholder = searchWords;
+    search.setAttribute('aria-label', searchWords);
     search.autocomplete = 'off';
-    const names = document.createElement('div');
-    names.className = 'filter-people';
-    panel.append(back, search, names);
+    const list = document.createElement('div');
+    list.className = 'filter-people';
+    panel.append(back, search, list);
     menu.appendChild(panel);
 
-    /* Each name once, A to Z, with how many quotes they're in. */
-    function people() {
-      const found = new Map();
-      from().forEach((q) => {
-        new Map(speakersOf(q).map((by) => [nameKey(by), by])).forEach((name, key) => {
-          if (!found.has(key)) found.set(key, { name, count: 0 });
-          found.get(key).count++;
-        });
-      });
-      const chosen = saidBy[list];
-      if (chosen && !found.has(nameKey(chosen))) found.set(nameKey(chosen), { name: chosen, count: 0 });
-      return Array.from(found.values()).sort((a, b) => a.name.localeCompare(b.name));
-    }
-
-    function add(name, label, count) {
+    function add({ value, label, count, collection }) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'filter-option';
-      b.setAttribute('aria-pressed', String(nameKey(name) === nameKey(saidBy[list])));
+      b.setAttribute('aria-pressed', String(value === chosen()));
+      if (collection) {
+        const cover = document.createElement('span');
+        cover.className = 'cover';
+        cover.setAttribute('aria-hidden', 'true');
+        paintCover(cover, coverOf(collection), label);
+        b.appendChild(cover);
+      }
       const text = document.createElement('span');
       text.className = 'said-name';
       text.textContent = label;
@@ -8927,62 +8953,110 @@
         number.setAttribute('aria-label', count === 1 ? '1 quote' : count + ' quotes');
         b.appendChild(number);
       }
-      b.addEventListener('click', () => {
-        saidBy[list] = name;
-        changed();
-      });
-      names.appendChild(b);
+      b.addEventListener('click', () => choose(value));
+      list.appendChild(b);
     }
 
     function render() {
       const key = nameKey(search.value);
-      const everyone = people();
+      const all = options();
       /* A short list doesn't need searching. */
-      search.hidden = everyone.length <= 8 && !key;
-      names.textContent = '';
-      if (!key) add('', 'Anyone');
-      const shown = everyone.filter((p) => nameKey(p.name).includes(key));
-      shown.forEach((p) => add(p.name, p.name, p.count));
+      search.hidden = all.length <= 8 && !key;
+      list.textContent = '';
+      if (!key) add({ value: '', label: any });
+      const shown = all.filter((o) => nameKey(o.label).includes(key));
+      shown.forEach(add);
       if (key && !shown.length) {
         const none = document.createElement('p');
         none.className = 'said-none';
-        none.textContent = 'No one by that name.';
-        names.appendChild(none);
+        none.textContent = nothing;
+        list.appendChild(none);
       }
     }
 
+    function close() {
+      menu.classList.remove('naming');
+      panel.classList.remove('open');
+    }
     row.addEventListener('click', () => {
       const from = row.getBoundingClientRect();
       search.value = '';
       render();
       menu.classList.add('naming');
+      panel.classList.add('open');
       grow(panel, from, 320, 16);
-      names.scrollTop = 0;
+      list.scrollTop = 0;
       back.focus({ preventScroll: true });
     });
     back.addEventListener('click', () => {
-      menu.classList.remove('naming');
+      close();
       row.focus({ preventScroll: true });
     });
     search.addEventListener('input', render);
 
     return {
-      close() { menu.classList.remove('naming'); },
-      update() {
-        row.firstElementChild.textContent = saidBy[list] || 'Anyone';
-        row.setAttribute('aria-pressed', String(!!saidBy[list]));
+      close,
+      update(label) {
+        row.querySelector('.filter-chosen').textContent = label;
+        row.setAttribute('aria-pressed', String(!!label));
       }
     };
   }
-  const mainNames = setUpSaidBy('main', $('filter-said'), $('filter-menu'), chosenQuotes, () => {
+
+  /* Author: list is 'main' or 'cd', from() gives the quotes to take names
+     from, and changed() runs after a name is chosen. */
+  function setUpSaidBy(list, row, menu, from, changed) {
+    /* Each name once, A to Z, with how many quotes they're in. */
+    function people() {
+      const found = new Map();
+      from().forEach((q) => {
+        new Map(speakersOf(q).map((by) => [nameKey(by), by])).forEach((name, key) => {
+          if (!found.has(key)) found.set(key, { value: name, label: name, count: 0 });
+          found.get(key).count++;
+        });
+      });
+      const name = saidBy[list];
+      if (name) {
+        const same = found.get(nameKey(name));
+        found.set(nameKey(name), { value: name, label: same ? same.label : name, count: same ? same.count : 0 });
+      }
+      return Array.from(found.values()).sort((a, b) => a.label.localeCompare(b.label));
+    }
+    const chooser = setUpChooser(row, menu, {
+      title: 'Author', any: 'Anyone', searchWords: 'Search names', nothing: 'No one by that name.',
+      options: people,
+      chosen: () => saidBy[list],
+      choose(name) { saidBy[list] = name; changed(); }
+    });
+    return { close: chooser.close, update() { chooser.update(saidBy[list]); } };
+  }
+  function mainFilterChosen() {
     closeFilterMenu();
     updateFilterUI();
     renderList();
-  });
+  }
+  const mainNames = setUpSaidBy('main', $('filter-said'), $('filter-menu'), chosenQuotes, mainFilterChosen);
   const cdNames = setUpSaidBy('cd', $('cd-filter-said'), $('cd-filter-menu'), () => collectionQuotes, () => {
     closeCollectionFilterMenu();
     const c = collections.find((x) => x.id === activeCollectionId);
     if (c) renderCollectionQuotes(c);
+  });
+
+  /* ---- Filter by collection ---- */
+  function chosenCollection() {
+    return (fromCollection && collections.find((c) => c.id === fromCollection)) || null;
+  }
+  const mainCollection = setUpChooser($('filter-collection'), $('filter-menu'), {
+    title: 'Collection', any: 'Any collection', searchWords: 'Search collections', nothing: 'No collection by that name.',
+    /* No meta means it's still loading or was deleted. */
+    options: () => collections.filter((c) => c.meta).map((c) => ({
+      value: c.id,
+      label: c.name,
+      count: Object.values(c.quotes || {}).filter((q) => q && q.text && !blocks[q.addedByUid]).length,
+      collection: c
+    })),
+    chosen: () => fromCollection,
+    choose(cid) { fromCollection = cid; mainFilterChosen(); }
   });
 
   /* ---- List ---- */
@@ -8992,17 +9066,19 @@
 
   /* Whether one of the quotes in my own list is shown. */
   function matchesOwner(q) {
+    const c = chosenCollection();
+    if (c) return collectionHasQuote(c, q);
     return (q.sharedBy ? owners.others : owners.mine) ||
       (owners.collections && collections.some((c) => isSharedCollection(c) && collectionHasQuote(c, q)));
   }
 
-  /* Quotes in shared collections that aren't also in my own list, each once,
+  /* Quotes in these collections (all shared ones, unless told) that aren't also in my own list, each once,
      even if it's in several. */
-  function quotesOnlyInCollections() {
+  function quotesOnlyInCollections(from = collections.filter(isSharedCollection)) {
     const seen = new Set(quotes.map((q) => quoteKey(q.text)));
     const myIds = new Set(quotes.map((q) => q.id));
     const found = [];
-    collections.filter(isSharedCollection).forEach((c) => {
+    from.forEach((c) => {
       Object.entries(c.quotes || {}).forEach(([quoteId, q]) => {
         if (!q || typeof q.text !== 'string' || !q.text || blocks[q.addedByUid] || myIds.has(q.sourceId)) return;
         const key = quoteKey(q.text);
@@ -9014,9 +9090,12 @@
     return found;
   }
 
-  /* Everything the "Whose quotes" boxes let in. */
+  /* Everything in the chosen collection, whoever added it. Without one,
+     everything the "Whose quotes" choices let in. */
   function chosenQuotes() {
     const own = quotes.filter(matchesOwner);
+    const c = chosenCollection();
+    if (c) return own.concat(quotesOnlyInCollections([c]));
     return owners.collections ? own.concat(quotesOnlyInCollections()) : own;
   }
 
@@ -9162,7 +9241,8 @@
 
     empty.hidden = shown.length > 0;
     if (shown.length === 0) {
-      const places = [
+      const only = chosenCollection();
+      const places = only ? ['“' + only.name + '”'] : [
         owners.mine && 'your own quotes',
         owners.others && 'quotes shared with you',
         owners.collections && 'your shared collections'
@@ -9172,7 +9252,7 @@
         empty.textContent = 'Loading your quotes…';
       } else if (!places.length) {
         empty.textContent = 'Nothing is turned on under “Whose quotes”. Press the filter button to choose.';
-      } else if (quotes.length === 0 && chosen.length === 0) {
+      } else if (!only && quotes.length === 0 && chosen.length === 0) {
         empty.textContent = 'No quotes yet. The best ones are the throwaway lines — write them down before they fade.';
       } else if (matching.length) {
         empty.textContent = flaggedHiddenText(matching.length);
@@ -9184,16 +9264,16 @@
         empty.textContent = 'Nothing matches “' + $('search').value.trim() + '”' + suffix + '.';
       } else if (saidBy.main) {
         empty.textContent = 'No ' + (favOnly ? 'favorites' : 'quotes') + ' said by ' + saidBy.main +
-          (where ? ' among ' + where : '') + '.';
+          (where ? (only ? ' in ' : ' among ') + where : '') + '.';
       } else if (favOnly) {
-        empty.textContent = 'No favorites' + (where ? ' among ' + where : '') + ' yet' +
-          (owners.mine ? ' — press the star on one.' : '.');
+        empty.textContent = 'No favorites' + (where ? (only ? ' in ' : ' among ') + where : '') + ' yet' +
+          (!only && owners.mine ? ' — press the star on one.' : '.');
       } else {
         empty.textContent = 'Nothing in ' + where + ' yet.';
       }
       /* Friends' quotes are left out by default, so say when they're what
          the person is looking for. */
-      const elsewhere = !places.length || owners.others ? 0
+      const elsewhere = only || !places.length || owners.others ? 0
         : quotes.filter((q) => q.sharedBy && (!favOnly || q.fav) && matchesSaidBy(q, saidBy.main) && matchesSearch(q, query) && !hiddenByFlag(q)).length;
       if (elsewhere) {
         empty.textContent += ' There ' + (elsewhere === 1 ? 'is 1' : 'are ' + elsewhere) +
@@ -9201,7 +9281,7 @@
       }
     }
 
-    fillList(list, [query, favOnly, Object.values(owners), saidBy.main, hideFlagged].join('|'), shown, (q) => {
+    fillList(list, [query, favOnly, Object.values(owners), saidBy.main, fromCollection, hideFlagged].join('|'), shown, (q) => {
       if (q.collection) return collectionCard(q.collection, q, 'list');
       const li = document.createElement('li');
       li.dataset.id = q.id;
@@ -9386,16 +9466,21 @@
 
   function updateFilterUI() {
     $('filter-fav').setAttribute('aria-pressed', String(favOnly));
-    $('filter-flagged').setAttribute('aria-pressed', String(hideFlagged));
+    $('filter-flagged').setAttribute('aria-pressed', String(!hideFlagged));
     document.querySelectorAll('.filter-option[data-owner]').forEach((btn) => {
       btn.setAttribute('aria-checked', String(owners[btn.dataset.owner]));
     });
-    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || hideFlagged || !!saidBy.main || Object.keys(owners).some((k) => owners[k] !== startingOwners[k])));
+    $('filter-toggle').setAttribute('aria-pressed', String(favOnly || hideFlagged || !!saidBy.main || !!fromCollection || Object.keys(owners).some((k) => owners[k] !== startingOwners[k])));
     mainNames.update();
+    const c = chosenCollection();
+    mainCollection.update(c ? c.name : '');
+    $('filter-collection').hidden = !c && !collections.some((x) => x.meta);
+    /* A chosen collection shows all its quotes, so these don't apply. */
+    $('filter-owners').hidden = !!c;
   }
 
   function closeFilterMenu() {
-    closeMenu($('filter-menu'), $('filter-toggle'), () => mainNames.close());
+    closeMenu($('filter-menu'), $('filter-toggle'), () => { mainNames.close(); mainCollection.close(); });
   }
 
   $('filter-toggle').addEventListener('click', (e) => {
