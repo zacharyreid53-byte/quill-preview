@@ -1906,6 +1906,74 @@
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
 
+  /* Guess who said it, the game in a shared collection (#/game). */
+  #cd-play { display: inline-flex; align-items: center; gap: var(--s1); margin-left: auto; }
+  #cd-play[hidden] { display: none; }
+  #cd-play:not([hidden]) + .manage-btn { margin-left: calc(-1 * var(--s1)); }
+  #cd-play.live { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  #game-view h2:focus { outline: none; }
+  #game-view .panel p { margin: 0; overflow-wrap: anywhere; }
+  #game-setup, #game-lobby, #game-play, #game-over { display: flex; flex-direction: column; gap: var(--s2); }
+  #game-setup[hidden], #game-lobby[hidden], #game-play[hidden], #game-over[hidden] { display: none; }
+  #game-view h2, #game-count, #game-waiting { margin: 0; }
+  #game-count, #game-waiting { font-size: var(--type-label); line-height: var(--line-label); color: var(--glass-soft); overflow-wrap: anywhere; }
+  #game-time { height: var(--s1); border-radius: 999px; background: var(--glass-line); overflow: hidden; }
+  #game-time > div { height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; }
+  #game-quote li { cursor: default; }
+  #game-quote .speaker.asked { color: var(--accent); }
+  .game-choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s1); }
+  .game-choices button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s1);
+    min-height: var(--s8);
+    min-width: 0;
+    background: var(--glass-tile);
+    border-color: var(--glass-line);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
+    font-weight: 600;
+  }
+  .game-choices button span { min-width: 0; overflow-wrap: anywhere; }
+  .game-choices button:disabled { opacity: 1; }
+  .game-choices button.other { color: var(--glass-soft); font-weight: 400; }
+  .game-choices button.mine { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+  .game-choices button.right { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .game-choices button.wrong { border-color: var(--danger); color: var(--danger); }
+  #game-result { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  #game-result:empty, #game-status:empty { display: none; }
+  #game-status { margin: var(--s2) 0 0; }
+  #game-live { display: flex; flex-wrap: wrap; gap: var(--s1); list-style: none; margin: 0; padding: 0; }
+  #game-live li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--half);
+    max-width: 100%;
+    padding: calc(var(--half) - 1px) var(--in1);
+    background: var(--glass-tile);
+    border: 1px solid var(--glass-line);
+    border-radius: 999px;
+    font-size: var(--type-label); line-height: var(--line-label);
+  }
+  #game-live .icon { width: 1rem; height: 1rem; }
+  #game-live li.done { color: var(--accent); }
+  #game-live li.missed { color: var(--danger); }
+  #game-live .game-name { overflow-wrap: anywhere; }
+  #game-live .game-points { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .game-scores { list-style: none; margin: 0; padding: 0; }
+  .game-scores li { display: flex; align-items: center; gap: var(--s2); padding: var(--s1) 0; }
+  .game-scores li + li { padding-top: var(--in1); border-top: 1px solid var(--line); }
+  .game-scores .game-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .game-scores .winner { font-weight: 600; }
+  .game-scores .game-points { font-variant-numeric: tabular-nums; }
+  html[data-bg="photo"] #game-play > :is(h2, p:not(:empty)), html[data-bg="photo"] :is(#game-setup, #game-lobby, #game-over) > h2 {
+    width: fit-content;
+    padding: var(--half) var(--s2);
+    background: var(--photo-plate);
+    border-radius: var(--s2);
+  }
+
   /* A small initial in each speaker's colour, for anyone who turns it on under
      Account & settings. nameWithInitial sets --hue; without one it's grey. */
   .initial {
@@ -2011,6 +2079,7 @@
   <symbol id="i-stop" viewBox="0 0 24 24"><path d="M7 7h10v10H7z" /></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M12 4.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.7C4.3 15 3.5 13.4 3.5 11.5c0-4 3.5-7 8.5-7z" /></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></symbol>
 </svg>
 
@@ -2744,7 +2813,7 @@
 
   <section>
     <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
-    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2><button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button></div>
+    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2><button type="button" class="manage-btn" id="cd-play" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dice" /></svg><span>Play</span></button><button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button></div>
     <div class="list-top">
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
@@ -3182,6 +3251,10 @@
         <p>For one collection, open it, tap <strong>Manage</strong> and turn off <strong>Tell me when someone adds a quote</strong>. To mute them all, use <strong>New quotes</strong> in <a href="#/account">Account &amp; settings</a>.</p>
       </details>
       <details>
+        <summary>How do I play Guess who said it?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open a collection you share with someone and tap <strong>Play</strong>. Everyone else opens the same collection on their own phone and taps <strong>Join</strong>. You all see the same quote, and get a point for naming who said it. It needs quotes from at least two people. Sensitive quotes are left out unless whoever starts the game turns them on.</p>
+      </details>
+      <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin, change the cover and delete the collection.</p>
       </details>
@@ -3277,6 +3350,68 @@
     <p class="status" id="deleted-status" role="status"></p>
     <ul class="quotes" id="deleted-list"></ul>
     <div class="empty" id="deleted-empty">Nothing here. Quotes you delete will show up here.</div>
+  </section>
+</div>
+
+<!-- ============ Guess who said it, the game in a shared collection (#/game) ============ -->
+<div class="wrap" id="game-view" hidden>
+  <header>
+    <div class="header-left">
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+      </div>
+    </div>
+  </header>
+  <section>
+    <button type="button" class="back-btn" id="game-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg><span></span></button>
+
+    <div id="game-setup">
+      <h2 id="game-setup-title" tabindex="-1">Guess who said it</h2>
+      <form class="panel" id="game-form">
+        <p>Everyone plays on their own phone. Quill shows a quote from this collection, and you each have 20 seconds to guess who said it.</p>
+        <label>How many quotes
+          <select id="game-rounds"><option>5</option><option selected>10</option><option>20</option></select>
+        </label>
+        <label class="check-row" id="game-sensitive-row"><input type="checkbox" id="game-sensitive"> <span>Include sensitive quotes</span></label>
+        <p class="form-hint" id="game-hint" role="status"></p>
+        <div class="form-actions"><button type="submit" class="primary" id="game-create">Start a game</button></div>
+      </form>
+    </div>
+
+    <div id="game-lobby" hidden>
+      <h2 id="game-lobby-title" tabindex="-1"></h2>
+      <div class="panel">
+        <p id="game-lobby-text"></p>
+        <ul class="game-scores" id="game-players"></ul>
+        <div class="form-actions">
+          <button type="button" class="primary" id="game-join">Join</button>
+          <button type="button" class="primary" id="game-begin">Begin</button>
+          <button type="button" class="quiet" id="game-lobby-leave">Leave game</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-play" hidden>
+      <p id="game-count"></p>
+      <div id="game-time" aria-hidden="true"><div></div></div>
+      <h2 id="game-question" tabindex="-1">Who said it?</h2>
+      <ul class="quotes" id="game-quote"></ul>
+      <div class="game-choices" id="game-choices" role="group" aria-labelledby="game-question"></div>
+      <p id="game-result" role="status"></p>
+      <p id="game-waiting"></p>
+      <ul id="game-live" aria-label="Scores"></ul>
+      <div class="form-actions"><button type="button" class="quiet" id="game-leave">Leave game</button></div>
+    </div>
+
+    <div id="game-over" hidden>
+      <h2 id="game-over-title" tabindex="-1"></h2>
+      <div class="panel"><ul class="game-scores" id="game-scores"></ul></div>
+      <div class="form-actions">
+        <button type="button" class="primary" id="game-again">Play again</button>
+        <button type="button" id="game-done">Done</button>
+      </div>
+    </div>
+    <p class="form-error" id="game-status" role="alert"></p>
   </section>
 </div>
 
@@ -3573,6 +3708,7 @@
     $('help-view').hidden = name !== 'help';
     $('deleted-view').hidden = name !== 'deleted';
     $('reports-view').hidden = name !== 'reports';
+    $('game-view').hidden = name !== 'game';
     showDock(name);
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
@@ -3621,6 +3757,10 @@
       if (!me) { location.replace('#/login'); }
       else if (!activeCollectionId) { location.replace('#/collections'); }
       else { showPage('manage'); renderCollectionDetail(); window.scrollTo(0, 0); }
+    } else if (location.hash === '#/game') {
+      if (!me) { location.replace('#/login'); }
+      else if (!activeCollectionId) { location.replace('#/collections'); }
+      else { showPage('game'); openGame(); }
     } else if (location.hash === '#/friends') {
       if (me) showPage('friends');
       else location.replace('#/login');
@@ -3652,7 +3792,7 @@
   /* ---- Tabs and the + button ----
      They stay on every page once signed in, except while editing a quote,
      where a stray tap would lose the changes. */
-  const PAGE_TAB = { app: 'app', collections: 'collections', collection: 'collections', manage: 'collections', friends: 'friends' };
+  const PAGE_TAB = { app: 'app', collections: 'collections', collection: 'collections', manage: 'collections', game: 'collections', friends: 'friends' };
   function showDock(name) {
     $('dock').hidden = ['boot', 'login', 'edit'].includes(name);
     $('add-quote-toggle').hidden = name !== 'app';
@@ -3917,16 +4057,19 @@
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
       }, () => upsertCollection(cid, { quotes: null }));
+      /* Denied until the database rules know about games, which leaves the
+         Play button hidden. */
+      const onGame = onValue(ref(db, 'collections/' + cid + '/game'), (s) => gameChanged(cid, s.val()), () => gameChanged(cid, undefined));
       const onComments = onValue(ref(db, 'collections/' + cid + '/comments'), (s) => {
         upsertCollection(cid, { comments: s.val() || {} });
       }, () => {}); /* denied until the new database rules are published */
-      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes, onComments]);
+      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes, onComments, onGame]);
     });
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) {
       /* Left, deleted, or taken out by the owner while it was on screen. */
       setActiveCollection(null);
-      if (location.hash === '#/collection' || location.hash === '#/manage') location.hash = '#/collections';
+      if (['#/collection', '#/manage', '#/game'].includes(location.hash)) location.hash = '#/collections';
     }
     collections.forEach(saveSeen);
     refreshCollectionViews();
@@ -4470,6 +4613,7 @@
         b.textContent = text;
         card.appendChild(b);
       };
+      if (gameIsLive(c.game)) badge('playing', 'playing');
       const unseen = countUnseen(c);
       if (newCollections.has(c.id)) badge('new', 'new');
       else if (unseen > 0) badge('new', (unseen > 99 ? '99+' : unseen) + ' new');
@@ -4986,6 +5130,8 @@
     $('cd-manage').setAttribute('aria-label', 'Manage ' + c.name +
       (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
     renderCollectionManage(c);
+    renderPlayButton(c);
+    if (currentPage === 'game') renderGame();
 
     renderCollectionQuotes(c);
   }
@@ -5300,6 +5446,7 @@
     const pendingInvitees = Object.keys(c.invites || {});
     await dropCollectionLink(c.id);
     await remove(ref(db, 'collections/' + c.id + '/quotes'));
+    await removeQuietly('collections/' + c.id + '/game');
     await remove(ref(db, 'collections/' + c.id + '/media'));
     await removeQuietly('collections/' + c.id + '/comments');
     for (const uid of members) {
@@ -10843,6 +10990,490 @@
     updateNotes();
   }
 
+  /* ---- Guess who said it ----
+     A game for everyone in a collection, each on their own phone. It lives at
+     collections/$cid/game, one at a time, and holds no quotes, only their ids:
+       deck     { uid, created, total, sensitive, questions: [{ quote, answer, choices }] }, never changed
+       turn     { at, step: 'lobby' | 'ask' | 'told' | 'over', since }
+       players  { uid: when they joined }
+       answers  { at: { uid: which choice } }
+     Nobody is in charge once it starts. Every phone watches the clock, and the
+     first to notice that time is up, or that everyone has answered, moves the
+     turn on. So the game carries on if the person who started it leaves. */
+  const ASK_TIME = 20000;
+  const TOLD_TIME = 6000;
+  /* When nobody has moved a game on for this long, they've all gone. The
+     database rules have the same two limits. */
+  const LOBBY_LASTS = 30 * 60 * 1000;
+  const TURN_LASTS = 2 * 60 * 1000;
+  /* Names that don't say who it was. */
+  const NOBODY = new Set(['unknown', 'anonymous', 'anon', 'someone', 'no one', 'nobody', 'n/a', '?', '-']);
+  let gameTimer = null;
+  let gameDrawn = '';    /* the question on screen, so it isn't drawn again under a finger */
+  let gameShown = '';    /* the part of the page on screen */
+  let gameMoving = false;
+  let seenOver = 0;      /* the finished game I've pressed Play again on */
+  let screenLock = null;
+
+  function gameNow() { return Date.now() + clockOffset; }
+  function gameIsWhole(g) { return !!(g && g.deck && g.turn && g.deck.questions); }
+  function gameIsLive(g) {
+    if (!gameIsWhole(g) || g.turn.step === 'over') return false;
+    return gameNow() - g.turn.since < (g.turn.step === 'lobby' ? LOBBY_LASTS : TURN_LASTS);
+  }
+  function iAmPlaying(g) { return !!(g && g.players && g.players[me.uid]); }
+  function activeCollection() { return collections.find((x) => x.id === activeCollectionId); }
+  function gameRef(c, path) { return ref(db, 'collections/' + c.id + '/game' + (path ? '/' + path : '')); }
+  function answerOf(g, at, uid) {
+    const all = (g.answers || {})[at];
+    const a = all && all[uid];
+    return typeof a === 'number' ? a : null;
+  }
+
+  /* value is undefined when games can't be read, and null when there's none. */
+  function gameChanged(cid, value) {
+    const c = collections.find((x) => x.id === cid);
+    if (!c) { upsertCollection(cid, { }); gameChanged(cid, value); return; }
+    const was = gameIsLive(c.game);
+    c.game = value;
+    if (gameIsLive(value) !== was) renderCollectionsList();
+    if (cid !== activeCollectionId) return;
+    renderPlayButton(c);
+    if (currentPage === 'game') renderGame();
+  }
+
+  function renderPlayButton(c) {
+    const live = gameIsLive(c.game);
+    $('cd-play').hidden = c.game === undefined || (!live && !isSharedCollection(c));
+    $('cd-play').classList.toggle('live', live);
+    $('cd-play').lastElementChild.textContent = !live ? 'Play' : iAmPlaying(c.game) ? 'Resume' : 'Join';
+    $('cd-play').setAttribute('aria-label', (live ? $('cd-play').lastElementChild.textContent : 'Play') + ' Guess who said it');
+  }
+
+  function shuffled(list) {
+    const all = list.slice();
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    return all;
+  }
+
+  /* The speakers of a quote who can be asked about: named, and not given away
+     by their own name being in the words. */
+  function guessable(q) {
+    const plain = (text) => nameKey(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const words = ' ' + plain((partsOf(q) || [q]).map((p) => p.text).join(' ')) + ' ';
+    return [...new Map(speakersOf(q).map((by) => [nameKey(by), by])).values()]
+      .filter((by) => plain(by) && !NOBODY.has(nameKey(by)) && !words.includes(' ' + plain(by) + ' '));
+  }
+
+  /* What a game can be made from: each quote once, and every name to guess
+     from. */
+  function gamePool(c) {
+    const all = Object.entries(c.quotes || {}).map(([id, q]) => ({ ...q, id }))
+      .filter((q) => typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
+    const names = new Map();
+    const seen = new Set();
+    const list = [];
+    all.filter((q) => !flagOf(q) || (!hideFlagged && $('game-sensitive').checked)).forEach((q) => {
+      speakersOf(q).forEach((by) => { if (!NOBODY.has(nameKey(by)) && !names.has(nameKey(by))) names.set(nameKey(by), by); });
+      const key = quoteKey(q.text);
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (guessable(q).length) list.push(q);
+    });
+    /* Needs at least one wrong name that isn't also in the quote. */
+    const usable = list.filter((q) => [...names.keys()].some((key) => !speakersOf(q).map(nameKey).includes(key)));
+    return { quotes: usable, names, sensitive: all.some((q) => flagOf(q)) };
+  }
+
+  /* Someone with hundreds of quotes comes up more than someone with two, but
+     not hundreds of times more, or their name would always be the best guess. */
+  function dealQuestions(pool, total) {
+    const asked = pool.quotes.map((q) => ({ q, answer: shuffled(guessable(q))[0] }));
+    const counts = new Map();
+    asked.forEach((a) => counts.set(nameKey(a.answer), (counts.get(nameKey(a.answer)) || 0) + 1));
+    return asked
+      .map((a) => ({ ...a, order: -Math.log(1 - Math.random()) * Math.sqrt(counts.get(nameKey(a.answer))) }))
+      .sort((a, b) => a.order - b.order)
+      .slice(0, total)
+      .map(({ q, answer }) => {
+        const inQuote = new Set(speakersOf(q).map(nameKey));
+        const wrong = shuffled([...pool.names].filter(([key]) => !inQuote.has(key)).map(([, name]) => name)).slice(0, 3);
+        const choices = shuffled([answer, ...wrong]);
+        return { quote: q.id, answer: choices.indexOf(answer), choices: choices.map((name) => name.slice(0, 200)) };
+      });
+  }
+
+  function playersOf(c) {
+    const g = c.game;
+    const last = g.turn.at - (g.turn.step === 'ask' || g.turn.step === 'lobby' ? 1 : 0);
+    return Object.keys(g.players || {}).map((uid) => {
+      let score = 0;
+      for (let at = 0; at <= last; at++) if (answerOf(g, at, uid) === g.deck.questions[at].answer) score++;
+      return { uid, joined: g.players[uid], name: ((c.members || {})[uid] || {}).name || 'Someone who left', score };
+    }).sort((a, b) => b.score - a.score || a.joined - b.joined);
+  }
+
+  /* Whether anyone is still thinking. Someone who let the last two go by has
+     probably put their phone away, so the others don't wait for them. */
+  function stillWaiting(g) {
+    const at = g.turn.at;
+    return Object.keys(g.players || {}).some((uid) => {
+      if (answerOf(g, at, uid) !== null) return false;
+      const gone = at > 1 && g.players[uid] < g.turn.since - 2 * (ASK_TIME + TOLD_TIME) &&
+        answerOf(g, at - 1, uid) === null && answerOf(g, at - 2, uid) === null;
+      return !gone;
+    });
+  }
+
+  function gameFailed(e) {
+    $('game-status').textContent = isDenied(e) ? 'That didn’t work. The game may have changed, so try again.' : 'Couldn’t reach Quill. Check your connection.';
+  }
+
+  /* Moves the turn on, unless another phone got there first. */
+  async function moveTurn(c, step, at) {
+    if (gameMoving) return;
+    const from = c.game.turn;
+    gameMoving = true;
+    try {
+      await runTransaction(gameRef(c, 'turn'), (turn) => {
+        if (!turn) return turn;   /* not read yet; it runs again with the real one */
+        if (turn.at !== from.at || turn.step !== from.step || turn.since !== from.since) return undefined;
+        return { at, step, since: serverTimestamp() };
+      }, { applyLocally: false });
+    } catch (e) { /* another phone moved it, or there's no connection: the next tick looks again */ }
+    gameMoving = false;
+  }
+
+  function tickGame() {
+    const c = activeCollection();
+    if (currentPage !== 'game' || !c || !me) { stopGameTimer(); return; }
+    const g = c.game;
+    const live = gameIsLive(g);
+    if (!live || g.turn.step === 'lobby') {
+      if (gameShown !== gamePart(c)) renderGame();   /* it was left for too long */
+      return;
+    }
+    const spent = gameNow() - g.turn.since;
+    const time = g.turn.step === 'ask' ? ASK_TIME : TOLD_TIME;
+    $('game-time').firstElementChild.style.transform = 'scaleX(' + Math.min(1, Math.max(0, 1 - spent / time)) + ')';
+    const last = g.turn.at + 1 >= g.deck.total;
+    if (g.turn.step === 'told') {
+      $('game-waiting').textContent = (last ? 'Scores in ' : 'Next quote in ') + Math.min(TOLD_TIME / 1000, Math.max(1, Math.ceil((time - spent) / 1000)));
+    }
+    if (!iAmPlaying(g)) return;
+    if (g.turn.step === 'ask' && (spent >= ASK_TIME || !stillWaiting(g))) moveTurn(c, 'told', g.turn.at);
+    else if (g.turn.step === 'told' && spent >= TOLD_TIME) moveTurn(c, last ? 'over' : 'ask', last ? g.turn.at : g.turn.at + 1);
+  }
+  function stopGameTimer() {
+    clearInterval(gameTimer);
+    gameTimer = null;
+    gameShown = '';
+    keepScreenOn(false);
+  }
+
+  /* A phone that locks itself misses questions. Not every browser can stop it. */
+  async function keepScreenOn(on) {
+    try {
+      if (on && !screenLock && navigator.wakeLock && !document.hidden) {
+        screenLock = 'asking';
+        const lock = await navigator.wakeLock.request('screen');
+        if (screenLock !== 'asking') { lock.release(); return; }
+        screenLock = lock;
+        lock.addEventListener('release', () => { if (screenLock === lock) screenLock = null; });
+      } else if (!on && screenLock) {
+        const lock = screenLock;
+        screenLock = null;
+        if (lock !== 'asking') await lock.release();
+      }
+    } catch (e) { screenLock = null; }
+  }
+
+  function openGame() {
+    gameShown = '';
+    gameDrawn = '';
+    $('game-status').textContent = '';
+    if (!gameTimer) gameTimer = setInterval(tickGame, 250);
+    renderGame();
+  }
+
+  function gamePart(c) {
+    const g = c.game;
+    if (gameIsLive(g)) return g.turn.step === 'lobby' || !iAmPlaying(g) ? 'lobby' : 'play';
+    /* The scores stay up for a while, for anyone who comes back to them. */
+    const played = gameIsWhole(g) && g.turn.step === 'over' && g.answers && g.players && gameNow() - g.turn.since < LOBBY_LASTS;
+    return played && seenOver !== g.deck.created ? 'over' : 'setup';
+  }
+
+  function renderGame() {
+    const c = activeCollection();
+    if (!c || !me) return;
+    const part = gamePart(c);
+    const moved = part !== gameShown;
+    gameShown = part;
+    $('game-back').lastElementChild.textContent = c.name;
+    ['setup', 'lobby', 'play', 'over'].forEach((name) => { $('game-' + name).hidden = name !== part; });
+    if (part === 'setup') renderGameSetup(c);
+    if (part === 'lobby') renderGameLobby(c);
+    if (part === 'play') renderGamePlay(c);
+    if (part === 'over') renderGameOver(c);
+    keepScreenOn(part === 'play' || (part === 'lobby' && iAmPlaying(c.game)));
+    if (!moved) return;
+    $('game-status').textContent = '';
+    window.scrollTo(0, 0);
+    if (part !== 'play') $('game-' + part + '-title').focus({ preventScroll: true });
+  }
+
+  function renderGameSetup(c) {
+    const pool = gamePool(c);
+    /* Someone who hides sensitive quotes everywhere isn't asked. */
+    $('game-sensitive-row').hidden = hideFlagged || !pool.sensitive;
+    const count = pool.quotes.length;
+    $('game-create').disabled = !count || c.game === undefined || !isSharedCollection(c);
+    let hint = '';
+    if (!isSharedCollection(c)) hint = 'You’re the only one in this collection. Invite someone under Manage first.';
+    else if (!count) hint = 'This needs quotes from at least two different people in this collection.';
+    else if (count < Number($('game-rounds').value)) hint = 'There are enough quotes here for ' + count + '.';
+    if ($('game-hint').textContent !== hint) $('game-hint').textContent = hint;
+  }
+
+  function gameRow(p, points) {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.className = 'game-name';
+    name.textContent = p.name;
+    li.appendChild(name);
+    if (points !== undefined) {
+      const number = document.createElement('span');
+      number.className = 'game-points';
+      number.textContent = points;
+      li.appendChild(number);
+    }
+    return li;
+  }
+
+  function renderGameLobby(c) {
+    const g = c.game;
+    const playing = iAmPlaying(g);
+    const waiting = g.turn.step === 'lobby';
+    const players = playersOf(c).sort((a, b) => a.joined - b.joined);
+    const starter = ((c.members || {})[g.deck.uid] || {}).name || 'Someone';
+    $('game-lobby-title').textContent = playing ? 'Waiting for players' : waiting ? starter + ' started a game' : 'A game is on';
+    $('game-lobby-text').textContent = (playing
+      ? 'Ask everyone to open ' + c.name + ' on their phone and tap Join.'
+      : waiting ? 'Guess who said each quote. ' + g.deck.total + (g.deck.total === 1 ? ' quote' : ' quotes') + ', 20 seconds each.'
+      : 'They’re on quote ' + (g.turn.at + 1) + ' of ' + g.deck.total + '. You can still join.') +
+      (g.deck.sensitive ? ' Includes sensitive quotes.' : '');
+    const list = $('game-players');
+    list.textContent = '';
+    players.forEach((p) => list.appendChild(gameRow(p, waiting ? undefined : p.score)));
+    $('game-join').hidden = playing;
+    $('game-begin').hidden = !playing;
+    $('game-begin').disabled = players.length < 2;
+    $('game-lobby-leave').hidden = !playing;
+  }
+
+  /* The quote, with the speaker being asked about left out until the answer. */
+  function gameCard(c, question, told) {
+    const li = document.createElement('li');
+    const q = (c.quotes || {})[question.quote];
+    if (!q || !q.text || blocks[q.addedByUid]) {
+      const gone = document.createElement('p');
+      gone.className = 'note';
+      gone.textContent = q && q.text ? 'This quote is from someone you blocked.' : 'This quote was removed from the collection.';
+      li.appendChild(gone);
+      return li;
+    }
+    const answer = question.choices[question.answer];
+    const block = quoteBlock(q);
+    const parts = partsOf(q);
+    if (parts && !told) {
+      block.querySelectorAll('.speaker').forEach((el, i) => {
+        if (nameKey(parts[i].by).slice(0, 200) !== nameKey(answer)) return;
+        el.textContent = 'Who said this?';
+        el.classList.add('asked');
+      });
+    }
+    li.appendChild(block);
+    if (!told) return li;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (!parts) {
+      const by = document.createElement('span');
+      by.className = 'by';
+      nameWithInitial(by, q.by);
+      meta.appendChild(by);
+    }
+    const said = fmtSaid(q.said);
+    if (said) {
+      const date = document.createElement('span');
+      date.className = 'date';
+      date.textContent = said;
+      meta.appendChild(date);
+    }
+    if (meta.childNodes.length) li.appendChild(meta);
+    if (q.note) {
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = q.note;
+      li.appendChild(note);
+    }
+    return li;
+  }
+
+  function renderGamePlay(c) {
+    const g = c.game;
+    const { at, step } = g.turn;
+    const told = step === 'told';
+    const question = g.deck.questions[at];
+    const mine = answerOf(g, at, me.uid);
+    const players = playersOf(c);
+    $('game-count').textContent = c.name + ' · Quote ' + (at + 1) + ' of ' + g.deck.total;
+
+    const key = [g.deck.created, at, step, mine, !!(c.quotes || {})[question.quote]].join('|');
+    if (key !== gameDrawn) {
+      const asked = [g.deck.created, at].join('|') + '|';
+      const fresh = !gameDrawn.startsWith(asked);
+      gameDrawn = key;
+      $('game-quote').textContent = '';
+      $('game-quote').appendChild(gameCard(c, question, told));
+      $('game-choices').textContent = '';
+      question.choices.forEach((name, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const label = document.createElement('span');
+        label.textContent = name;
+        b.appendChild(label);
+        b.disabled = told || mine !== null;
+        const right = told && i === question.answer;
+        if (right) b.className = 'right';
+        else if (i === mine) b.className = told ? 'wrong' : 'mine';
+        else if (b.disabled) b.className = 'other';
+        if (right || i === mine) b.prepend(icon(told && !right ? 'close' : 'check'));
+        b.addEventListener('click', () => sendGuess(c, at, i));
+        $('game-choices').appendChild(b);
+      });
+      const answer = question.choices[question.answer];
+      $('game-result').textContent = !told ? '' : mine === question.answer ? 'Right! It was ' + answer + '.'
+        : mine === null ? 'Time’s up. It was ' + answer + '.'
+        : 'Not ' + question.choices[mine] + '. It was ' + answer + '.';
+      if (fresh) {
+        window.scrollTo(0, 0);
+        $('game-question').focus({ preventScroll: true });
+        if (!calm.matches && $('game-quote').animate) {
+          $('game-quote').animate([{ opacity: 0, transform: 'translateY(1rem)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
+        }
+      }
+    }
+
+    const live = $('game-live');
+    live.textContent = '';
+    let answered = 0;
+    players.forEach((p) => {
+      const a = answerOf(g, at, p.uid);
+      if (a !== null) answered++;
+      const li = gameRow(p, p.score);
+      const right = a === question.answer;
+      if (told ? right : a !== null) { li.classList.add('done'); li.prepend(icon('check')); }
+      else if (told) { li.classList.add('missed'); li.prepend(icon('close')); }
+      live.appendChild(li);
+    });
+    if (!told) $('game-waiting').textContent = answered + ' of ' + players.length + (answered === 1 ? ' has' : ' have') + ' answered';
+    tickGame();
+  }
+
+  function renderGameOver(c) {
+    const ranked = playersOf(c);
+    const best = ranked[0].score;
+    const winners = ranked.filter((p) => p.score === best);
+    $('game-over-title').textContent = !best ? 'Nobody got one right'
+      : winners.length > 1 && winners.length === ranked.length ? 'It’s a tie!'
+      : winners.length > 1 ? listNames(winners.map((p) => p.name)) + ' tie!'
+      : winners[0].uid === me.uid ? 'You win!' : winners[0].name + ' wins!';
+    const list = $('game-scores');
+    list.textContent = '';
+    ranked.forEach((p) => {
+      const li = gameRow(p, p.score + ' of ' + c.game.deck.total);
+      if (best && p.score === best) li.className = 'winner';
+      list.appendChild(li);
+    });
+  }
+
+  async function sendGuess(c, at, choice) {
+    const g = c.game;
+    if (!gameIsLive(g) || g.turn.step !== 'ask' || g.turn.at !== at || answerOf(g, at, me.uid) !== null) return;
+    buzz();
+    $('game-status').textContent = '';
+    try {
+      await set(gameRef(c, 'answers/' + at + '/' + me.uid), choice);
+    } catch (e) {
+      /* Too late is no surprise: the answer is on screen by then. */
+      if (!isDenied(e)) gameFailed(e);
+    }
+  }
+
+  async function leaveGame() {
+    const c = activeCollection();
+    if (!c || !iAmPlaying(c.game)) return;
+    /* The last one out ends it, so nobody is invited to an empty game. */
+    const alone = Object.keys(c.game.players).length === 1;
+    location.hash = '#/collection';
+    try {
+      if (alone) await set(gameRef(c, 'turn'), { at: c.game.turn.at, step: 'over', since: serverTimestamp() });
+      await remove(gameRef(c, 'players/' + me.uid));
+    } catch (e) { /* they'd be skipped after two questions anyway */ }
+  }
+
+  $('cd-play').addEventListener('click', () => { location.hash = '#/game'; });
+  $('game-back').addEventListener('click', () => { location.hash = '#/collection'; });
+  $('game-done').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game) seenOver = c.game.deck.created;
+    location.hash = '#/collection';
+  });
+  $('game-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const c = activeCollection();
+    if (!c) return;
+    const questions = dealQuestions(gamePool(c), Number($('game-rounds').value));
+    if (!questions.length) { renderGame(); return; }
+    $('game-create').disabled = true;
+    $('game-status').textContent = '';
+    try {
+      await set(gameRef(c), {
+        deck: {
+          uid: me.uid, created: serverTimestamp(), total: questions.length, questions,
+          sensitive: questions.some((x) => flagOf(c.quotes[x.quote]))
+        },
+        turn: { at: 0, step: 'lobby', since: serverTimestamp() },
+        players: { [me.uid]: serverTimestamp() }
+      });
+    } catch (err) {
+      gameFailed(err);
+    }
+    if (currentPage === 'game') renderGame();
+  });
+  ['game-rounds', 'game-sensitive'].forEach((id) => $(id).addEventListener('change', renderGame));
+  $('game-join').addEventListener('click', async () => {
+    const c = activeCollection();
+    if (!c) return;
+    try { await set(gameRef(c, 'players/' + me.uid), serverTimestamp()); } catch (e) { gameFailed(e); }
+  });
+  $('game-begin').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game && c.game.turn.step === 'lobby') moveTurn(c, 'ask', 0);
+  });
+  $('game-leave').addEventListener('click', leaveGame);
+  $('game-lobby-leave').addEventListener('click', leaveGame);
+  $('game-again').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game) seenOver = c.game.deck.created;
+    renderGame();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && currentPage === 'game' && me) renderGame(); });
+
   /* ---- Language filter ----
      Covers only what other people will see: shared quotes, collections and
      names. Ordinary swearing is fine; slurs aren't. Letters are rotated by 13
@@ -11364,6 +11995,11 @@
       }
       if (meta.ownerUid === uid) {
         await update(ref(db, 'collections/' + cid + '/meta'), { ownerUid: others[0], ownerName: members[others[0]].name || 'Someone' });
+      }
+      await gone('collections/' + cid + '/game/players/' + uid);
+      const game = await read('game');
+      for (const at of Object.keys(game.answers || {})) {
+        if (uid in (game.answers[at] || {})) await gone('collections/' + cid + '/game/answers/' + at + '/' + uid);
       }
       await gone('collections/' + cid + '/members/' + uid);
     }
