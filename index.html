@@ -2976,6 +2976,10 @@
         <summary>How do I get a quote every day?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>In <a href="#/account">Account &amp; settings</a>, turn on <strong>Daily quote</strong> and pick a time.</p>
       </details>
+      <details id="help-widget" hidden>
+        <summary>How do I put quotes on my Home Screen?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Touch and hold an empty spot on your Home Screen, tap <strong>Edit</strong>, then <strong>Add Widget</strong>, and search for Quill. To choose what it shows, touch and hold the widget and tap <strong>Edit Widget</strong>. Pick all your quotes, your favorites or one collection, and how often the quote changes. Sensitive quotes stay hidden unless you turn that off there. Quotes other people add to a collection appear after you next open Quill. Widgets need iOS 17 or later.</p>
+      </details>
     </div>
   </section>
 
@@ -3639,12 +3643,15 @@
     refreshCollectionViews();
     updateRequestBadges();
     if (owners.collections) renderList();
+    collectionsListed = true;
+    syncWidget();
   }
 
   function upsertCollection(cid, patch) {
     let c = collections.find((x) => x.id === cid);
     if (!c) { c = { id: cid, name: '', members: {}, meta: null }; collections.push(c); }
     if ('meta' in patch) {
+      c.metaLoaded = true;
       c.meta = patch.meta;
       c.name = (patch.meta && patch.meta.name) || c.name || 'Untitled';
       c.ownerUid = patch.meta && patch.meta.ownerUid;
@@ -3662,6 +3669,7 @@
     updateRequestBadges();
     /* The main list shows which collections a quote is already in. */
     if ('quotes' in patch || owners.collections) renderList();
+    syncWidget();
   }
 
   /* Only the owner and admins can read who is invited, and that changes while
@@ -5306,10 +5314,39 @@
   function openFromPush(page) {
     if (!me) return;
     if (page === 'friends') location.hash = '#/friends';
+    if (page.startsWith('quote/')) showQuote(page.slice('quote/'.length));
     if (page.startsWith('collection/')) {
       openWhenListed = page.slice('collection/'.length);
       openListedCollection();
     }
+  }
+  /* Opens one of my quotes, wherever it is in the list. */
+  function showQuote(id) {
+    const q = quotes.find((x) => x.id === id);
+    if (!q) return;
+    $('search').value = '';
+    favOnly = false;
+    saidBy.main = '';
+    if (!matchesOwner(q)) owners[q.sharedBy ? 'others' : 'mine'] = true;
+    setSelectMode(false);
+    updateFilterUI();
+    openId = id;
+    location.hash = '#/app';
+    route();
+    renderList();
+    const list = $('list');
+    const long = longLists.list;
+    const at = long.quotes.findIndex((x) => x.id === id);
+    if (at < 0) return; /* a sensitive quote, and they're hidden */
+    while (long.count <= at) {
+      list.append(...long.quotes.slice(long.count, long.count + PAGE).map(long.makeCard));
+      long.count += PAGE;
+    }
+    /* After the page has put itself back where it was. */
+    requestAnimationFrame(() => {
+      const li = list.querySelector('li[data-id="' + CSS.escape(id) + '"]');
+      if (li) li.scrollIntoView({ block: 'center' });
+    });
   }
   function openListedCollection() {
     if (!openWhenListed || !collectionUnsubs.has(openWhenListed)) return;
@@ -5586,6 +5623,7 @@
       if (me) forgetCachedQuotes(me.uid);
       if (native) native.clearReminder();
       me = null;
+      clearWidget();
       openWhenListed = '';
       $('swipe-lesson').close();
       tabScroll = {};
@@ -9035,6 +9073,7 @@
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
     quotesLoaded = loaded;
     renderList();
+    syncWidget();
   }
 
   /* ---- Language filter ----
@@ -9307,6 +9346,7 @@
     $('initials-on').checked = initialsOn;
     $('reminder-section').hidden = !native;
     $('help-reminder').hidden = !native;
+    $('help-widget').hidden = !(native && native.widget);
     const canPush = !!(native && native.push);
     $('help-push').hidden = $('help-notify').hidden = $('notify-section').hidden = !canPush;
     $('notify-status').textContent = '';
@@ -9327,6 +9367,7 @@
     const theme = e.target.value;
     window.quillTheme.set(theme);
     if (native) native.setTheme(theme);
+    syncWidget();
     try {
       if (theme === 'auto') localStorage.removeItem('quill.theme');
       else localStorage.setItem('quill.theme', theme);
@@ -9335,6 +9376,7 @@
 
   $('font-choices').addEventListener('change', (e) => {
     document.documentElement.dataset.font = e.target.value;
+    syncWidget();
     try { localStorage.setItem('quill.font', e.target.value); } catch (err) { /* this visit only */ }
   });
 
@@ -9472,6 +9514,50 @@
   /* Keeps upcoming reminders in step with edits and deletions. */
   function syncReminder() {
     if (native && native.reminder()) native.setReminder(native.reminder(), reminderTexts()).catch(() => {});
+  }
+
+  /* ---- Home Screen widget (iPhone app) ----
+     Keeps a copy of my quotes and collections where the widget can read it, on
+     this iPhone only. ios/App/Shared/QuoteLibrary.swift has the same fields.
+     Nothing is saved until everything has loaded, so a slow or missing
+     connection can't empty the widget. */
+  let collectionsListed = false;
+  let widgetTimer = 0;
+  function syncWidget() {
+    if (!native || !native.widget) return;
+    clearTimeout(widgetTimer);
+    widgetTimer = setTimeout(() => {
+      const library = me && widgetLibrary();
+      if (library) native.widget.save(library);
+    }, 400);
+  }
+  function clearWidget() {
+    clearTimeout(widgetTimer);
+    collectionsListed = false;
+    if (native && native.widget) native.widget.clear();
+  }
+  function widgetLibrary() {
+    const loaded = (cid) => collections.some((c) => c.id === cid && c.quotes && c.metaLoaded);
+    if (!quotesLoaded || !collectionsListed || !Array.from(collectionUnsubs.keys()).every(loaded)) return null;
+    const forWidget = (q) => ({
+      id: q.id,
+      lines: partsOf(q) || [{ text: q.text, by: q.by || '' }],
+      fav: !!q.fav,
+      mine: !q.sharedBy,
+      sensitive: !!flagOf(q)
+    });
+    return {
+      theme: document.documentElement.dataset.theme || 'auto',
+      font: document.documentElement.dataset.font || 'classic',
+      quotes: quotes.map(forWidget),
+      collections: collections.map((c) => ({
+        id: c.id,
+        name: c.name,
+        quotes: Object.keys(c.quotes).map((id) => ({ ...c.quotes[id], id }))
+          .filter((q) => typeof q.text === 'string' && q.text && !blocks[q.addedByUid])
+          .map(forWidget)
+      }))
+    };
   }
 
   /* ---- Delete account ----

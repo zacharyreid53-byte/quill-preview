@@ -1,14 +1,20 @@
 # Builds the iPhone app and uploads it to App Store Connect, where it shows up in TestFlight.
 # Nothing reaches the public App Store from here. Run it by hand from the Actions tab.
+# With "Upload" off, it only checks that Apple will sign the app.
 name: Upload to TestFlight
 
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload it to TestFlight
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-concurrency: testflight
+concurrency: ${{ inputs.upload && 'testflight' || 'testflight-check' }}
 
 jobs:
   upload:
@@ -31,6 +37,7 @@ jobs:
           KEY_ID: ${{ secrets.APPLE_KEY_ID }}
           ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
           PRIVATE_KEY: ${{ secrets.APPLE_PRIVATE_KEY }}
+          UPLOAD: ${{ inputs.upload }}
         run: |
           for name in KEY_ID ISSUER_ID PRIVATE_KEY; do
             if [ -z "${!name}" ]; then echo "::error::The repository secret APPLE_$name is missing"; exit 1; fi
@@ -49,6 +56,7 @@ jobs:
           for part in "$app"/Frameworks/*; do
             if [ -e "$part" ]; then codesign --force --sign - "$part"; fi
           done
+          codesign --force --sign - --entitlements ios/App/QuillWidget/QuillWidget.entitlements "$app/PlugIns/QuillWidget.appex"
           codesign --force --sign - --entitlements ios/App/App/App.entitlements "$app"
           # Sign a copy first and check that Apple's signing kept them.
           cp ExportOptions.plist "$RUNNER_TEMP/check.plist"
@@ -60,5 +68,13 @@ jobs:
           if [ "$(plutil -extract aps-environment raw "$RUNNER_TEMP/signed.plist")" != production ]; then
             echo "::error::The signed app can't receive notifications"; exit 1
           fi
+          # The app and the widget share quotes through an app group. Both need it.
+          for part in App.app App.app/PlugIns/QuillWidget.appex; do
+            codesign -d --entitlements - --xml "$RUNNER_TEMP/check/Payload/$part" > "$RUNNER_TEMP/signed.plist"
+            if ! grep -q group.com.quillquotebook.app "$RUNNER_TEMP/signed.plist"; then
+              echo "::error::$part was signed without the app group, so the widget would be empty"; exit 1
+            fi
+          done
+          if [ "$UPLOAD" != true ]; then echo "Signed fine. Not uploading."; exit 0; fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Quill.xcarchive" \
             -exportOptionsPlist ExportOptions.plist -exportPath "$RUNNER_TEMP/export" "${auth[@]}"

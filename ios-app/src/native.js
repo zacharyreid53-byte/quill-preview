@@ -1,6 +1,6 @@
 /* What the iPhone app can do that the website can't. index.html looks for
    window.QuillNative and leaves these out when it isn't there. */
-import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -84,6 +84,13 @@ PushNotifications.addListener('pushNotificationActionPerformed', ({ notification
   openWaiting();
 });
 
+/* The Home Screen widget. The iPhone side is ios/App/App/WidgetPlugin.swift. */
+const homeWidget = registerPlugin('QuillWidget');
+homeWidget.addListener('open', ({ page }) => {
+  openedPage = page;
+  openWaiting();
+});
+
 const push = {
   /* 'prompt' until they've been asked, then 'granted' or 'denied'. */
   state: async () => {
@@ -97,7 +104,7 @@ const push = {
     return PushNotifications.register();
   },
   stop() { onPhone = () => {}; },
-  /* Also called for the notification that opened Quill, which can come first. */
+  /* Also called for the notification or widget that opened Quill, which can come first. */
   onOpen(go) {
     onOpenPage = go;
     openWaiting();
@@ -106,6 +113,10 @@ const push = {
 
 window.QuillNative = {
   push,
+  widget: {
+    save: (library) => homeWidget.save({ json: JSON.stringify(library) }).catch((e) => console.error(e)),
+    clear: () => homeWidget.clear().catch((e) => console.error(e))
+  },
   setTheme,
   tap: () => { Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}); },
   saved: () => { Haptics.notification({ type: NotificationType.Success }).catch(() => {}); },

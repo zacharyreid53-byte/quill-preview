@@ -33,6 +33,11 @@ jobs:
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Draw the Home Screen widget
+        run: |
+          swiftc -parse-as-library scripts/draw-widget.swift ios/App/Shared/QuoteLibrary.swift \
+            ios/App/QuillWidget/QuotePicker.swift ios/App/QuillWidget/QuoteView.swift -o "$RUNNER_TEMP/draw-widget"
+          "$RUNNER_TEMP/draw-widget"
       - name: Open it in a simulator
         run: |
           id=$(xcrun simctl list devices available -j | node -e '
