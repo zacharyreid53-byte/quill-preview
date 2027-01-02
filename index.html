@@ -2223,6 +2223,8 @@
   <symbol id="i-quotes" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 9h8M8 12.5h5" /></symbol>
   <symbol id="i-collections" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6 6.5h12M8 3h8" /></symbol>
   <symbol id="i-friends" viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.3 2.7-5.5 6.5-5.5s6.5 2.2 6.5 5.5M16 4.4a3.5 3.5 0 0 1 0 6.3M18.5 15c1.9.8 3 2.5 3 5" /></symbol>
+  <symbol id="i-collection-one" viewBox="0 0 24 24"><path d="M6 10h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM6 6.5h12M8 3h8" /><path d="M12 15.5h.01" stroke-width="4" /></symbol>
+  <symbol id="i-collection-none" viewBox="0 0 24 24"><path d="M12 10h6a2 2 0 0 1 2 2v6M17 21H6a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2M10.5 6.5H18M8 3h8M3 3l18 18" /></symbol>
   <symbol id="i-person" viewBox="0 0 24 24"><path d="M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5c0-3.5 3.2-6 7.5-6s7.5 2.5 7.5 6" /></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M12 3.5v10M8 9.5l4 4 4-4M4 14.5V18a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5" /></symbol>
@@ -3424,7 +3426,7 @@
       </details>
       <details>
         <summary>How do I find a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, what one person said (<strong>Author</strong>), or everything in one <strong>Collection</strong>. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
+        <p>Type in the search box above your quotes. The filter button beside it shows only your favorites, what one person said (<strong>Author</strong>), or quotes in any, one or no <strong>Collection</strong>. Tap a choice again to turn it off. Under <strong>Whose quotes</strong>, turn on any mix of your own quotes, ones shared with you, and ones in a shared collection.</p>
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3919,7 +3921,11 @@
   let collectingUndo = [];  /* what its Undo button puts back */
   let favOnly = false;
   const saidBy = { main: '', cd: '' };   /* show only quotes this person said, on the main list and in a collection; '' for anyone */
-  let fromCollection = '';   /* id of the one collection the main list shows, or '' */
+  /* The main list's Collection filter: a collection's id, ANY_COLLECTION for
+     quotes in at least one, NO_COLLECTION for quotes in none, or '' when it's off. */
+  const ANY_COLLECTION = '$any';
+  const NO_COLLECTION = '$none';
+  let fromCollection = '';
   /* Whose quotes the main list shows; any mix can be on. mine: my own, others:
      shared with me, collections: anything in a collection I share with people. */
   const startingOwners = { mine: true, others: false, collections: false };
@@ -4323,10 +4329,10 @@
     collections.forEach(saveSeen);
     refreshCollectionViews();
     updateRequestBadges();
-    const left = fromCollection && !wanted.has(fromCollection);
+    const left = fromCollection && !fromCollection.startsWith('$') && !wanted.has(fromCollection);
     if (left) fromCollection = '';
     updateFilterUI();
-    if (owners.collections || left) renderList();
+    if (owners.collections || fromCollection || left) renderList();
   }
 
   function upsertCollection(cid, patch) {
@@ -5573,7 +5579,7 @@
   }
 
   function closeCollectionFilterMenu() {
-    closeMenu($('cd-filter-menu'), $('cd-filter-toggle'), () => cdNames.close());
+    closeMenu($('cd-filter-menu'), $('cd-filter-toggle'), () => closePanels($('cd-filter-menu')));
   }
 
   $('cd-filter-toggle').addEventListener('click', () => {
@@ -8967,16 +8973,48 @@
     return !name || speakersOf(q).some((by) => nameKey(by) === nameKey(name));
   }
 
-  /* A choice in a filter menu that opens a list to pick from, in place of the
-     menu's other choices. options() gives [{ value, label, count, collection }],
-     chosen() the value picked, '' for any, and choose(value) picks one. */
-  function setUpChooser(row, menu, { title, any, searchWords, nothing, options, chosen, choose }) {
+  /* A panel that row opens in place of a filter menu's other choices, with a
+     Back button. A panel opened from another one goes back to that one. */
+  function setUpPanel(row, menu, title, opened, parent) {
     const panel = document.createElement('div');
     panel.className = 'said-panel';
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'filter-option said-back';
     back.append(icon('back'), title);
+    panel.appendChild(back);
+    menu.appendChild(panel);
+    row.addEventListener('click', () => {
+      const from = row.getBoundingClientRect();
+      if (opened) opened();
+      if (parent) parent.classList.remove('open');
+      menu.classList.add('naming');
+      panel.classList.add('open');
+      grow(panel, from, 320, 16);
+      back.focus({ preventScroll: true });
+    });
+    back.addEventListener('click', () => {
+      panel.classList.remove('open');
+      if (parent) parent.classList.add('open');
+      else menu.classList.remove('naming');
+      row.focus({ preventScroll: true });
+    });
+    return panel;
+  }
+  function closePanels(menu) {
+    menu.classList.remove('naming');
+    menu.querySelectorAll('.said-panel.open').forEach((panel) => panel.classList.remove('open'));
+  }
+
+  /* A choice in a filter menu that opens a list to pick from. options() gives
+     [{ value, label, count, collection }], chosen() the value picked, and
+     choose(value) picks one. any names the choice of '', if the list has one. */
+  function setUpChooser(row, menu, { title, any, searchWords, nothing, options, chosen, choose, parent }) {
+    const panel = setUpPanel(row, menu, title, () => {
+      search.value = '';
+      render();
+      requestAnimationFrame(() => { list.scrollTop = 0; });
+    }, parent);
     const search = document.createElement('input');
     search.type = 'search';
     search.placeholder = searchWords;
@@ -8984,8 +9022,7 @@
     search.autocomplete = 'off';
     const list = document.createElement('div');
     list.className = 'filter-people';
-    panel.append(back, search, list);
-    menu.appendChild(panel);
+    panel.append(search, list);
 
     function add({ value, label, count, collection }) {
       const b = document.createElement('button');
@@ -9020,7 +9057,7 @@
       /* A short list doesn't need searching. */
       search.hidden = all.length <= 8 && !key;
       list.textContent = '';
-      if (!key) add({ value: '', label: any });
+      if (!key && any) add({ value: '', label: any });
       const shown = all.filter((o) => nameKey(o.label).includes(key));
       shown.forEach(add);
       if (key && !shown.length) {
@@ -9031,33 +9068,12 @@
       }
     }
 
-    function close() {
-      menu.classList.remove('naming');
-      panel.classList.remove('open');
-    }
-    row.addEventListener('click', () => {
-      const from = row.getBoundingClientRect();
-      search.value = '';
-      render();
-      menu.classList.add('naming');
-      panel.classList.add('open');
-      grow(panel, from, 320, 16);
-      list.scrollTop = 0;
-      back.focus({ preventScroll: true });
-    });
-    back.addEventListener('click', () => {
-      close();
-      row.focus({ preventScroll: true });
-    });
     search.addEventListener('input', render);
 
-    return {
-      close,
-      update(label) {
-        row.querySelector('.filter-chosen').textContent = label;
-        row.setAttribute('aria-pressed', String(!!label));
-      }
-    };
+  }
+  function showChoice(row, label) {
+    row.querySelector('.filter-chosen').textContent = label;
+    row.setAttribute('aria-pressed', String(!!label));
   }
 
   /* Author: list is 'main' or 'cd', from() gives the quotes to take names
@@ -9079,13 +9095,13 @@
       }
       return Array.from(found.values()).sort((a, b) => a.label.localeCompare(b.label));
     }
-    const chooser = setUpChooser(row, menu, {
+    setUpChooser(row, menu, {
       title: 'Author', any: 'Anyone', searchWords: 'Search names', nothing: 'No one by that name.',
       options: people,
       chosen: () => saidBy[list],
       choose(name) { saidBy[list] = name; changed(); }
     });
-    return { close: chooser.close, update() { chooser.update(saidBy[list]); } };
+    return { update() { showChoice(row, saidBy[list]); } };
   }
   function mainFilterChosen() {
     closeFilterMenu();
@@ -9103,8 +9119,34 @@
   function chosenCollection() {
     return (fromCollection && collections.find((c) => c.id === fromCollection)) || null;
   }
-  const mainCollection = setUpChooser($('filter-collection'), $('filter-menu'), {
-    title: 'Collection', any: 'Any collection', searchWords: 'Search collections', nothing: 'No collection by that name.',
+  /* Any, specific or none. Tapping the one that's on turns the filter off. */
+  function pickCollection(value) {
+    fromCollection = fromCollection === value ? '' : value;
+    mainFilterChosen();
+  }
+  const collectionPanel = setUpPanel($('filter-collection'), $('filter-menu'), 'Collection');
+  const collectionRow = (name, label) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'filter-option filter-pick';
+    const words = document.createElement('span');
+    words.textContent = label;
+    b.append(icon(name), words);
+    collectionPanel.appendChild(b);
+    return b;
+  };
+  const anyCollection = collectionRow('collections', 'Any collection');
+  const oneCollection = collectionRow('collection-one', 'Specific collection');
+  const noCollection = collectionRow('collection-none', 'No collection');
+  anyCollection.addEventListener('click', () => pickCollection(ANY_COLLECTION));
+  noCollection.addEventListener('click', () => pickCollection(NO_COLLECTION));
+  oneCollection.classList.add('filter-said');
+  const oneChosen = document.createElement('span');
+  oneChosen.className = 'filter-chosen';
+  oneCollection.append(oneChosen, icon('back'));
+  setUpChooser(oneCollection, $('filter-menu'), {
+    title: 'Specific collection', searchWords: 'Search collections', nothing: 'No collection by that name.',
+    parent: collectionPanel,
     /* No meta means it's still loading or was deleted. */
     options: () => collections.filter((c) => c.meta).map((c) => ({
       value: c.id,
@@ -9113,7 +9155,7 @@
       collection: c
     })),
     chosen: () => fromCollection,
-    choose(cid) { fromCollection = cid; mainFilterChosen(); }
+    choose: pickCollection
   });
 
   /* ---- List ---- */
@@ -9125,7 +9167,11 @@
   function matchesOwner(q) {
     const c = chosenCollection();
     if (c) return collectionHasQuote(c, q);
-    return (q.sharedBy ? owners.others : owners.mine) ||
+    const inAny = () => collections.some((x) => collectionHasQuote(x, q));
+    if (fromCollection === ANY_COLLECTION) return inAny();
+    const own = q.sharedBy ? owners.others : owners.mine;
+    if (fromCollection === NO_COLLECTION) return own && !inAny();
+    return own ||
       (owners.collections && collections.some((c) => isSharedCollection(c) && collectionHasQuote(c, q)));
   }
 
@@ -9147,12 +9193,14 @@
     return found;
   }
 
-  /* Everything in the chosen collection, whoever added it. Without one,
+  /* Everything in the chosen collection, or in any, whoever added it. Without one,
      everything the "Whose quotes" choices let in. */
   function chosenQuotes() {
     const own = quotes.filter(matchesOwner);
     const c = chosenCollection();
     if (c) return own.concat(quotesOnlyInCollections([c]));
+    if (fromCollection === ANY_COLLECTION) return own.concat(quotesOnlyInCollections(collections));
+    if (fromCollection === NO_COLLECTION) return own;
     return owners.collections ? own.concat(quotesOnlyInCollections()) : own;
   }
 
@@ -9298,13 +9346,15 @@
 
     empty.hidden = shown.length > 0;
     if (shown.length === 0) {
-      const only = chosenCollection();
-      const places = only ? ['“' + only.name + '”'] : [
+      const one = chosenCollection();
+      const only = one ? '“' + one.name + '”' : fromCollection === ANY_COLLECTION ? 'your collections' : '';
+      const outside = fromCollection === NO_COLLECTION;
+      const places = only ? [only] : [
         owners.mine && 'your own quotes',
         owners.others && 'quotes shared with you',
-        owners.collections && 'your shared collections'
+        owners.collections && !outside && 'your shared collections'
       ].filter(Boolean);
-      const where = places.length === 3 ? '' : places.join(' or ');
+      const where = places.length === 3 ? '' : places.join(' or ') + (outside ? ' outside your collections' : '');
       if (!quotesLoaded && quotes.length === 0) {
         empty.textContent = 'Loading your quotes…';
       } else if (!places.length) {
@@ -9331,7 +9381,7 @@
       /* Friends' quotes are left out by default, so say when they're what
          the person is looking for. */
       const elsewhere = only || !places.length || owners.others ? 0
-        : quotes.filter((q) => q.sharedBy && (!favOnly || q.fav) && matchesSaidBy(q, saidBy.main) && matchesSearch(q, query) && !hiddenByFlag(q)).length;
+        : quotes.filter((q) => q.sharedBy && (!outside || !collections.some((x) => collectionHasQuote(x, q))) && (!favOnly || q.fav) && matchesSaidBy(q, saidBy.main) && matchesSearch(q, query) && !hiddenByFlag(q)).length;
       if (elsewhere) {
         empty.textContent += ' There ' + (elsewhere === 1 ? 'is 1' : 'are ' + elsewhere) +
           ' from friends — press the filter button and turn on “Shared with me”.';
@@ -9530,14 +9580,18 @@
     $('filter-toggle').setAttribute('aria-pressed', String(favOnly || hideFlagged || !!saidBy.main || !!fromCollection || Object.keys(owners).some((k) => owners[k] !== startingOwners[k])));
     mainNames.update();
     const c = chosenCollection();
-    mainCollection.update(c ? c.name : '');
-    $('filter-collection').hidden = !c && !collections.some((x) => x.meta);
-    /* A chosen collection shows all its quotes, so these don't apply. */
-    $('filter-owners').hidden = !!c;
+    showChoice($('filter-collection'), c ? c.name : { [ANY_COLLECTION]: 'Any', [NO_COLLECTION]: 'None' }[fromCollection] || '');
+    showChoice(oneCollection, c ? c.name : '');
+    anyCollection.setAttribute('aria-pressed', String(fromCollection === ANY_COLLECTION));
+    noCollection.setAttribute('aria-pressed', String(fromCollection === NO_COLLECTION));
+    $('filter-collection').hidden = !fromCollection && !collections.some((x) => x.meta);
+    /* A chosen collection, or any, shows all its quotes, so these don't apply. */
+    $('filter-owners').hidden = !!c || fromCollection === ANY_COLLECTION;
+    document.querySelector('[data-owner="collections"]').hidden = fromCollection === NO_COLLECTION;
   }
 
   function closeFilterMenu() {
-    closeMenu($('filter-menu'), $('filter-toggle'), () => { mainNames.close(); mainCollection.close(); });
+    closeMenu($('filter-menu'), $('filter-toggle'), () => closePanels($('filter-menu')));
   }
 
   $('filter-toggle').addEventListener('click', (e) => {
