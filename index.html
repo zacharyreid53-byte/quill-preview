@@ -1092,25 +1092,10 @@
   #year-dialog .share-picture { height: min(36rem, 62vh); }
   #year-undated { margin: 0; }
   #year-undated:empty { display: none; }
-  .note-body p { margin: 0; }
-  .note-body button { margin-top: var(--s1); }
 
   /* Year in quotes. Its screens are posters, so they keep their own colours
      in light and dark, and their big words are off the type scale on purpose. */
-  .year-banner, #story { --sheet: #2C55D9; --on: #FFF8EA; --pop: #F4C463; }
-  #notes .note-card.year-banner {
-    background: var(--sheet);
-    border: none;
-    padding: var(--s2);
-  }
-  .year-banner .note-body, .year-banner .note-dismiss { color: var(--on); }
-  .year-banner .year-banner-title {
-    font-family: var(--font-display);
-    font-size: var(--type-title); line-height: var(--line-title);
-    font-weight: 700;
-    color: var(--pop);
-  }
-  .year-banner .note-body button { background: var(--on); border-color: var(--on); color: #26221C; }
+  #story { --sheet: #2C55D9; --on: #FFF8EA; --pop: #F4C463; }
   #story.add-dialog {
     width: 100vw;
     max-width: none;
@@ -1191,6 +1176,7 @@
   .story-end button { background: transparent; border-color: currentColor; color: inherit; }
   .story-end button:first-child { background: var(--on); border-color: var(--on); color: var(--sheet); }
   .story-status { text-align: center; }
+  .story-again { text-align: center; font-size: var(--type-label); line-height: var(--line-label); }
   .story-status:empty { display: none; }
   @media (prefers-reduced-motion: no-preference) {
     #story-slide.fresh > * { animation: story-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--at, 0) * 140ms); }
@@ -2497,14 +2483,6 @@
   </header>
 
   <div id="notes" hidden>
-    <div class="note-card year-banner" id="year-note" hidden>
-      <div class="note-body">
-        <p class="year-banner-title" id="year-note-title"></p>
-        <p>Who was funniest? It’s time to find out.</p>
-        <button type="button" id="year-note-open">See your year</button>
-      </div>
-      <button type="button" class="note-dismiss" id="year-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
-    </div>
     <div class="note-card" id="privacy-note" hidden>
       <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
@@ -3201,7 +3179,7 @@
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. Tap through to see your funniest person, your most quoted month and more. The last screen is a picture you can send. A new one comes out every year on the Wednesday after Thanksgiving. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
+        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. Tap through to see your funniest person, your most quoted month and more. The last screen is a picture you can send. A new one comes out every year on the Wednesday after Thanksgiving, and opens by itself once. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -9067,12 +9045,39 @@
     const firstThursday = 1 + (4 - new Date(year, 10, 1).getDay() + 7) % 7;
     return now >= new Date(year, 10, firstThursday + 21 + 6);
   }
-  function yearToAnnounce() {
-    const now = new Date();
-    const thisYear = now.getFullYear();
-    const year = now.getMonth() === 0 ? String(thisYear - 1) : recapIsOut(thisYear, now) ? String(thisYear) : '';
-    return !me || !year || noteDismissed(YEAR_NOTE_KEY + year) || quotesOfYear(myOwnQuotes(), year).length < YEAR_LEAST ? '' : year;
+  /* The recap that's news now, or '' if there isn't one. */
+  function yearInSeason() {
+    const now = new Date(), thisYear = now.getFullYear();
+    const year = now.getMonth() === 0 ? thisYear - 1 : recapIsOut(thisYear, now) ? thisYear : 0;
+    return year && quotesOfYear(myOwnQuotes(), year).length >= YEAR_LEAST ? String(year) : '';
   }
+
+  /* In season it opens by itself, once for each person on each device, when
+     they open Quill. If they're already doing something, or there's an invite
+     or the swipe lesson to show, it waits for the next time. */
+  const YEAR_SEEN_KEY = 'quill.yearSeen.';
+  let yearSeen = '';   /* for when nothing can be saved */
+  const yearSeenKey = (year) => YEAR_SEEN_KEY + me.uid + '.' + year;
+  function sawYear(year) {
+    yearSeen = yearSeenKey(year);
+    try { localStorage.setItem(yearSeen, '1'); } catch (e) { /* this visit only */ }
+  }
+  function offerYear() {
+    window.quillOpening.done.then(() => setTimeout(() => {
+      const year = me && yearInSeason();
+      if (!year || yearSeen === yearSeenKey(year) || noteDismissed(yearSeenKey(year))) return;
+      const busy = currentPage !== 'app' || document.hidden || invite || selectMode || openId || window.scrollY > 0 ||
+        document.querySelector('dialog[open], .account-menu.open, .filter-menu:not([hidden])') ||
+        (document.activeElement && document.activeElement.matches('input, textarea, select'));
+      if (!busy) openYear();
+    }, 900));
+  }
+  /* Phones keep apps open for days, so coming back after a while counts too. */
+  let leftAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leftAt = Date.now();
+    else if (quotesLoaded && leftAt && Date.now() - leftAt > 30 * 60 * 1000) offerYear();
+  });
 
   function summarizeYear(list, year) {
     const months = Array(12).fill(0);
@@ -9233,7 +9238,10 @@
     storyAt = 0;
     $('year-title').textContent = yearShown.year ? 'Change your recap' : 'Year in quotes';
     openWindow($(yearShown.year ? 'story' : 'year-dialog'));
-    if (yearShown.year) renderStory(true);
+    if (yearShown.year) {
+      sawYear(yearShown.year);
+      renderStory(true);
+    }
   }
 
   function showYear(year, everyone) {
@@ -9418,7 +9426,7 @@
       change.type = 'button';
       change.addEventListener('click', () => openWindow($('year-dialog')));
       row.append(change);
-      return [img, row, status];
+      return [img, row, status, part('p', 'story-again', 'To see this again, tap your initial at the top of Quill.')];
     }]);
     return slides;
   }
@@ -9821,7 +9829,6 @@
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
   const INSTALL_NOTE_KEY = 'quill.note.install.v1';
-  const YEAR_NOTE_KEY = 'quill.note.year.';
 
   /* Private browsing can throw on localStorage, so every access is guarded —
      a note that can't remember being dismissed is better than a broken page. */
@@ -9855,17 +9862,12 @@
     const showInstall = !noteDismissed(INSTALL_NOTE_KEY) && !alreadyInstalled();
     $('privacy-note').hidden = !showPrivacy;
     $('install-note').hidden = !showInstall;
-    const year = yearToAnnounce();
-    $('year-note').hidden = !year;
-    if (year) $('year-note-title').textContent = 'Your ' + year + ' in quotes is here';
-    $('notes').hidden = !showPrivacy && !showInstall && !year;
+    $('notes').hidden = !showPrivacy && !showInstall;
     if (showInstall) $('install-note-how').textContent = installHowText();
   }
 
   $('privacy-note-x').addEventListener('click', () => dismissNote(PRIVACY_NOTE_KEY));
   $('install-note-x').addEventListener('click', () => dismissNote(INSTALL_NOTE_KEY));
-  $('year-note-x').addEventListener('click', () => dismissNote(YEAR_NOTE_KEY + yearToAnnounce()));
-  $('year-note-open').addEventListener('click', openYear);
   updateNotes();
 
   /* ---- Add / edit / delete ---- */
@@ -10821,9 +10823,10 @@
     if (quotesLoaded && loaded) noticeNew(allQuotes, all, 'add-section');
     allQuotes = all;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
+    const arrived = loaded && !quotesLoaded;
     quotesLoaded = loaded;
     renderList();
-    updateNotes();
+    if (arrived) offerYear();
   }
 
   /* ---- Guess who said it ----
