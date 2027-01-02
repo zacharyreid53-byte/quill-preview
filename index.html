@@ -285,6 +285,16 @@
     --in1: calc(var(--s1) - 1px);
     --in2: calc(var(--s2) - 1px);
 
+    /* Corners are concentric: a rounded part near the corner of a rounded box
+       has the box's radius less the space between them, so the two curves run
+       side by side. Start from the innermost part and add the padding. Pills
+       and circles stay fully round. */
+    --r-field: var(--s1);                            /* 8  fields, covers, swatches in a card */
+    --r-card: calc(var(--r-field) + var(--s2));      /* 24 cards, tiles, panes in a window */
+    --r-window: calc(var(--r-card) + var(--s2));     /* 40 pop-up windows */
+    --r-item: 0.75rem;                               /* 12 choices and search box in a menu */
+    --r-menu: calc(var(--r-item) + var(--s1));       /* 20 menus */
+
     --type-caption: 0.75rem;  --line-caption: 1rem;    /* 12/16 badges, dates */
     --type-label: 0.875rem;   --line-label: 1.5rem;    /* 14/24 labels, hints */
     --type-body: 1rem;        --line-body: 1.5rem;     /* 16/24 fields, buttons */
@@ -375,9 +385,9 @@
     clip-path: inset(var(--edge) var(--edge) calc(100% - var(--edge) - 2rem) calc(100% - var(--edge) - 2rem) round 1rem);
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-menu);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    padding: var(--s1);
+    padding: var(--in1);
     display: flex;
     flex-direction: column;
     gap: var(--half);
@@ -385,7 +395,7 @@
     z-index: 10;
     text-align: left;
   }
-  .account-menu.open { visibility: visible; clip-path: inset(-3rem round 4rem); }
+  .account-menu.open { visibility: visible; clip-path: inset(-3rem round calc(3rem + var(--r-menu))); }
   .account-menu::after {
     content: "";
     position: absolute;
@@ -415,7 +425,7 @@
     background: none;
     text-align: left;
     padding: var(--s1) var(--s1);
-    border-radius: var(--s1);
+    border-radius: var(--r-item);
     font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     cursor: pointer;
@@ -450,7 +460,7 @@
   .hero {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--s4) var(--s4) var(--s3);
     position: relative;
   }
@@ -518,11 +528,11 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     margin: auto;
-    padding: var(--s2);
+    padding: var(--in2);
     background: var(--card);
     color: var(--ink);
     border: 1px solid var(--line);
-    border-radius: 8px;
+    border-radius: var(--r-window);
     box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
   }
   /* With the phone's keyboard up, the window sits in the space above it. */
@@ -543,7 +553,7 @@
   form.add, .panel {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
     display: flex;
     flex-direction: column;
@@ -558,7 +568,7 @@
     color: var(--ink);
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-field);
     padding: calc(0.75rem - 1px) var(--in2);
     width: 100%;
   }
@@ -597,10 +607,11 @@
     overflow: hidden;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-menu);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
   }
-  .who-search { padding: var(--s1); border-bottom: 1px solid var(--line); }
+  .who-search { padding: var(--in1) var(--in1) var(--s1); border-bottom: 1px solid var(--line); }
+  .who-search input:not([type="radio"]):not([type="checkbox"]) { border-radius: var(--r-item); }
   .who-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .who-menu[hidden] { display: none; }
   /* Room to scroll the open list into sight. It stays the same size as the
@@ -676,7 +687,7 @@
     padding: var(--in2);
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
   }
   #select-bar[hidden] { display: none; }
   .select-bar-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); }
@@ -763,9 +774,9 @@
     left: 0;
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-menu);
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    padding: var(--s1);
+    padding: var(--in1);
     display: flex;
     flex-direction: column;
     gap: var(--half);
@@ -787,7 +798,7 @@
     width: 1.25rem;
     height: 1.25rem;
     border: 2px solid var(--ink-soft);
-    border-radius: var(--half);
+    border-radius: calc(var(--r-item) - var(--s1));
     color: var(--accent-ink);
     font-size: var(--type-caption); line-height: 1rem;
     font-weight: 700;
@@ -822,7 +833,7 @@
     background: none;
     text-align: left;
     padding: var(--s1) var(--s1);
-    border-radius: var(--s1);
+    border-radius: var(--r-item);
     font-size: var(--type-label); line-height: var(--line-label);
     color: var(--ink);
     cursor: pointer;
@@ -835,7 +846,7 @@
   ul.quotes li {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
     cursor: pointer;
   }
@@ -898,7 +909,7 @@
   ul.friends li {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
     display: flex;
     align-items: center;
@@ -944,7 +955,7 @@
     background: var(--card);
     border: 1px solid var(--line);
     border-left: 3px solid var(--accent);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
   }
   .note-card + .note-card { margin-top: var(--s1); }
@@ -994,7 +1005,7 @@
   .people-block {
     background: var(--paper);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
     margin-bottom: var(--s2);
   }
@@ -1089,7 +1100,7 @@
 
   .empty {
     border: 1px dashed var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: calc(var(--s3) - 1px);
     color: var(--ink-soft);
     text-align: center;
@@ -1101,7 +1112,7 @@
   #import-view section {
     background: var(--card);
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-card);
     padding: var(--in2);
     display: flex;
     flex-direction: column;
@@ -1160,7 +1171,7 @@
     width: 100%;
     height: 6rem;
     border: 1px solid var(--line);
-    border-radius: var(--s1);
+    border-radius: var(--r-field);
     color: var(--accent);
     font-size: var(--type-title); line-height: var(--line-title);
   }
@@ -1217,11 +1228,10 @@
   #import-view section, ul.quotes li, ul.friends li {
     background: var(--glass-tile);
     border-color: var(--glass-line);
-    border-radius: var(--s2);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
   }
   .note-card { border-left-color: var(--accent); }
-  .empty { border-color: var(--glass-line); border-radius: var(--s2); color: var(--glass-soft); }
+  .empty { border-color: var(--glass-line); color: var(--glass-soft); }
   .list-tools input:not([type="radio"]):not([type="checkbox"]), button.icon-btn, .back-btn, .manage-btn {
     background: var(--glass-tile);
     border-color: var(--glass-line);
@@ -1234,7 +1244,6 @@
   dialog.glass {
     background: var(--glass-sheet);
     border-color: var(--glass-edge);
-    border-radius: var(--s3);
     -webkit-backdrop-filter: blur(24px) saturate(1.6);
     backdrop-filter: blur(24px) saturate(1.6);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 24px 64px rgba(0, 0, 0, 0.3);
@@ -1256,7 +1265,7 @@
     padding: var(--in2);
     background: var(--glass-pane);
     border: 1px solid var(--glass-line);
-    border-radius: var(--s2);
+    border-radius: var(--r-card);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 16px var(--glass-shadow);
   }
   /* Menus float above the cards, so each is a frosted sheet of its own. */
@@ -1265,7 +1274,6 @@
     --line: var(--glass-line);
     background: var(--glass-menu);
     border-color: var(--glass-line);
-    border-radius: var(--s2);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
     box-shadow: inset 0 1px 0 var(--glass-edge), 0 8px 32px rgba(0, 0, 0, 0.18);
@@ -1281,7 +1289,7 @@
     inset: var(--s2) var(--s1) calc(-1 * var(--s1));
     background: var(--glass-under);
     border: 1px solid var(--glass-line);
-    border-radius: var(--s2);
+    border-radius: calc(var(--r-card) - var(--s1));
     /* Only the part below the tile, so its outline doesn't cross the words. */
     clip-path: inset(calc(100% - var(--s1)) 0 0);
     pointer-events: none;
@@ -1496,6 +1504,9 @@
     font-weight: 600;
   }
   .auth-switch button[aria-pressed="true"] { color: var(--accent); }
+  /* Pill buttons as wide as the card, so the card and its fields follow them. */
+  #login-view form.panel { border-radius: var(--r-window); }
+  #login-view form.panel input:not([type="radio"]):not([type="checkbox"]) { border-radius: var(--r-card); }
   .field-note { font-size: var(--type-caption); line-height: var(--line-caption); }
   #login-view .panel > button { min-height: var(--s6); }
   #login-view .panel > button.quiet { min-height: var(--s5); margin: calc(-1 * var(--s1)) 0; color: var(--accent); font-weight: 600; }
@@ -1548,7 +1559,7 @@
   .cover-picker { display: flex; flex-direction: column; gap: var(--s2); }
   .cover-top { display: flex; align-items: flex-end; gap: var(--s2); }
   .cover-top > div { flex: 1; min-width: 0; }
-  .cover-top > .cover { width: 5.5rem; height: 5.5rem; border-radius: var(--s2); font-size: 2.75rem; line-height: 1; }
+  .cover-top > .cover { width: 5.5rem; height: 5.5rem; border-radius: var(--r-field); font-size: 2.75rem; line-height: 1; }
   .cover-options { margin-top: var(--half); display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--s5), 1fr)); gap: var(--s1); }
   .cover-options button {
     width: var(--s5);
