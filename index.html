@@ -1036,7 +1036,32 @@
   .invite-row input { flex: 1; min-width: 0; }
   #invite-dialog .form-error, #invite-dialog .status { margin: 0; overflow-wrap: anywhere; }
   #invite-dialog .form-error:empty, #invite-dialog .status:empty { display: none; }
-  #mg-name { margin-bottom: var(--half); }
+  .manage-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s1); }
+  #mg-name { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .cover-edit { position: relative; flex: none; }
+  .cover-edit .cover { width: 4.5rem; height: 4.5rem; border-radius: var(--r-card); font-size: 2.25rem; line-height: 1; }
+  .cover-edit button {
+    position: absolute;
+    right: calc(-1 * var(--s1));
+    bottom: calc(-1 * var(--s1));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--s4);
+    height: var(--s4);
+    min-height: 0;
+    padding: 0;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .cover-edit button[hidden] { display: none; }
+  /* The whole icon takes the tap, not just the small badge. */
+  .cover-edit button::after { content: ""; position: absolute; right: 0; bottom: 0; width: 4.5rem; height: 4.5rem; }
+  .cover-edit button .icon { width: 1rem; height: 1rem; }
+  /* All the icons scroll by themselves, so Save stays in reach. */
+  #mg-cover > :not(.fewer) > .cover-options { max-height: 15rem; overflow-y: auto; margin-inline: calc(-1 * var(--half)); padding: var(--half); }
   .back-btn {
     display: inline-flex;
     align-items: center;
@@ -2162,6 +2187,7 @@
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.5 4.5 8.5-10" /></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></symbol>
   <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3" /></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4.5L16 4.5a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9 18.5z" /></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16M12 3v3M12 10.5v3M12 18v3" /></symbol>
@@ -2990,16 +3016,14 @@
 
   <section>
     <button type="button" class="back-btn" id="mg-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back to quotes</button>
-    <h2 id="mg-name"></h2>
-    <p class="form-hint" id="mg-owner"></p>
-  </section>
-
-  <section id="mg-cover-section" hidden>
-    <h2>Cover</h2>
-    <div class="panel">
-      <div class="cover-picker" id="mg-cover"></div>
-      <p class="form-hint" id="mg-cover-status" role="status"></p>
+    <div class="manage-title">
+      <div class="cover-edit">
+        <span class="cover" id="mg-icon" aria-hidden="true"></span>
+        <button type="button" id="mg-icon-edit" aria-haspopup="dialog" aria-label="Change the color and icon" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-pencil" /></svg></button>
+      </div>
+      <h2 id="mg-name"></h2>
     </div>
+    <p class="form-hint" id="mg-owner"></p>
   </section>
 
   <section id="cd-requests-section" hidden>
@@ -3032,6 +3056,18 @@
       <button type="button" class="quiet danger" id="cd-delete" hidden>Delete for everyone</button>
     </div>
   </section>
+
+  <dialog class="add-dialog glass" id="cover-dialog" aria-labelledby="cover-title">
+    <h2 id="cover-title">Color and icon</h2>
+    <form class="add" id="cover-form">
+      <div class="cover-picker" id="mg-cover"></div>
+      <div class="form-actions">
+        <button type="submit" class="primary" id="cover-save">Save</button>
+        <button type="button" id="cover-cancel">Cancel</button>
+        <p class="form-error" id="cover-error" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
 
   <dialog class="add-dialog glass" id="invite-dialog" aria-labelledby="invite-title">
     <div class="section-head">
@@ -3389,11 +3425,11 @@
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin (tap <strong>Manage</strong> next to their name), change the cover and delete the collection.</p>
+        <p>Members see the quotes, add their own, comment, and can remove what they added. Admins can also invite people, change the color and icon, remove members and remove anyone’s quotes or comments. The owner can do all of that, choose who is an admin (tap <strong>Manage</strong> next to their name) and delete the collection.</p>
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>If you own the collection, open it and tap <strong>Manage</strong> (the three dots), then pick a color and an icon. Everyone in the collection sees it.</p>
+        <p>If you’re the owner or an admin, open the collection, tap <strong>Manage</strong> (the three dots), then tap the pencil on its icon. Pick a color and an icon and tap <strong>Save</strong>. Everyone in the collection sees it.</p>
       </details>
       <details>
         <summary>How do I report or block someone?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3848,7 +3884,7 @@
     if (name !== 'collection') closeCollectionFilterMenu();
     if (name !== 'collections') { closeCollectionsSortMenu(); closeCollectionDialog(); }
     if (name !== 'friends') $('friend-dialog').close();
-    if (name !== 'manage') $('invite-dialog').close();
+    if (name !== 'manage') { $('invite-dialog').close(); $('cover-dialog').close(); }
     if (name !== 'app') { $('share-dialog').close(); $('collect-dialog').close(); }
     $('boot-view').hidden = name !== 'boot';
     $('login-view').hidden = name !== 'login';
@@ -4720,14 +4756,32 @@
   const newCover = setUpCoverPicker($('new-cover'), () => {});
   $('collection-name').addEventListener('input', () => newCover.show(newCover.get(), $('collection-name').value));
 
-  const manageCover = setUpCoverPicker($('mg-cover'), async (cover) => {
-    const status = $('mg-cover-status');
-    status.textContent = '';
-    if (!online) { status.textContent = OFFLINE_MESSAGE; return; }
+  /* The collection's colour and icon, changed in a window of their own. Nothing
+     is saved until Save, so others don't see each try. */
+  const manageCover = setUpCoverPicker($('mg-cover'), () => { $('cover-error').textContent = ''; });
+  $('mg-icon-edit').addEventListener('click', () => {
+    const c = collections.find((x) => x.id === activeCollectionId);
+    if (!c) return;
+    manageCover.clear();
+    manageCover.show(coverOf(c), c.name);
+    $('cover-error').textContent = '';
+    openWindow($('cover-dialog'));
+  });
+  $('cover-cancel').addEventListener('click', () => $('cover-dialog').close());
+  $('cover-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const error = $('cover-error');
+    error.textContent = '';
+    if (!online) { error.textContent = OFFLINE_MESSAGE; return; }
+    const cid = activeCollectionId;
+    $('cover-save').disabled = true;
     try {
-      await set(ref(db, 'collections/' + activeCollectionId + '/meta/cover'), cover);
-    } catch (e) {
-      status.textContent = 'Couldn’t save the cover (' + (e.code || e.message || 'error') + ').';
+      await set(ref(db, 'collections/' + cid + '/meta/cover'), manageCover.get());
+      if (cid === activeCollectionId) $('cover-dialog').close();
+    } catch (e2) {
+      error.textContent = 'Couldn’t save it (' + (e2.code || e2.message || 'error') + ').';
+    } finally {
+      $('cover-save').disabled = false;
     }
   });
 
@@ -4917,8 +4971,7 @@
   }
 
   function openManage() {
-    manageCover.clear();
-    ['mg-members-status', 'mg-cover-status', 'mg-notify-status'].forEach((id) => { $(id).textContent = ''; });
+    ['mg-members-status', 'mg-notify-status'].forEach((id) => { $(id).textContent = ''; });
     location.hash = '#/manage';
   }
 
@@ -5312,11 +5365,12 @@
     const ownerName = c.ownerName || 'the owner';
     $('mg-name').textContent = 'Manage ' + c.name;
     $('mg-owner').textContent = owner ? ''
-      : manage ? 'You’re an admin. You can invite people, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
+      : manage ? 'You’re an admin. You can invite people, change the icon, remove members and remove anyone’s quotes. Only ' + ownerName + ' can change roles.'
       : 'You’re a member. Only ' + ownerName + ' and admins can invite or remove people.';
 
-    $('mg-cover-section').hidden = !owner;
-    if (owner) manageCover.show(coverOf(c), c.name);
+    paintCover($('mg-icon'), coverOf(c), c.name);
+    $('mg-icon-edit').hidden = !manage;
+    if (!manage) $('cover-dialog').close();
 
     const list = $('mg-members');
     list.textContent = '';
