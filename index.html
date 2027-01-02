@@ -637,6 +637,25 @@
   }
   .who-option:hover, .who-option.active { background: var(--paper); }
   .who-option[aria-selected="true"] { font-weight: 600; }
+  /* A name, and whose account it's linked to. */
+  .who-option.named { display: flex; align-items: center; gap: var(--s1); padding-block: 0; padding-right: var(--s1); }
+  .who-option.named > span { flex: 1; min-width: 0; padding: var(--s1) 0; }
+  .who-link {
+    display: inline-flex; align-items: center; gap: var(--half);
+    flex: none; max-width: 50%; min-width: 2.75rem; min-height: var(--s5); justify-content: flex-end;
+    margin: 0; padding: 0 var(--s1); border: none; background: none; box-shadow: none;
+    font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; color: var(--accent);
+  }
+  .who-link.set { font-weight: 400; color: var(--ink-soft); }
+  .who-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .who-link .icon { flex: none; width: 1.125rem; height: 1.125rem; color: var(--accent); }
+  #link-body { display: flex; flex-direction: column; gap: var(--s2); }
+  #link-body p { margin: 0; overflow-wrap: anywhere; }
+  #link-body .status:empty { display: none; }
+  .link-friends { max-height: 12rem; overflow-y: auto; }
+  .link-friends label { flex-direction: row; align-items: center; gap: var(--s1); min-height: var(--s5); font-size: var(--type-body); line-height: var(--line-body); color: var(--ink); cursor: pointer; }
+  .link-friends label > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .link-friends label + label { border-top: 1px solid var(--line); }
   /* Stays in sight under a long list. */
   .who-option.new {
     position: sticky;
@@ -928,6 +947,8 @@
   ul.friends .answer-row .danger { color: var(--danger); }
   ul.friends li:has(.answer-row) .friend-name { min-width: 0; overflow-wrap: anywhere; }
 
+  ul.friends .linked-as { flex: 1 0 100%; display: flex; align-items: center; gap: var(--s1); margin-top: calc(-1 * var(--s1)); font-size: var(--type-label); line-height: var(--line-label); color: var(--ink-soft); }
+  ul.friends .linked-as > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   ul.friends .request-when { display: block; font-size: var(--type-label); line-height: var(--line-label); font-weight: 400; color: var(--ink-soft); }
 
   .invite-note p { margin: 0; font-size: var(--type-body); line-height: var(--line-body); overflow-wrap: anywhere; }
@@ -985,7 +1006,6 @@
     cursor: pointer;
   }
 
-  #mg-invite { margin-top: var(--s2); }
   #cd-role { margin: 0; }
   #cd-role-hint { margin-top: calc(-1 * var(--s1)); }
   #cd-friend-picker:empty { display: none; }
@@ -1010,7 +1030,6 @@
   .back-btn:hover { border-color: var(--accent); }
   /* The page is a column with its own gap, so don't stretch or add to it. */
   #import-back { align-self: flex-start; margin-bottom: calc(-1 * var(--s2)); }
-  .manage-btn { display: inline-flex; align-items: center; gap: var(--s1); min-height: var(--s5); font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; }
   .people-block {
     background: var(--paper);
     border: 1px solid var(--line);
@@ -1092,8 +1111,101 @@
   #year-dialog .share-picture { height: min(36rem, 62vh); }
   #year-undated { margin: 0; }
   #year-undated:empty { display: none; }
-  .note-body p { margin: 0; }
-  .note-body button { margin-top: var(--s1); }
+
+  /* Year in quotes. Its screens are posters, so they keep their own colours
+     in light and dark, and their big words are off the type scale on purpose. */
+  #story { --sheet: #2C55D9; --on: #FFF8EA; --pop: #F4C463; }
+  #story.add-dialog {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: calc(var(--s2) + env(safe-area-inset-top)) var(--s3) calc(var(--s3) + env(safe-area-inset-bottom));
+    border: none;
+    border-radius: 0;
+    overflow: hidden;
+    flex-direction: column;
+    background: var(--sheet);
+    color: var(--on);
+    transition: background-color 0.35s;
+  }
+  #story[open], #story.leaving { display: flex; }
+  #story[data-look="gold"] { --sheet: #EDB24A; --on: #26221C; --pop: #1E3FA8; }
+  #story[data-look="ink"] { --sheet: #26221C; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="green"] { --sheet: #1F5A4B; --on: #F8F0E0; --pop: #F4C463; }
+  #story[data-look="clay"] { --sheet: #A63F29; --on: #FFF4E6; --pop: #FFD58A; }
+  #story[data-look="cream"] { --sheet: #F8EFDC; --on: #26221C; --pop: #2C55D9; }
+  @media (min-width: 40rem) {
+    #story.add-dialog {
+      width: 27rem;
+      height: min(48rem, calc(100vh - 4rem));
+      margin: auto;
+      border-radius: var(--r-window);
+    }
+  }
+  #story-bars { display: flex; gap: var(--half); }
+  #story-bars i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; opacity: 0.3; transition: opacity 0.2s; }
+  #story-bars i.done { opacity: 1; }
+  #story-close {
+    position: absolute;
+    top: calc(var(--s3) + env(safe-area-inset-top));
+    right: var(--s1);
+    z-index: 2;
+    width: var(--s6);
+    height: var(--s6);
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+  .story-side[hidden] { display: none; }
+  .story-side { position: absolute; top: 0; bottom: 0; padding: 0; border: none; border-radius: 0; background: none; opacity: 0; }
+  #story-back { left: 0; width: 33%; }
+  #story-next { right: 0; width: 67%; }
+  .story-side:focus-visible { opacity: 1; outline: 2px solid currentColor; outline-offset: calc(-1 * var(--s1)); }
+  #story-slide { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: var(--s2); padding-top: var(--s5); }
+  #story-slide > * { margin: 0; overflow-wrap: anywhere; }
+  .story-lead { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--line-title); }
+  .story-big { font-family: var(--font-display); font-weight: 700; color: var(--pop); font-size: 3.5rem; line-height: 1.1; }
+  .story-big.short { font-size: 6rem; line-height: 1; }
+  .story-big.long { font-size: 2.5rem; }
+  .story-small { font-size: var(--type-quote); line-height: var(--line-quote); }
+  .story-quote { font-family: var(--font-display); font-size: 1.875rem; line-height: 1.3; }
+  .story-quote.long { font-size: var(--type-title); line-height: var(--line-title); }
+  @media (max-height: 42rem) { .story-quote.long { font-size: var(--type-quote); line-height: var(--line-quote); } }
+  .story-hint { opacity: 0.8; }
+  .story-rank { display: flex; flex-direction: column; gap: var(--s2); padding: 0; list-style: none; }
+  .story-rank li { display: flex; flex-direction: column; gap: var(--half); }
+  .story-rank span { display: flex; justify-content: space-between; gap: var(--s2); font-size: var(--type-quote); line-height: var(--line-quote); font-weight: 600; }
+  .story-rank span b { font-variant-numeric: tabular-nums; }
+  .story-rank i { height: var(--s1); border-radius: var(--half); background: currentColor; opacity: 0.45; }
+  .story-rank li:first-child i { background: var(--pop); opacity: 1; }
+  .story-months { display: flex; align-items: flex-end; gap: var(--s1); height: 14rem; }
+  .story-months span { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-months i { width: 100%; min-height: 3px; border-radius: var(--half) var(--half) 0 0; background: currentColor; opacity: 0.35; }
+  .story-months .top { font-weight: 700; }
+  .story-months .top i { background: var(--pop); opacity: 1; }
+  #story-slide .share-picture { flex: 1; min-height: 0; height: 0; }
+  .story-end { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s1); }
+  .story-end button { background: transparent; border-color: currentColor; color: inherit; }
+  .story-end button:first-child { background: var(--on); border-color: var(--on); color: var(--sheet); }
+  #story button:focus-visible { outline-color: currentColor; }
+  .story-status { text-align: center; }
+  .story-again { text-align: center; font-size: var(--type-label); line-height: var(--line-label); }
+  .story-status:empty { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    #story-slide.fresh > * { animation: story-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--at, 0) * 140ms); }
+    #story-slide.fresh .story-months i { animation: story-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: bottom; }
+    #story-slide.fresh .story-rank i { animation: story-stretch 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; transform-origin: left; }
+  }
+  @keyframes story-rise { from { opacity: 0; transform: translateY(24px); } }
+  @keyframes story-grow { from { transform: scaleY(0); } }
+  @keyframes story-stretch { from { transform: scaleX(0); } }
   .quote-window .status { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
   .quote-window .status:empty { display: none; }
   /* The comments window. The comments scroll, and the box to write in stays
@@ -1272,7 +1384,7 @@
   }
   .note-card { border-left-color: var(--accent); }
   .empty { border-color: var(--glass-line); color: var(--glass-soft); }
-  .list-tools input:not([type="radio"]):not([type="checkbox"]), button.icon-btn, .back-btn, .manage-btn {
+  .list-tools input:not([type="radio"]):not([type="checkbox"]), button.icon-btn, .back-btn {
     background: var(--glass-tile);
     border-color: var(--glass-line);
     border-radius: 999px;
@@ -1605,10 +1717,23 @@
   .col-card .col-count, .col-badge { flex: none; }
   .col-badge { margin-left: calc(-1 * var(--s1)); }
   .col-card:has(.requests) .col-count { display: none; }
-  .collection-title { display: flex; align-items: center; gap: var(--s2); margin-bottom: var(--s2); }
-  .collection-title h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .collection-title .manage-btn { flex: none; margin-left: auto; }
-  .collection-title .cover { flex: none; width: var(--s6); height: var(--s6); border-radius: var(--s2); font-size: var(--type-title); line-height: 1; }
+  /* One line: back, cover, name, then Play and Manage as round buttons like
+     the filter's. A long name takes a second line and is then cut short. */
+  .collection-title { display: flex; align-items: center; gap: var(--s1); margin-bottom: var(--s2); }
+  .collection-title h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0 0 0 var(--half);
+    overflow-wrap: break-word;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .collection-title h2.long { font-size: var(--type-quote); line-height: var(--line-quote); }
+  .collection-title .icon-btn { position: relative; flex: none; }
+  .collection-title .cover { flex: none; width: var(--s5); height: var(--s5); border-radius: var(--r-item); font-size: var(--type-quote); line-height: 1; }
+  #cd-manage .badge { position: absolute; top: calc(-1 * var(--half)); right: calc(-1 * var(--half)); margin: 0; }
 
   .cover-picker { display: flex; flex-direction: column; gap: var(--s2); }
   .cover-top { display: flex; align-items: flex-end; gap: var(--s2); }
@@ -1798,6 +1923,124 @@
   html[data-bg="photo"] .wrap:not(#import-view) > section > p:not(:empty) { width: fit-content; padding: var(--half) var(--s2); }
   html[data-bg="photo"] .wrap:not(#import-view) > section > .backup-actions { width: fit-content; }
 
+  /* Guess who said it, the game in a shared collection (#/game). */
+  #cd-play[hidden], #cd-play:not(.live) span, #cd-play.live .icon { display: none; }
+  #cd-play.live { width: auto; padding-inline: var(--s2); font-size: var(--type-label); line-height: var(--line-label); font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  #game-view h2:focus { outline: none; }
+  #game-view .panel p { margin: 0; overflow-wrap: anywhere; }
+  #game-setup, #game-lobby, #game-play, #game-over { display: flex; flex-direction: column; gap: var(--s2); }
+  #game-setup[hidden], #game-lobby[hidden], #game-play[hidden], #game-over[hidden] { display: none; }
+  #game-view h2, #game-count, #game-waiting { margin: 0; }
+  #game-count, #game-waiting { font-size: var(--type-label); line-height: var(--line-label); color: var(--glass-soft); overflow-wrap: anywhere; }
+  #game-time { height: var(--s1); border-radius: 999px; background: var(--glass-line); overflow: hidden; }
+  #game-time > div { height: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; }
+  #game-quote li { cursor: default; }
+  #game-quote .speaker.asked { color: var(--accent); }
+  /* Four colours and shapes, always in the same places, so a name can be found
+     at a glance. Pale with dark words, the same in light and dark, like the
+     collection covers. */
+  .game-choices { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: var(--s1); }
+  .game-choices button {
+    --tile: #F5B5D3; --tile-ink: #842653;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--half);
+    min-height: 7rem;
+    min-width: 0;
+    background: var(--tile);
+    border: none;
+    border-radius: var(--r-card);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 16px var(--glass-shadow);
+    color: var(--tile-ink);
+    font-size: var(--type-quote); line-height: var(--line-quote);
+    font-weight: 700;
+  }
+  .game-choices button:nth-child(2) { --tile: #A9C3F5; --tile-ink: #1F3F9E; }
+  .game-choices button:nth-child(3) { --tile: #F5DC93; --tile-ink: #6E4A06; }
+  .game-choices button:nth-child(4) { --tile: #B9DDA0; --tile-ink: #33561D; }
+  .game-choices .icon { width: 1.75rem; height: 1.75rem; fill: currentColor; }
+  .game-choices .icon.mark { fill: none; stroke-width: 3; }
+  .game-choices button span { min-width: 0; overflow-wrap: anywhere; }
+  .game-choices button:disabled { opacity: 1; }
+  .game-choices button.other { opacity: 0.35; }
+  .game-choices button.mine { box-shadow: 0 0 0 3px var(--tile-ink); }
+  .game-choices .game-picks {
+    position: absolute;
+    top: var(--s1);
+    right: var(--s1);
+    min-width: var(--s3);
+    padding: 0 var(--s1);
+    border-radius: 999px;
+    background: var(--tile-ink);
+    color: var(--tile);
+    font-size: var(--type-label); line-height: var(--line-label);
+  }
+  #game-big[hidden], #game-quote[hidden], .game-choices[hidden], #game-question[hidden], #game-podium[hidden] { display: none; }
+  /* No tabs while playing, where a stray tap would leave the question. */
+  html:has(#game-view:not([hidden]) #game-play:not([hidden])) #dock { display: none; }
+  #game-big li { padding-block: calc(var(--s5) - 1px); text-align: center; }
+  #game-big blockquote { font-size: var(--type-title); line-height: var(--line-title); }
+  #game-result { border-radius: var(--r-card); padding: var(--s2); text-align: center; background: var(--tile); color: var(--tile-ink); --tile: #F4AAA6; --tile-ink: #86241E; }
+  #game-result.right { --tile: #B9DDA0; --tile-ink: #33561D; }
+  #game-result[hidden] { display: none; }
+  #game-result p { margin: 0; overflow-wrap: anywhere; }
+  #game-result .game-verdict { font-family: var(--font-display); font-size: var(--type-title); line-height: var(--line-title); font-weight: 700; }
+  #game-status:empty { display: none; }
+  #game-status { margin: var(--s2) 0 0; }
+  .game-crowd { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s1); }
+  .game-crowd li { --tile: #F5B5D3; --tile-ink: #842653; max-width: 100%; padding: var(--s1) var(--s2); border-radius: 999px; background: var(--tile); color: var(--tile-ink); font-weight: 700; overflow-wrap: anywhere; }
+  .game-crowd li:nth-child(4n + 2) { --tile: #A9C3F5; --tile-ink: #1F3F9E; }
+  .game-crowd li:nth-child(4n + 3) { --tile: #F5DC93; --tile-ink: #6E4A06; }
+  .game-crowd li:nth-child(4n + 4) { --tile: #B9DDA0; --tile-ink: #33561D; }
+  .game-board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s1); }
+  .game-board[hidden], .game-board:empty { display: none; }
+  .game-board li {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding: var(--in2);
+    background: var(--glass-tile);
+    border: 1px solid var(--glass-line);
+    border-radius: var(--r-card);
+    box-shadow: inset 0 1px 0 var(--glass-edge), 0 2px 8px var(--glass-shadow);
+  }
+  .game-board li.me { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .game-board .game-place { min-width: var(--s2); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--glass-soft); }
+  .game-board .game-name { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .game-board .game-gain { font-size: var(--type-label); line-height: var(--line-label); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .game-board .game-points { font-weight: 700; font-variant-numeric: tabular-nums; }
+  #game-over-title { text-align: center; }
+  #game-podium { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: var(--s1); list-style: none; margin: 0; padding: 0; min-height: 17rem; }
+  #game-podium li { display: flex; flex-direction: column; align-items: center; gap: var(--half); text-align: center; }
+  #game-podium .game-name { max-width: 100%; font-weight: 700; overflow-wrap: anywhere; }
+  #game-podium .game-points { font-size: var(--type-label); line-height: var(--line-label); color: var(--glass-soft); font-variant-numeric: tabular-nums; }
+  #game-podium .game-step {
+    width: 100%;
+    height: 5rem;
+    padding-top: var(--s1);
+    border-radius: var(--r-card) var(--r-card) var(--r-field) var(--r-field);
+    background: #F8C4A0;
+    color: #83360F;
+    font-family: var(--font-display);
+    font-size: var(--type-title); line-height: var(--line-title);
+    font-weight: 700;
+    transform-origin: bottom;
+  }
+  #game-podium .place-1 .game-step { height: 11rem; background: #F5DC93; color: #6E4A06; }
+  #game-podium .place-2 .game-step { height: 8rem; background: #CDB8F0; color: #4B2F8A; }
+  #game-confetti { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
+  #game-confetti:empty { display: none; }
+  #game-confetti i { position: absolute; top: -1rem; width: 0.625rem; height: 1rem; border-radius: 2px; }
+  html[data-bg="photo"] #game-play > :is(h2, p:not(:empty)), html[data-bg="photo"] :is(#game-setup, #game-lobby, #game-over) > h2 {
+    width: fit-content;
+    padding: var(--half) var(--s2);
+    background: var(--photo-plate);
+    border-radius: var(--s2);
+  }
+
   /* A small initial in each speaker's colour, for anyone who turns it on under
      Account & settings. nameWithInitial sets --hue; without one it's grey. */
   .initial {
@@ -1882,6 +2125,8 @@
   .opening-nib .feather { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 8% 97%; will-change: transform; }
   .opening-nib .flourish, .opening-nib .flourish > div { position: absolute; inset: 0; overflow: hidden; }
   .opening-nib .flourish { visibility: hidden; }
+  /* Out of the row, or the gap beside it would push the word along. */
+  #opening-ink { position: absolute; left: 0; top: 0; }
   #opening-ink canvas { position: absolute; opacity: 0; will-change: opacity; }
 </style>
 <!-- One icon set: 24 by 24, drawn with the same 2px round line (see .icon). -->
@@ -1894,12 +2139,17 @@
   <symbol id="i-sort" viewBox="0 0 24 24"><path d="M8 19V5M4.5 8.5L8 5l3.5 3.5M16 5v14M12.5 15.5L16 19l3.5-3.5" /></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.5 4.5 8.5-10" /></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5l-7 7 7 7" /></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3" /></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" /></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" /></symbol>
   <symbol id="i-flip" viewBox="0 0 24 24"><path d="M8 4H5.5A1.5 1.5 0 0 0 4 5.5v13A1.5 1.5 0 0 0 5.5 20H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H16M12 3v3M12 10.5v3M12 18v3" /></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 17l5-5 4 4 2.5-2.5 5.5 5M15.5 9.5h.01" /></symbol>
   <symbol id="i-comment" viewBox="0 0 24 24"><path d="M12 4.5c5 0 8.5 3 8.5 7s-3.5 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1.1-3.7C4.3 15 3.5 13.4 3.5 11.5c0-4 3.5-7 8.5-7z" /></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9.5H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11" /></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-8-4.9-8-10.6A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.4C20 15.1 12 20 12 20z" /></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" /></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 3L5.5 13.5h5.5l-1 7.5 8-10.5h-5.5z" /></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><path d="M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01" /></symbol>
   <symbol id="i-phone" viewBox="0 0 24 24"><path d="M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18.5h2" /></symbol>
 </svg>
 
@@ -1999,6 +2249,25 @@
         now += LIFT / 2;
       };
 
+      /* The word, or the part of it inside a box given in whole pixels. */
+      const draw = (l, t, r, b) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = (r - l) * density;
+        canvas.height = (b - t) * density;
+        canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (b - t) + 'px';
+        const ctx = canvas.getContext('2d');
+        ctx.scale(density, density);
+        ctx.translate(left - l, top - t);
+        ctx.scale(unit, unit);
+        ctx.translate(-VIEW.x, -VIEW.y);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.strokeStyle = ctx.fillStyle = ink;
+        ctx.lineWidth = BOLD;
+        ctx.fill(outline);
+        ctx.stroke(outline);
+        return { canvas, ctx };
+      };
+
       STROKES.forEach((stroke) => {
         const points = stroke.split(' ').map((p) => {
           const [x, y, wide] = p.split(',').map(Number);
@@ -2023,20 +2292,7 @@
           const reach = wide * unit / 2 + 1;
           const l = Math.floor(Math.min(...part.map((q) => q.x)) - reach), r = Math.ceil(Math.max(...part.map((q) => q.x)) + reach);
           const t = Math.floor(Math.min(...part.map((q) => q.y)) - reach), m = Math.ceil(Math.max(...part.map((q) => q.y)) + reach);
-          const canvas = document.createElement('canvas');
-          canvas.width = (r - l) * density;
-          canvas.height = (m - t) * density;
-          canvas.style.cssText = 'left:' + l + 'px;top:' + t + 'px;width:' + (r - l) + 'px;height:' + (m - t) + 'px';
-          const ctx = canvas.getContext('2d');
-          ctx.scale(density, density);
-          ctx.translate(left - l, top - t);
-          ctx.scale(unit, unit);
-          ctx.translate(-VIEW.x, -VIEW.y);
-          ctx.lineCap = ctx.lineJoin = 'round';
-          ctx.strokeStyle = ctx.fillStyle = ink;
-          ctx.lineWidth = BOLD;
-          ctx.fill(outline);
-          ctx.stroke(outline);
+          const { canvas, ctx } = draw(l, t, r, m);
           ctx.globalCompositeOperation = 'destination-in';
           ctx.lineWidth = wide;
           ctx.beginPath();
@@ -2045,7 +2301,10 @@
           pieces.push({ canvas, at: now });
         }
       });
-      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas));
+      /* The finished word, dot and all, drawn the same way as the pieces so that
+         it takes their place without moving by even a pixel. */
+      const whole = draw(Math.floor(left) - 2, Math.floor(top) - 2, Math.ceil(left + wordBox.width) + 2, Math.ceil(top + size) + 2).canvas;
+      byId('opening-ink').replaceChildren(...pieces.map((p) => p.canvas), whole);
 
       /* Up to wait over the i. */
       const dot = { x: left + (DOT.x - VIEW.x) * unit, y: top + (DOT.y - VIEW.y) * unit };
@@ -2069,7 +2328,7 @@
         run(feather, [{ opacity: 0, offset: 0 }, { opacity: 1, offset: 150 / total }, { opacity: 1, offset: 1 }]),
         ...pieces.map((p) => run(p.canvas, step(p.at)))
       ];
-      return { writing, hover, hoverAt, onDot };
+      return { writing, hover, hoverAt, onDot, whole };
     }
 
     /* The word waits in the middle, its i not dotted yet, for sign-in, in place of the "Connecting"
@@ -2179,7 +2438,7 @@
       title.style.left = Math.round((window.innerWidth - box.width) / 2) + 'px';
       title.style.top = Math.round(window.innerHeight * 0.44 - box.height / 2) + 'px';
 
-      const { writing, hover, hoverAt, onDot } = write(title, word, nib, feather);
+      const { writing, hover, hoverAt, onDot, whole } = write(title, word, nib, feather);
       title.style.opacity = '1';
       /* A tap goes straight to the end. */
       let skipped = false;
@@ -2188,8 +2447,9 @@
       await pageReady();
       /* Dot the i. */
       await feather.animate([{ transform: hover }, { transform: onDot }], { duration: 130, easing: 'ease-in', fill: 'both' }).finished;
-      word.style.opacity = '1';
-      byId('opening-ink').remove();
+      whole.style.opacity = '1';
+      /* whole has to stay where it is: put in again, Safari draws it empty. */
+      byId('opening-ink').querySelectorAll('canvas').forEach((c) => { if (c !== whole) c.remove(); });
       /* A moment to see the finished word, with the feather lifted off it. */
       const lift = feather.animate([{ transform: onDot }, { transform: hover, offset: 0.45 }, { transform: hover }], { duration: DOTTED, easing: 'ease-out', fill: 'both' });
       if (skipped) lift.finish();
@@ -2322,14 +2582,6 @@
   </header>
 
   <div id="notes" hidden>
-    <div class="note-card" id="year-note" hidden>
-      <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-quotes" /></svg>
-      <div class="note-body">
-        <p><strong id="year-note-title"></strong> See who was funniest, and share it.</p>
-        <button type="button" id="year-note-open">See your recap</button>
-      </div>
-      <button type="button" class="note-dismiss" id="year-note-x" aria-label="Dismiss this note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
-    </div>
     <div class="note-card" id="privacy-note" hidden>
       <svg class="icon note-icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-lock" /></svg>
       <p class="note-body"><strong>Your quotes are private.</strong> Nobody else can see what you save here &mdash; not unless you share a quote with a friend, or add it to a collection.</p>
@@ -2442,6 +2694,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -2608,7 +2864,7 @@
         </label>
         <div class="cover-picker" id="new-cover"></div>
       </div>
-      <p class="form-hint">A collection is shared. Once it’s made, open it and tap Manage to invite people.</p>
+      <p class="form-hint">A collection is shared. Once it’s made, open it and tap the three dots to invite people.</p>
       <div class="form-actions">
         <button class="primary" type="submit" id="collection-submit">Create collection</button>
         <button type="button" id="collection-cancel">Cancel</button>
@@ -2624,6 +2880,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
     <div class="whoami">
@@ -2632,8 +2892,7 @@
   </header>
 
   <section>
-    <button type="button" class="back-btn" id="cd-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Collections</button>
-    <div class="collection-title"><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2><button type="button" class="manage-btn" id="cd-manage">Manage<span class="badge" id="cd-manage-badge" hidden></span></button></div>
+    <div class="collection-title"><button type="button" class="icon-btn" id="cd-back" aria-label="Back to collections"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></button><span class="cover" id="cd-cover" aria-hidden="true"></span><h2 id="cd-name"></h2><button type="button" class="icon-btn" id="cd-play" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dice" /></svg><span>Play</span></button><button type="button" class="icon-btn" id="cd-manage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-more" /></svg><span class="badge" id="cd-manage-badge" hidden></span></button></div>
     <div class="list-top">
     <div class="list-tools">
       <input id="cd-search" type="search" placeholder="Search quotes" aria-label="Search this collection">
@@ -2699,6 +2958,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -2707,7 +2970,6 @@
     <button type="button" class="back-btn" id="mg-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg>Back to quotes</button>
     <h2 id="mg-name"></h2>
     <p class="form-hint" id="mg-owner"></p>
-    <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" hidden>Invite people</button>
   </section>
 
   <section id="mg-cover-section" hidden>
@@ -2724,7 +2986,10 @@
   </section>
 
   <section>
-    <h2>People</h2>
+    <div class="section-head">
+      <h2>People</h2>
+      <button type="button" class="primary" id="mg-invite" aria-haspopup="dialog" hidden>Invite people</button>
+    </div>
     <ul class="friends" id="mg-members"></ul>
     <p class="form-hint add-status" id="mg-members-status" role="status"></p>
   </section>
@@ -2801,6 +3066,11 @@
     <ul class="friends" id="requests-list"></ul>
   </section>
 
+  <section id="link-requests-section" hidden>
+    <h2>Is this you?</h2>
+    <ul class="friends" id="link-requests-list"></ul>
+  </section>
+
   <section id="sent-requests-section" hidden>
     <h2>Requests you’ve sent</h2>
     <ul class="friends" id="sent-requests-list"></ul>
@@ -2843,6 +3113,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -2945,7 +3219,7 @@
   <section id="notify-section" hidden>
     <h2>New quotes</h2>
     <div class="panel">
-      <p class="form-hint">To mute just one collection, open it and tap <strong>Manage</strong>.</p>
+      <p class="form-hint">To mute just one collection, open it and tap <strong>Manage</strong> (the three dots).</p>
       <label class="check-row"><input type="checkbox" id="notify-on"> <span>Tell me when someone adds a quote to my collections</span></label>
       <p class="status" id="notify-status" role="status"></p>
     </div>
@@ -2978,6 +3252,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -3026,7 +3304,7 @@
       </details>
       <details>
         <summary>How do I see my year in quotes?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. It’s a picture with your funniest person, your most quoted month and one quote to remember, ready to send. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
+        <p>Tap your initial at the top and choose <strong>Year in quotes</strong>. Tap through to see your funniest person, your most quoted month and more. The last screen is a picture you can send. A new one comes out every year on the Wednesday after Thanksgiving, and opens by itself once. A year needs at least three quotes. Each quote counts in the year it was said, or the year it was added if it has no date.</p>
       </details>
       <details>
         <summary>Why does a quote have an exclamation point?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3047,6 +3325,10 @@
         <p>Open the Friends tab, tap <strong>+</strong> and type their exact username. They’ll get a request to accept. Or create a link there and text it to them. It works for people who aren’t on Quill yet. If they haven’t answered after 3 days, you can tap <strong>Resend</strong> on the Friends tab.<span id="help-push" hidden> To hear about requests sent to you, turn on notifications at the top of the Friends tab.</span></p>
       </details>
       <details>
+        <summary>How do I link a name to someone’s account?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>When you add or edit a quote, open <strong>Who said it</strong> and tap <strong>Link</strong> beside the name. Pick a friend, who can say yes or no on the Friends tab, or create an invite link for someone who isn’t your friend on Quill yet. You can also choose to share the quotes you save from them. Tap the same spot to unlink. If a friend linked you, you can unlink on the Friends tab.</p>
+      </details>
+      <details>
         <summary>How do I share a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
         <p>Tap the quote, then <strong>Share</strong>. A window opens where you can pick a friend, send it as a picture or as text with another app, or copy it. Friends find it by tapping the filter button and turning on <strong>Shared with me</strong>.</p>
       </details>
@@ -3060,7 +3342,7 @@
       </details>
       <details>
         <summary>How do I add people to my collection?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Open it and tap <strong>Manage</strong>, then <strong>Invite people</strong>. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
+        <p>Open it and tap <strong>Manage</strong> (the three dots), then <strong>Invite people</strong> next to People. Choose whether to invite them as a member or an admin, then tap a friend or type a username. Friends are added right away. Anyone else gets an invite to accept. You can also create a link to send. Anyone who opens it can join as a member for 7 days, or until you turn it off. Removing someone turns it off too.</p>
       </details>
       <details>
         <summary>How do I comment on a quote?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3068,7 +3350,11 @@
       </details>
       <details id="help-notify" hidden>
         <summary>How do I mute new quote notifications?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>For one collection, open it, tap <strong>Manage</strong> and turn off <strong>Tell me when someone adds a quote</strong>. To mute them all, use <strong>New quotes</strong> in <a href="#/account">Account &amp; settings</a>.</p>
+        <p>For one collection, open it, tap <strong>Manage</strong> (the three dots) and turn off <strong>Tell me when someone adds a quote</strong>. To mute them all, use <strong>New quotes</strong> in <a href="#/account">Account &amp; settings</a>.</p>
+      </details>
+      <details>
+        <summary>How do I play Guess who said it?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
+        <p>Open a collection you share with someone and tap <strong>Play</strong>. Everyone else opens the same collection on their own phone and taps <strong>Join</strong>. You all see the same quote, and the faster you pick the right name, the more points you get. It needs quotes from at least two people. Sensitive quotes are left out unless whoever starts the game turns them on.</p>
       </details>
       <details>
         <summary>What can owners, admins and members do?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
@@ -3076,11 +3362,11 @@
       </details>
       <details>
         <summary>How do I change a collection’s cover?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>If you own the collection, open it and tap <strong>Manage</strong>, then pick a color and an icon. Everyone in the collection sees it.</p>
+        <p>If you own the collection, open it and tap <strong>Manage</strong> (the three dots), then pick a color and an icon. Everyone in the collection sees it.</p>
       </details>
       <details>
         <summary>How do I report or block someone?<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg></summary>
-        <p>Tap <strong>Report</strong> next to their name, or on a quote or comment of theirs. To report a whole collection, open it and tap <strong>Manage</strong>. You can unblock people in <a href="#/account">Account &amp; settings</a>.</p>
+        <p>Tap <strong>Report</strong> next to their name, or on a quote or comment of theirs. To report a whole collection, open it and tap <strong>Manage</strong> (the three dots). You can unblock people in <a href="#/account">Account &amp; settings</a>.</p>
       </details>
     </div>
   </section>
@@ -3156,6 +3442,10 @@
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -3169,12 +3459,85 @@
   </section>
 </div>
 
+<!-- ============ Guess who said it, the game in a shared collection (#/game) ============ -->
+<div class="wrap" id="game-view" hidden>
+  <header>
+    <div class="header-left">
+      <div class="logo-row">
+        <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
+      </div>
+    </div>
+  </header>
+  <section>
+    <button type="button" class="back-btn" id="game-back"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-back" /></svg><span></span></button>
+
+    <div id="game-setup">
+      <h2 id="game-setup-title" tabindex="-1">Guess who said it</h2>
+      <form class="panel" id="game-form">
+        <p>Everyone plays on their own phone. Quill shows a quote from this collection, and you race to pick who said it. Faster right answers earn more points.</p>
+        <label>How many quotes
+          <select id="game-rounds"><option>5</option><option selected>10</option><option>20</option></select>
+        </label>
+        <label class="check-row" id="game-sensitive-row"><input type="checkbox" id="game-sensitive"> <span>Include sensitive quotes</span></label>
+        <p class="form-hint" id="game-hint" role="status"></p>
+        <div class="form-actions"><button type="submit" class="primary" id="game-create">Start a game</button></div>
+      </form>
+    </div>
+
+    <div id="game-lobby" hidden>
+      <h2 id="game-lobby-title" tabindex="-1"></h2>
+      <div class="panel">
+        <p id="game-lobby-text"></p>
+        <ul class="game-crowd" id="game-players"></ul>
+        <div class="form-actions">
+          <button type="button" class="primary" id="game-join">Join</button>
+          <button type="button" class="primary" id="game-begin">Begin</button>
+          <button type="button" class="quiet" id="game-lobby-leave">Leave game</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="game-play" hidden>
+      <p id="game-count"></p>
+      <div id="game-time" aria-hidden="true"><div></div></div>
+      <h2 id="game-question" tabindex="-1">Who said it?</h2>
+      <div id="game-result" role="status" hidden></div>
+      <ul class="quotes" id="game-big"></ul>
+      <ul class="quotes" id="game-quote"></ul>
+      <div class="game-choices" id="game-choices" role="group" aria-labelledby="game-question"></div>
+      <ol class="game-board" id="game-board" hidden></ol>
+      <p id="game-waiting"></p>
+      <div class="form-actions"><button type="button" class="quiet" id="game-leave">Leave game</button></div>
+    </div>
+
+    <div id="game-over" hidden>
+      <h2 id="game-over-title" tabindex="-1"></h2>
+      <ol id="game-podium"></ol>
+      <ol class="game-board" id="game-scores"></ol>
+      <div class="form-actions">
+        <button type="button" class="primary" id="game-again">Play again</button>
+        <button type="button" id="game-done">Done</button>
+      </div>
+    </div>
+    <p class="form-error" id="game-status" role="alert"></p>
+    <div id="game-confetti" aria-hidden="true"></div>
+  </section>
+</div>
+
 <!-- ============ Reports, admin only (#/reports) ============ -->
 <div class="wrap" id="reports-view" hidden>
   <header>
     <div class="header-left">
       <div class="logo-row">
         <h1 class="wordmark">Quill</h1>
+        <svg class="feather" viewBox="80 18 75 148" aria-hidden="true">
+          <path class="quill-body" fill-rule="evenodd" d="M135 21 Q135 21 136.0 22.5 Q137 24 137.5 25.5 Q138 27 138.5 28.5 Q139 30 139.5 31.5 Q140 33 140.0 34.5 Q140 36 139.5 37.5 Q139 39 141.0 40.5 Q143 42 143.0 43.5 Q143 45 143.0 46.5 Q143 48 143.0 49.5 Q143 51 143.0 52.5 Q143 54 143.0 55.5 Q143 57 142.5 58.5 Q142 60 141.5 61.5 Q141 63 140.5 64.5 Q140 66 139.0 67.5 Q138 69 139.5 70.5 Q141 72 140.5 73.5 Q140 75 139.5 76.5 Q139 78 138.5 79.5 Q138 81 137.5 82.5 Q137 84 136.5 85.5 Q136 87 134.5 88.5 Q133 90 131.0 91.5 Q129 93 130.0 94.5 Q131 96 130.5 97.5 Q130 99 129.0 100.5 Q128 102 127.5 103.5 Q127 105 125.5 106.5 Q124 108 122.5 109.5 Q121 111 119.0 112.5 Q117 114 118.0 115.5 Q119 117 117.5 118.5 Q116 120 115.0 121.5 Q114 123 112.5 124.5 Q111 126 109.5 127.5 Q108 129 106.0 130.5 Q104 132 100.0 133.5 Q96 135 96.5 136.5 Q97 138 92.0 139.5 Q87 141 87.0 142.5 Q87 144 86.5 145.5 Q86 147 86.0 148.5 Q86 150 86.0 151.5 Q86 153 86.0 154.5 Q86 156 86.0 157.5 Q86 159 86.0 160.5 L86 162 L86 162 Q86 162 86.0 160.5 Q86 159 85.5 157.5 Q85 156 85.0 154.5 Q85 153 85.0 151.5 Q85 150 85.0 148.5 Q85 147 85.0 145.5 Q85 144 85.0 142.5 Q85 141 85.0 139.5 Q85 138 84.5 136.5 Q84 135 84.0 133.5 Q84 132 83.5 130.5 Q83 129 84.0 127.5 Q85 126 84.5 124.5 Q84 123 84.0 121.5 Q84 120 84.0 118.5 Q84 117 84.5 115.5 Q85 114 85.5 112.5 Q86 111 86.5 109.5 Q87 108 88.0 106.5 Q89 105 89.5 103.5 Q90 102 91.0 100.5 Q92 99 93.0 97.5 Q94 96 95.0 94.5 Q96 93 97.0 91.5 Q98 90 99.0 88.5 Q100 87 101.0 85.5 Q102 84 104.0 82.5 Q106 81 107.0 79.5 Q108 78 108.5 76.5 Q109 75 110.0 73.5 Q111 72 111.5 70.5 Q112 69 112.5 67.5 Q113 66 114.0 64.5 Q115 63 115.5 61.5 Q116 60 116.5 58.5 Q117 57 119.0 55.5 Q121 54 121.5 52.5 Q122 51 122.5 49.5 Q123 48 124.5 46.5 Q126 45 126.5 43.5 Q127 42 127.0 40.5 Q127 39 127.5 37.5 Q128 36 129.0 34.5 Q130 33 130.0 31.5 Q130 30 130.5 28.5 Q131 27 132.0 25.5 Q133 24 134.0 22.5 Z M120 76 Q120 76 119.0 78.0 Q118 80 117.5 81.5 Q117 83 116.0 84.5 Q115 86 114.0 87.5 Q113 89 112.0 90.5 Q111 92 110.0 93.5 Q109 95 108.0 96.5 Q107 98 106.0 99.5 Q105 101 104.0 102.5 Q103 104 102.0 105.5 Q101 107 100.0 108.5 Q99 110 98.0 111.5 Q97 113 96.0 114.5 Q95 116 94.0 117.5 Q93 119 92.5 120.5 Q92 122 91.5 123.5 Q91 125 90.5 126.5 Q90 128 89.5 129.5 Q89 131 88.5 132.5 Q88 134 88.0 135.5 Q88 137 88.0 138.0 L92 139 L92 139 Q92 139 92.0 138.0 Q92 137 92.5 135.5 Q93 134 93.0 132.5 Q93 131 93.5 129.5 Q94 128 94.5 126.5 Q95 125 95.5 123.5 Q96 122 97.0 120.5 Q98 119 98.5 117.5 Q99 116 100.0 114.5 Q101 113 102.0 111.5 Q103 110 104.0 108.5 Q105 107 106.0 105.5 Q107 104 108.5 102.5 Q110 101 111.0 99.5 Q112 98 113.0 96.5 Q114 95 115.0 93.5 Q116 92 117.0 90.5 Q118 89 118.5 87.5 Q119 86 120.0 84.5 Q121 83 121.5 81.5 Q122 80 123.0 78.0 Z" />
+          <path class="quill-squiggle" d="M93 163 C99 156 105 162 111 156 C118 149 125 156 132 152 C139 148 145 153 152 149" />
+        </svg>
       </div>
     </div>
   </header>
@@ -3231,7 +3594,16 @@
   </form>
 </dialog>
 
-<!-- ============ Year in quotes, a recap to share ============ -->
+<!-- ============ Year in quotes, one full screen at a time ============ -->
+<dialog class="add-dialog" id="story" aria-label="Year in quotes">
+  <div id="story-bars" aria-hidden="true"></div>
+  <div id="story-slide" aria-live="polite"></div>
+  <button type="button" class="story-side" id="story-back" aria-label="Back"></button>
+  <button type="button" class="story-side" id="story-next" aria-label="Next" autofocus></button>
+  <button type="button" id="story-close" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close" /></svg></button>
+</dialog>
+
+<!-- ============ Year in quotes, its picture and what's on it ============ -->
 <dialog class="add-dialog glass quote-window" id="year-dialog" aria-labelledby="year-title">
   <h2 id="year-title" tabindex="-1" autofocus>Year in quotes</h2>
   <form method="dialog">
@@ -3258,6 +3630,12 @@
     <img id="photo-full" alt="The photo with this quote">
     <div class="form-actions"><button type="submit">Done</button></div>
   </form>
+</dialog>
+
+<!-- ============ Link a name to someone's account ============ -->
+<dialog class="add-dialog glass" id="link-dialog" aria-labelledby="link-title">
+  <h2 id="link-title"></h2>
+  <div id="link-body"></div>
 </dialog>
 
 <!-- ============ Report or block ============ -->
@@ -3386,6 +3764,7 @@
   /* shareLog[quoteId][recipientUid] = when — so a quote is never sent twice
      to the same person, across all three ways of sharing. */
   let shareLog = {};
+  let shareLogLoaded = false;
   /* Shared collections live at collections/$cid (meta + members + quotes), with
      users/$uid/collections/$cid = true as the index of what I belong to.
      Legacy per-user collections (an object with a name) are detected and
@@ -3453,11 +3832,12 @@
     $('help-view').hidden = name !== 'help';
     $('deleted-view').hidden = name !== 'deleted';
     $('reports-view').hidden = name !== 'reports';
+    $('game-view').hidden = name !== 'game';
     showDock(name);
     if (name === 'app' && editPlace) returnToEditPlace();
     else if (name !== currentPage) window.scrollTo(0, TABS.includes(name) ? tabScroll[name] || 0 : 0);
     if (name !== 'edit') editPlace = null;
-    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog'].forEach((id) => $(id).close());
+    if (name !== currentPage) ['swipe-lesson', 'comments-dialog', 'year-dialog', 'story'].forEach((id) => $(id).close());
     slideTabs(currentPage, name);
     currentPage = name;
     if (name === 'collection') saveSeenHere();
@@ -3501,6 +3881,10 @@
       if (!me) { location.replace('#/login'); }
       else if (!activeCollectionId) { location.replace('#/collections'); }
       else { showPage('manage'); renderCollectionDetail(); window.scrollTo(0, 0); }
+    } else if (location.hash === '#/game') {
+      if (!me) { location.replace('#/login'); }
+      else if (!activeCollectionId) { location.replace('#/collections'); }
+      else { showPage('game'); openGame(); }
     } else if (location.hash === '#/friends') {
       if (me) showPage('friends');
       else location.replace('#/login');
@@ -3532,7 +3916,7 @@
   /* ---- Tabs and the + button ----
      They stay on every page once signed in, except while editing a quote,
      where a stray tap would lose the changes. */
-  const PAGE_TAB = { app: 'app', collections: 'collections', collection: 'collections', manage: 'collections', friends: 'friends' };
+  const PAGE_TAB = { app: 'app', collections: 'collections', collection: 'collections', manage: 'collections', game: 'collections', friends: 'friends' };
   function showDock(name) {
     $('dock').hidden = ['boot', 'login', 'edit'].includes(name);
     $('add-quote-toggle').hidden = name !== 'app';
@@ -3797,16 +4181,19 @@
       const onQuotes = onValue(ref(db, 'collections/' + cid + '/quotes'), (s) => {
         upsertCollection(cid, { quotes: s.val() || {} });
       }, () => upsertCollection(cid, { quotes: null }));
+      /* Denied until the database rules know about games, which leaves the
+         Play button hidden. */
+      const onGame = onValue(ref(db, 'collections/' + cid + '/quiz'), (s) => gameChanged(cid, s.val()), () => gameChanged(cid, undefined));
       const onComments = onValue(ref(db, 'collections/' + cid + '/comments'), (s) => {
         upsertCollection(cid, { comments: s.val() || {} });
       }, () => {}); /* denied until the new database rules are published */
-      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes, onComments]);
+      collectionUnsubs.set(cid, [onMeta, onMembers, onJoinReqs, onQuotes, onComments, onGame]);
     });
 
     if (activeCollectionId && !wanted.has(activeCollectionId)) {
       /* Left, deleted, or taken out by the owner while it was on screen. */
       setActiveCollection(null);
-      if (location.hash === '#/collection' || location.hash === '#/manage') location.hash = '#/collections';
+      if (['#/collection', '#/manage', '#/game'].includes(location.hash)) location.hash = '#/collections';
     }
     collections.forEach(saveSeen);
     refreshCollectionViews();
@@ -4350,6 +4737,7 @@
         b.textContent = text;
         card.appendChild(b);
       };
+      if (gameIsLive(c.game)) badge('playing', 'playing');
       const unseen = countUnseen(c);
       if (newCollections.has(c.id)) badge('new', 'new');
       else if (unseen > 0) badge('new', (unseen > 99 ? '99+' : unseen) + ' new');
@@ -4558,7 +4946,7 @@
     try {
       await createCollection(name, newCover.get());
       closeCollectionDialog();
-      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap Manage to invite people.', 6000);
+      flashStatus('collections-status', 'Created “' + name + '”. Open it and tap the three dots to invite people.', 6000);
     } catch (e2) {
       err.textContent = 'Couldn’t create it (' + (e2.code || e2.message || 'error') + ').';
     } finally {
@@ -4859,6 +5247,7 @@
     const c = collections.find((x) => x.id === activeCollectionId);
     if (!c) return;
     $('cd-name').textContent = c.name;
+    $('cd-name').classList.toggle('long', c.name.length > 14);
     paintCover($('cd-cover'), coverOf(c), c.name);
     const reqCount = joinRequestCount(c);
     $('cd-manage-badge').textContent = String(reqCount);
@@ -4866,6 +5255,8 @@
     $('cd-manage').setAttribute('aria-label', 'Manage ' + c.name +
       (reqCount ? ', ' + reqCount + ' join request' + (reqCount === 1 ? '' : 's') : ''));
     renderCollectionManage(c);
+    renderPlayButton(c);
+    if (currentPage === 'game') renderGame();
 
     renderCollectionQuotes(c);
   }
@@ -5180,6 +5571,7 @@
     const pendingInvitees = Object.keys(c.invites || {});
     await dropCollectionLink(c.id);
     await remove(ref(db, 'collections/' + c.id + '/quotes'));
+    await removeQuietly('collections/' + c.id + '/quiz');
     await remove(ref(db, 'collections/' + c.id + '/media'));
     await removeQuietly('collections/' + c.id + '/comments');
     for (const uid of members) {
@@ -5386,9 +5778,13 @@
     catch (e) { if (isDenied(e)) return null; throw e; }
   }
 
-  async function createLink(c, oldCode) {
+  function newLinkCode() {
     const bytes = crypto.getRandomValues(new Uint8Array(18));
-    const code = btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_');
+  }
+
+  async function createLink(c, oldCode) {
+    const code = newLinkCode();
     await update(ref(db), {
       ...(oldCode ? { ['inviteLinks/' + oldCode]: null } : {}),
       ['inviteLinks/' + code]: {
@@ -5519,6 +5915,7 @@
       $('login-invite-text').textContent = state === 'dead' ? DEAD_LINK
         : state === 'unreachable' ? 'Couldn’t load your invite. Check your internet connection and reload the page.'
         : details.cid ? details.fromName + ' invited you to “' + details.cname + '” on Quill, a book for the funny things people say. Create an account or sign in to join.'
+        : details.key ? details.fromName + ' saves your quotes as “' + details.name + '” on Quill, a book for the funny things people say, and wants to link that name to you. Create an account or sign in to connect.'
         : details.fromName + ' wants to be your friend on Quill, a book for the funny things people say. Create an account or sign in to connect.';
       if (state === 'ready') {
         invite.accepted = true;
@@ -5560,12 +5957,14 @@
     } else if (details.cid && await has('collections/' + details.cid)) {
       finishInvite();
       openCollection(details.cid);
-    } else if (!details.cid && await has('friends/' + details.fromUid)) {
+    } else if (!details.cid && !details.key && await has('friends/' + details.fromUid)) {
       tellAboutInvite('Invite link', 'You and ' + details.fromName + ' are already friends.');
     } else if (!me || me.uid !== uid || !invite) {
       return;
     } else if (details.cid) {
       openJoinDialog('Join “' + details.cname + '”?', details.fromName + ' invited you to this collection. Everyone in it can see the quotes you add to it.', 'Join');
+    } else if (details.key) {
+      openJoinDialog('Are you ' + details.fromName + '’s “' + details.name + '”?', details.fromName + ' saves your quotes under that name and wants to link it to your account. You’ll also be friends on Quill. You can unlink any time.', 'Yes, that’s me');
     } else {
       openJoinDialog('Be friends with ' + details.fromName + '?', 'Friends can send each other quotes and add each other to collections.', 'Accept');
     }
@@ -5601,7 +6000,16 @@
           [mine + 'friendRequests/' + fromUid]: null,
           [theirs + 'sentRequests/' + me.uid]: null,
           [mine + 'sentRequests/' + fromUid]: null,
-          [theirs + 'friendRequests/' + me.uid]: null
+          [theirs + 'friendRequests/' + me.uid]: null,
+          ...(details.key ? {
+            [theirs + 'nameLinks/' + details.key + '/uid']: me.uid,
+            [theirs + 'nameLinks/' + details.key + '/friendName']: me.name,
+            [theirs + 'nameLinks/' + details.key + '/ok']: true,
+            [theirs + 'nameLinks/' + details.key + '/code']: null,
+            [mine + 'linkedBy/' + fromUid + '/' + details.key]: { name: details.name, fromName, at: serverTimestamp(), ok: true },
+            /* It's for one person, so nobody else can use it now. */
+            ['inviteLinks/' + code]: null
+          } : {})
         });
       } else if (!(await get(ref(db, mine + 'collections/' + cid))).exists()) {
         /* An invite that's already waiting may be to be an admin. */
@@ -5621,13 +6029,413 @@
         flashStatus('cd-add-status', 'You’ve joined “' + details.cname + '”.', 8000);
       } else {
         location.hash = '#/friends';
-        flashStatus('friends-status', 'You and ' + fromName + ' are now friends.', 8000);
+        flashStatus('friends-status', details.key ? 'You’re linked as ' + fromName + '’s “' + details.name + '”.' : 'You and ' + fromName + ' are now friends.', 8000);
       }
     } catch (e) {
       tellAboutInvite('Invite link', isDenied(e) ? DEAD_LINK : 'Couldn’t use the invite (' + (e.code || e.message || 'error') + '). Open the link again.');
     } finally {
       remove(claim).catch(() => {});
     }
+  }
+
+  /* ---- Names linked to accounts ----
+     Any name in "Who said it" can be linked to a friend's account, or to
+     whoever opens an invite link made for that name. It's always up to them.
+       users/$me/nameLinks/$key         { name, at, share?, and either
+                                          uid, friendName, ok (once they say yes)
+                                          or code (an invite link nobody has used) }
+       users/$them/linkedBy/$me/$key    { name, fromName, at, share?, ok? }
+     $key is the name, written so "José" and "jose" are the same. Quotes
+     themselves don't change: every quote by that name counts as linked. */
+  let nameLinks = null;      /* null until they load, or if the database rules are older */
+  let linkedBy = {};
+  let linkWindow = null;     /* { name, key, onClose, picked, share } while it's open */
+  let sharingLinked = false;
+  const wontShare = new Set(); /* 'key/qid' that was refused; not tried again until Quill reopens */
+
+  function linkKey(name) {
+    return nameKey(name).replace(/[.$#[\]/%\u0000-\u001f\u007f]/g, (c) => '%' + c.charCodeAt(0).toString(16).padStart(2, '0'));
+  }
+
+  function resetNameLinks() {
+    nameLinks = null;
+    linkedBy = {};
+    wontShare.clear();
+    $('link-dialog').close();
+    renderLinkRequests();
+  }
+
+  function watchNameLinks() {
+    const changed = () => {
+      renderFriendsList();
+      renderLinkRequests();
+      renderLinkWindow();
+      shareLinkedQuotes();
+    };
+    userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/nameLinks'), (s) => {
+      nameLinks = s.val() || {};
+      changed();
+    }, () => {}));
+    userUnsubs.push(onValue(ref(db, 'users/' + me.uid + '/linkedBy'), (s) => {
+      linkedBy = s.val() || {};
+      changed();
+    }, () => {}));
+  }
+
+  /* What a name is linked to, or null. Someone who is no longer a friend and
+     an invite link that ran out don't count. */
+  function linkFor(key) {
+    const link = (nameLinks || {})[key];
+    if (!link) return null;
+    if (link.uid) {
+      const friend = friends.find((f) => f.uid === link.uid);
+      return friend ? { ...link, state: link.ok ? 'linked' : 'asked', friendName: friend.name } : null;
+    }
+    return link.code && link.at + INVITE_MS > Date.now() + (clockOffset || 0) ? { ...link, state: 'invited' } : null;
+  }
+
+  function addLinkButton(option, name, onOpen) {
+    const key = linkKey(name);
+    if (!nameLinks || name.length > 100 || key.length > 400) return;
+    const link = linkFor(key);
+    const label = document.createElement('span');
+    label.textContent = name;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = link ? 'who-link set' : 'who-link';
+    const text = document.createElement('span');
+    text.textContent = !link ? 'Link' : link.state === 'linked' ? link.friendName : link.state === 'asked' ? 'Asked' : 'Invited';
+    b.appendChild(text);
+    if (link && link.state === 'linked') b.appendChild(icon('check'));
+    b.setAttribute('aria-label', !link ? 'Link ' + name + ' to an account'
+      : link.state === 'linked' ? name + ' is linked to ' + link.friendName : name + ', ' + text.textContent.toLowerCase());
+    b.addEventListener('click', (e) => { e.stopPropagation(); onOpen(); });
+    option.classList.add('named');
+    option.replaceChildren(label, b);
+  }
+
+  function openLinkWindow(name, onClose) {
+    linkWindow = { name, key: linkKey(name), onClose, picked: '', share: false };
+    renderLinkWindow();
+    openWindow($('link-dialog'));
+  }
+  $('link-dialog').addEventListener('close', () => {
+    const done = linkWindow && linkWindow.onClose;
+    linkWindow = null;
+    if (done && me) done();
+  });
+
+  function renderLinkWindow() {
+    if (!linkWindow) return;
+    const { name, key } = linkWindow;
+    const link = linkFor(key);
+    const body = $('link-body');
+    const status = document.createElement('p');
+    status.className = 'status';
+    status.setAttribute('role', 'status');
+    status.textContent = linkWindow.say || '';
+    const para = (text, cls) => {
+      const p = document.createElement('p');
+      p.textContent = text;
+      if (cls) p.className = cls;
+      return p;
+    };
+    const pane = (...parts) => {
+      const div = document.createElement('div');
+      div.className = 'glass-pane link-box';
+      div.append(...parts);
+      return div;
+    };
+    const row = (cls, ...buttons) => {
+      const div = document.createElement('div');
+      div.className = cls;
+      div.append(...buttons);
+      return div;
+    };
+    const button = (label, cls, run) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = cls;
+      b.textContent = label;
+      b.addEventListener('click', () => run(b));
+      return b;
+    };
+    const tell = (text) => { if (linkWindow) linkWindow.say = text; status.textContent = text; };
+    const saving = async (b, job, problem) => {
+      if (!online) { tell(OFFLINE_MESSAGE); return; }
+      b.disabled = true;
+      tell('');
+      try { await job(); }
+      catch (e) { tell(e.unconfirmed ? e.message + '.' : problem + ' (' + (e.code || e.message || 'error') + ').'); }
+      b.disabled = false;
+    };
+    const done = button('Done', 'primary', () => $('link-dialog').close());
+
+    const share = document.createElement('label');
+    share.className = 'check-row';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = link ? !!link.share : linkWindow.share;
+    const words = document.createElement('span');
+    const count = quotesSaidBy(key).length;
+    words.textContent = 'Share the quotes I save from ' + name + (count ? ', including the ' + (count === 1 ? 'one' : count) + ' I have now' : '');
+    share.append(box, words);
+    box.addEventListener('change', () => {
+      if (!link) { linkWindow.share = box.checked; return; }
+      const wanted = box.checked;
+      saving(box, async () => {
+        const changes = { ['users/' + me.uid + '/nameLinks/' + key + '/share']: wanted || null };
+        if (link.state === 'asked') changes['users/' + link.uid + '/linkedBy/' + me.uid + '/' + key + '/share'] = wanted || null;
+        await update(ref(db), changes);
+        if (!wanted && link.state === 'linked') tell('New quotes won’t be shared. Ones already shared stay with ' + link.friendName + '.');
+      }, 'Couldn’t change that').then(() => renderLinkWindow());
+    });
+
+    $('link-title').textContent = !link ? 'Link ' + name + ' to an account'
+      : link.state === 'linked' ? name + ' is linked' : link.state === 'asked' ? 'Waiting for an answer' : 'Invite ' + name;
+    const parts = [];
+    if (link && link.uid) {
+      parts.push(pane(para(link.state === 'linked'
+        ? name + ' is ' + link.friendName + ' on Quill.'
+        : link.friendName + ' can say yes on their Friends tab.')));
+      parts.push(share, status, row('form-actions', done, button(link.state === 'linked' ? 'Unlink' : 'Cancel request', 'quiet danger', (b) => {
+        if (link.state === 'linked' && !confirm('Unlink ' + name + ' from ' + link.friendName + '? Your quotes stay as they are.')) return;
+        saving(b, () => update(ref(db), unlinkPaths(link.uid, key)), 'Couldn’t undo that');
+      })));
+    } else if (link) {
+      const url = INVITE_SITE + link.code;
+      const text = 'I save your quotes on Quill, a book for the funny things people say. Connect with me: ' + url;
+      const buttons = row('share-row');
+      if (canShareText()) buttons.appendChild(button('Send link…', '', () => (native ? native.shareText(text) : navigator.share({ text })).catch(() => {})));
+      buttons.appendChild(button('Copy link', '', () => copyToClipboard(url, () => tell('Copied. Paste it in a message.'), () => tell(url))));
+      const until = new Date(link.at + INVITE_MS).toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+      const hint = para('Send it only to ' + name + '. It works once, until ' + until + ', and makes you friends. ', 'form-hint');
+      hint.appendChild(button('Turn off', 'quiet danger', (b) => saving(b, () => update(ref(db), {
+        ['users/' + me.uid + '/nameLinks/' + key]: null, ['inviteLinks/' + link.code]: null
+      }), 'Couldn’t turn it off')));
+      parts.push(pane(buttons, hint), share, status, row('form-actions', done));
+    } else {
+      if (!friends.some((f) => f.uid === linkWindow.picked)) linkWindow.picked = '';
+      const ask = button('Ask to link', 'primary', (b) => {
+        const person = friends.find((f) => f.uid === linkWindow.picked);
+        if (person) saving(b, () => askToLink(name, key, person, linkWindow.share), 'Couldn’t ask');
+      });
+      ask.disabled = !linkWindow.picked;
+      if (friends.length) {
+        const list = document.createElement('div');
+        list.className = 'link-friends';
+        list.setAttribute('role', 'radiogroup');
+        list.setAttribute('aria-label', 'Your friends on Quill');
+        friends.forEach((f) => {
+          const label = document.createElement('label');
+          const words = document.createElement('span');
+          words.textContent = f.name;
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'link-friend';
+          radio.checked = f.uid === linkWindow.picked;
+          radio.addEventListener('change', () => { linkWindow.picked = f.uid; ask.disabled = false; });
+          label.append(words, radio);
+          list.appendChild(label);
+        });
+        parts.push(pane(para('Your friends on Quill', 'share-title'), list));
+      }
+      parts.push(pane(
+        para(friends.length ? 'Not your friend on Quill yet?' : 'Invite ' + name, 'share-title'),
+        para('Send a link. It works even if they’re new to Quill.', 'form-hint'),
+        row('share-row', button('Create a link', '', (b) => saving(b, () => inviteByName(name, key, linkWindow.share), 'Couldn’t create a link')))
+      ));
+      parts.push(share, status, row('form-actions', ...(friends.length ? [ask] : []), button('Cancel', '', () => $('link-dialog').close())));
+    }
+    body.replaceChildren(...parts);
+  }
+
+  function unlinkPaths(uid, key) {
+    return {
+      ['users/' + me.uid + '/nameLinks/' + key]: null,
+      ['users/' + uid + '/linkedBy/' + me.uid + '/' + key]: null
+    };
+  }
+  /* A link that ran out, or to someone who's no longer a friend. */
+  function clearOldLink(key) {
+    const old = nameLinks[key];
+    return old && old.code ? { ['inviteLinks/' + old.code]: null } : {};
+  }
+
+  async function askToLink(name, key, person, share) {
+    const shared = share ? { share: true } : {};
+    try {
+      await update(ref(db), {
+        ...clearOldLink(key),
+        ['users/' + me.uid + '/nameLinks/' + key]: { name, uid: person.uid, friendName: person.name, at: serverTimestamp(), ...shared },
+        ['users/' + person.uid + '/linkedBy/' + me.uid + '/' + key]: { name, fromName: me.name, at: serverTimestamp(), ...shared }
+      });
+    } catch (e) {
+      if (!isDenied(e)) throw e;
+      const unconfirmed = new Error(await confirmFriend(person));
+      unconfirmed.unconfirmed = true;
+      throw unconfirmed;
+    }
+  }
+
+  async function inviteByName(name, key, share) {
+    const code = newLinkCode();
+    await update(ref(db), {
+      ...clearOldLink(key),
+      ['inviteLinks/' + code]: { fromUid: me.uid, fromName: me.name, at: serverTimestamp(), name, key },
+      ['users/' + me.uid + '/nameLinks/' + key]: { name, code, at: serverTimestamp(), ...(share ? { share: true } : {}) }
+    });
+  }
+
+  /* When someone is removed or blocked. */
+  async function dropLinksWith(uid) {
+    const changes = {};
+    Object.keys(nameLinks || {}).forEach((key) => {
+      if (nameLinks[key].uid === uid) Object.assign(changes, unlinkPaths(uid, key));
+    });
+    Object.keys(linkedBy[uid] || {}).forEach((key) => Object.assign(changes, {
+      ['users/' + me.uid + '/linkedBy/' + uid + '/' + key]: null,
+      ['users/' + uid + '/nameLinks/' + key]: null
+    }));
+    for (const path of Object.keys(changes)) await removeQuietly(path);
+  }
+
+  /* ---- Names friends have for me ---- */
+  function linksToMe(answered) {
+    return friends.flatMap((f) => Object.keys(linkedBy[f.uid] || {})
+      .map((key) => ({ key, friend: f, ...linkedBy[f.uid][key] }))
+      .filter((l) => typeof l.name === 'string' && !!l.ok === answered));
+  }
+  function linkRequests() { return linksToMe(false).filter((l) => !blocks[l.friend.uid]); }
+
+  async function answerLink(l, yes) {
+    const mine = 'users/' + me.uid + '/linkedBy/' + l.friend.uid + '/' + l.key;
+    const theirs = 'users/' + l.friend.uid + '/nameLinks/' + l.key;
+    if (yes) {
+      await update(ref(db), { [mine + '/ok']: true, [theirs + '/ok']: true });
+    } else {
+      /* Theirs may be gone already. */
+      await removeQuietly(theirs);
+      await remove(ref(db, mine));
+    }
+  }
+
+  function renderLinkRequests() {
+    const waiting = linkRequests();
+    $('link-requests-section').hidden = waiting.length === 0;
+    $('link-requests-list').replaceChildren(...waiting.map((l) => {
+      const li = document.createElement('li');
+      const words = document.createElement('span');
+      words.className = 'friend-name';
+      words.textContent = 'Are you ' + l.friend.name + '’s “' + l.name + '”?';
+      const more = document.createElement('span');
+      more.className = 'request-when';
+      more.textContent = l.friend.name + ' saves your quotes under that name and wants to link it to your account.' +
+        (l.share ? ' You’ll get the quotes too, under “Shared with me”.' : '');
+      words.appendChild(more);
+      const answer = async (yes) => {
+        if (!online) { flashStatus('friends-status', OFFLINE_MESSAGE, 6000); return; }
+        yesBtn.disabled = noBtn.disabled = true;
+        try {
+          await answerLink(l, yes);
+          if (yes) flashStatus('friends-status', 'You’re linked as ' + l.friend.name + '’s “' + l.name + '”.', 6000);
+        } catch (e) {
+          flashStatus('friends-status', 'Couldn’t answer (' + (e.code || e.message || 'error') + ').', 6000);
+          yesBtn.disabled = noBtn.disabled = false;
+        }
+      };
+      const yesBtn = document.createElement('button');
+      yesBtn.type = 'button';
+      yesBtn.textContent = 'Yes, that’s me';
+      yesBtn.addEventListener('click', () => answer(true));
+      const noBtn = document.createElement('button');
+      noBtn.type = 'button';
+      noBtn.className = 'danger';
+      noBtn.textContent = 'No';
+      noBtn.addEventListener('click', () => answer(false));
+      li.append(words, reportButton({ kind: 'person', aboutUid: l.friend.uid, aboutName: l.friend.name, text: l.name }), answerRow(yesBtn, noBtn));
+      return li;
+    }));
+    updateRequestBadges();
+  }
+
+  /* Under a friend's name: what I call them, and what they call me. */
+  function linkedLines(f) {
+    const line = (text, unlink) => {
+      const row = document.createElement('div');
+      row.className = 'linked-as';
+      const words = document.createElement('span');
+      words.textContent = text;
+      row.appendChild(words);
+      if (unlink) row.appendChild(personButton('Unlink', unlink));
+      return row;
+    };
+    const mine = Object.keys(nameLinks || {}).map(linkFor)
+      .filter((l) => l && l.uid === f.uid && l.state === 'linked').map((l) => line('You save their quotes as “' + l.name + '”'));
+    const theirs = linksToMe(true).filter((l) => l.friend.uid === f.uid).map((l) => line('Saves your quotes as “' + l.name + '”', async (b) => {
+      if (!confirm('Unlink yourself from ' + f.name + '’s “' + l.name + '”?')) return;
+      if (!online) { flashStatus('friends-status', OFFLINE_MESSAGE, 6000); return; }
+      b.disabled = true;
+      try { await answerLink(l, false); }
+      catch (e) { b.disabled = false; flashStatus('friends-status', 'Couldn’t unlink (' + (e.code || e.message || 'error') + ').', 6000); }
+    }));
+    return mine.concat(theirs);
+  }
+
+  /* ---- Sharing what someone said with them ---- */
+  /* From my own list, and only once they're saved. */
+  function quotesSaidBy(key) {
+    return savedQuotes.filter((q) => !q.sharedBy && (partsOf(q) || [q]).some((p) => p.by && linkKey(p.by) === key));
+  }
+
+  /* Sends whatever hasn't been sent yet, when a link is accepted and whenever
+     a quote is added. Their copy has the same id as mine and goes in one step
+     with the record of sending it, so two devices can't both send it. */
+  async function shareLinkedQuotes() {
+    if (sharingLinked || !me || !online || !nameLinks || !shareLogLoaded || !quotesLoaded) return;
+    const uid = me.uid;
+    sharingLinked = true;
+    try {
+      for (;;) {
+        const next = nextToShare();
+        if (!next) break;
+        const { q, link, key } = next;
+        wontShare.add(key + '/' + q.id); /* one try each time Quill is opened */
+        try {
+          const media = await mediaFor(q);
+          if (!me || me.uid !== uid) break;
+          const theirs = 'users/' + link.uid + '/';
+          const photo = (media && media.photo && photoOf(q)) || null;
+          await update(ref(db), {
+            [theirs + 'quotes/' + q.id]: { ...quoteFields(q), photo, added: new Date().toISOString(), fav: false, sharedBy: me.name, sharedByUid: uid },
+            ...(photo ? { [theirs + 'media/' + q.id]: { photo: media.photo } } : {}),
+            ['users/' + uid + '/shares/' + q.id + '/' + link.uid]: { at: new Date().toISOString(), qid: q.id }
+          });
+        } catch (e) { /* tried again next time */ }
+        if (!me || me.uid !== uid) break;
+      }
+    } finally {
+      sharingLinked = false;
+    }
+  }
+  function nextToShare() {
+    for (const key of Object.keys(nameLinks || {})) {
+      const link = linkFor(key);
+      if (!link || link.state !== 'linked' || !link.share) continue;
+      const q = quotesSaidBy(key).find((x) => !alreadyShared(x.id, link.uid) && !(link.skip || {})[x.id]
+        && !wontShare.has(key + '/' + x.id) && !notAllowed(x.text, x.by, x.note));
+      if (q) return { q, link, key };
+    }
+    return null;
+  }
+
+  /* A quote taken back from someone isn't sent to them again. */
+  async function keepUnshared(quoteId, uid) {
+    const changes = {};
+    Object.keys(nameLinks || {}).forEach((key) => {
+      if (nameLinks[key].uid === uid) changes['users/' + me.uid + '/nameLinks/' + key + '/skip/' + quoteId] = true;
+    });
+    if (Object.keys(changes).length) await update(ref(db), changes);
   }
 
   /* ---- Friend requests ----
@@ -5700,7 +6508,7 @@
   }
 
   function updateRequestBadges() {
-    const friendCount = friendRequests.length;
+    const friendCount = friendRequests.length + linkRequests().length;
     const joinCount = totalCollectionActionable();
     /* Reports are under the account button, so it gets the dot for them. */
     if (reports.length) $('account-toggle').dataset.waiting = '';
@@ -5955,6 +6763,7 @@
         try {
           /* Or they could use it to become friends again. */
           if (myInviteLink) await update(ref(db), clearLink(linkPath(null), myInviteLink));
+          await dropLinksWith(f.uid);
           await remove(ref(db, 'users/' + me.uid + '/friends/' + f.uid));
           await remove(ref(db, 'users/' + f.uid + '/friends/' + me.uid));
         } catch (e) {
@@ -5962,6 +6771,7 @@
         }
       });
       li.appendChild(delBtn);
+      li.append(...linkedLines(f));
 
       list.appendChild(li);
     });
@@ -6161,8 +6971,10 @@
       friends = [];
       friendRequests = [];
       sentRequests = [];
+      resetNameLinks();
       updateRequestBadges();
       shareLog = {};
+      shareLogLoaded = false;
       setAuthMode(signupError ? 'signup' : 'signin');
       $('su-error').textContent = signupError;
       signupError = '';
@@ -6186,6 +6998,7 @@
     checkLocalImport();
     watchSafety();
     watchMyInviteLink();
+    watchNameLinks();
     watchDeleted();
     startPush().catch(() => {});
     renderAccount();
@@ -6215,7 +7028,9 @@
         .filter((f) => f && typeof f.name === 'string' && f.name);
       friends.sort((a, b) => a.name.localeCompare(b.name));
       renderFriendsList();
+      renderLinkRequests();
       populateShareWith();
+      shareLinkedQuotes();
     });
 
     unsubscribeFriendRequests = onValue(ref(db, 'users/' + me.uid + '/friendRequests'), (snap) => {
@@ -6261,7 +7076,9 @@
 
     unsubscribeShares = onValue(ref(db, 'users/' + me.uid + '/shares'), (snap) => {
       shareLog = snap.val() || {};
+      shareLogLoaded = true;
       renderList();
+      shareLinkedQuotes();
     });
 
     openId = null;
@@ -7339,6 +8156,7 @@
   async function unshareFrom(quoteId, recipient, statusEl) {
     if (!confirm('Remove this quote from ' + recipient.name + '’s collection?')) return;
     try {
+      await keepUnshared(quoteId, recipient.uid);
       if (recipient.theirQid) {
         await eraseCopy(recipient.uid, recipient.theirQid);
       }
@@ -8798,13 +9616,46 @@
       .sort().reverse();
   }
 
-  /* The year whose recap is news: this one in December, last one in January. */
-  function yearToAnnounce() {
-    const now = new Date();
-    if (!me || (now.getMonth() !== 11 && now.getMonth() !== 0)) return '';
-    const year = String(now.getFullYear() - (now.getMonth() === 0 ? 1 : 0));
-    return noteDismissed(YEAR_NOTE_KEY + year) || quotesOfYear(myOwnQuotes(), year).length < YEAR_LEAST ? '' : year;
+  /* A year's recap comes out on the Wednesday after Thanksgiving, when Spotify
+     Wrapped usually does, and is news until the end of January. Quotes from
+     the rest of December still count. */
+  function recapIsOut(year, now = new Date()) {
+    const firstThursday = 1 + (4 - new Date(year, 10, 1).getDay() + 7) % 7;
+    return now >= new Date(year, 10, firstThursday + 21 + 6);
   }
+  /* The recap that's news now, or '' if there isn't one. */
+  function yearInSeason() {
+    const now = new Date(), thisYear = now.getFullYear();
+    const year = now.getMonth() === 0 ? thisYear - 1 : recapIsOut(thisYear, now) ? thisYear : 0;
+    return year && quotesOfYear(myOwnQuotes(), year).length >= YEAR_LEAST ? String(year) : '';
+  }
+
+  /* In season it opens by itself, once for each person on each device, when
+     they open Quill. If they're already doing something, or there's an invite
+     or the swipe lesson to show, it waits for the next time. */
+  const YEAR_SEEN_KEY = 'quill.yearSeen.';
+  let yearSeen = '';   /* for when nothing can be saved */
+  const yearSeenKey = (year) => YEAR_SEEN_KEY + me.uid + '.' + year;
+  function sawYear(year) {
+    yearSeen = yearSeenKey(year);
+    try { localStorage.setItem(yearSeen, '1'); } catch (e) { /* this visit only */ }
+  }
+  function offerYear() {
+    window.quillOpening.done.then(() => setTimeout(() => {
+      const year = me && yearInSeason();
+      if (!year || yearSeen === yearSeenKey(year) || noteDismissed(yearSeenKey(year))) return;
+      const busy = currentPage !== 'app' || document.hidden || invite || selectMode || openId || window.scrollY > 0 ||
+        document.querySelector('dialog[open], .account-menu.open, .filter-menu:not([hidden])') ||
+        (document.activeElement && document.activeElement.matches('input, textarea, select'));
+      if (!busy) openYear();
+    }, 900));
+  }
+  /* Phones keep apps open for days, so coming back after a while counts too. */
+  let leftAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) leftAt = Date.now();
+    else if (quotesLoaded && leftAt && Date.now() - leftAt > 30 * 60 * 1000) offerYear();
+  });
 
   function summarizeYear(list, year) {
     const months = Array(12).fill(0);
@@ -8820,7 +9671,10 @@
       });
     });
     const ranked = [...people.values()].sort((a, b) => b.count - a.count || b.favs - a.favs || a.name.localeCompare(b.name));
-    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)) };
+    /* By one person each, so it's clear who it was. */
+    const lengths = inYear.filter((q) => !partsOf(q) && (q.by || '').trim())
+      .map((q) => ({ by: q.by.trim(), words: q.text.trim().split(/\s+/).length })).sort((a, b) => a.words - b.words);
+    return { year, total: inYear.length, people: ranked, months, top: months.indexOf(Math.max(...months)), shortest: lengths[0], longest: lengths[lengths.length - 1] };
   }
 
   /* Quotes that could be the one on the picture: favorites first, otherwise in
@@ -8836,8 +9690,7 @@
   const countOf = (n, one, many) => n.toLocaleString() + ' ' + (n === 1 ? one : many);
   const monthName = (month, style) => new Date(2001, month, 1).toLocaleDateString(undefined, { month: style });
   function yearHeading(year) {
-    const now = new Date();
-    return Number(year) === now.getFullYear() && now.getMonth() < 11 ? 'in quotes so far' : 'in quotes';
+    return !recapIsOut(Number(year)) ? 'in quotes so far' : 'in quotes';
   }
   function runnersUp(s) {
     const next = s.people.slice(1, 3);
@@ -8958,11 +9811,15 @@
     const years = recapYears(myOwnQuotes());
     const everyone = !years.length;
     const all = everyone ? recapYears(everyonesQuotes()) : years;
-    /* Until December this year has only started, so last year's comes first. */
-    const now = new Date();
-    const finished = now.getMonth() === 11 ? now.getFullYear() : now.getFullYear() - 1;
-    showYear(all.find((year) => Number(year) <= finished) || all[0] || '', everyone);
-    openWindow($('year-dialog'));
+    /* Until its recap is out, this year has only started, so last year's comes first. */
+    showYear(all.find((year) => recapIsOut(Number(year))) || all[0] || '', everyone);
+    storyAt = 0;
+    $('year-title').textContent = yearShown.year ? 'Change your recap' : 'Year in quotes';
+    openWindow($(yearShown.year ? 'story' : 'year-dialog'));
+    if (yearShown.year) {
+      sawYear(yearShown.year);
+      renderStory(true);
+    }
   }
 
   function showYear(year, everyone) {
@@ -8985,7 +9842,10 @@
     const s = summarizeYear(shown.everyone ? everyonesQuotes() : myOwnQuotes(), shown.year);
     const quote = shown.quote ? shown.options[shown.at] : null;
     shown.text = yearAsText(s, quote);
+    shown.summary = s;
+    shown.remember = quote;
     renderYear();
+    if ($('story').open) renderStory();
     /* One at a time, and only the latest, however fast someone taps. */
     const stale = () => yearShown !== shown || shown.job !== job;
     const drawing = yearDrawing.then(() => (stale() ? null : drawYearPicture(s, quote)));
@@ -8996,6 +9856,7 @@
       shown.url = URL.createObjectURL(file);
       shown.file = file;
       renderYear();
+      if ($('story').open) renderStory();
     }, () => {
       if (stale()) return;
       $('year-status').textContent = 'Couldn’t draw the picture. Try again.';
@@ -9060,7 +9921,127 @@
       (again || $('year-title')).focus({ preventScroll: true });
     }
   }
-  $('year-dialog').addEventListener('close', () => { dropYearPicture(); yearShown = null; });
+  /* The window for changing the picture opens over the story, and closing it
+     goes back there. */
+  function forgetYear() {
+    if ($('story').open || $('year-dialog').open) return;
+    dropYearPicture();
+    yearShown = null;
+  }
+  $('year-dialog').addEventListener('close', forgetYear);
+  $('story').addEventListener('close', forgetYear);
+
+  /* ---- Year in quotes, one screen at a time ----
+     Tap the right side to go on and the left to go back. Nothing moves on by
+     itself, so everyone can read at their own speed. */
+  let storyAt = 0;
+  const part = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const bigWords = (text) => part('p', 'story-big' + (text.length <= 5 ? ' short' : text.length > 16 ? ' long' : ''), text);
+
+  function storySlides() {
+    const s = yearShown.summary, quote = yearShown.remember;
+    const best = s.people[0];
+    const slides = [['blue', () => [
+      bigWords(s.year), part('p', 'story-lead', yearHeading(s.year) === 'in quotes' ? 'The year in quotes. Here’s who said what.' : 'The year in quotes, so far.'),
+      part('p', 'story-small story-hint', 'Tap to begin')
+    ]], ['gold', () => {
+      const weekly = Math.round(s.total / 52);
+      return [part('p', 'story-lead', yearShown.everyone ? 'Together you wrote down' : 'You wrote down'), bigWords(s.total.toLocaleString()),
+        part('p', 'story-lead', (s.total === 1 ? 'quote' : 'quotes') + (s.people.length ? ' from ' + countOf(s.people.length, 'person', 'people') : '') + '.'),
+        weekly > 1 && yearHeading(s.year) === 'in quotes' ? part('p', 'story-small', 'That’s about ' + weekly + ' a week.') : null];
+    }]];
+    if (best) {
+      slides.push(['clay', () => [part('p', 'story-lead', 'The funniest person of the year was'), bigWords(best.name),
+        part('p', 'story-small', 'They made it into your book ' + countOf(best.count, 'time', 'times') + '.')]]);
+    }
+    if (s.people.length > 1) {
+      slides.push(['cream', () => {
+        const list = part('ul', 'story-rank');
+        s.people.slice(0, 5).forEach((person) => {
+          const row = part('li'), line = part('span', '', person.name), bar = part('i');
+          line.append(part('b', '', person.count.toLocaleString()));
+          bar.style.width = Math.max(2, 100 * person.count / best.count) + '%';
+          row.append(line, bar);
+          list.append(row);
+        });
+        return [part('p', 'story-lead', 'But they had competition'), list];
+      }]);
+    }
+    slides.push(['green', () => {
+      const chart = part('div', 'story-months');
+      chart.setAttribute('aria-hidden', 'true');
+      s.months.forEach((count, month) => {
+        const column = part('span', month === s.top ? 'top' : ''), bar = part('i');
+        bar.style.height = 75 * count / s.months[s.top] + '%';
+        column.append(month === s.top ? count.toLocaleString() : '', bar, monthName(month, 'narrow'));
+        chart.append(column);
+      });
+      return [part('p', 'story-lead', 'Your most quoted month was'), bigWords(monthName(s.top, 'long')), chart];
+    }]);
+    if (s.longest && s.shortest && s.longest.words > s.shortest.words * 2) {
+      slides.push(['ink', () => [part('p', 'story-lead', 'Some people take their time.'),
+        part('p', 'story-big long', s.longest.by + ' needed ' + countOf(s.longest.words, 'word', 'words') + '.'),
+        part('p', 'story-big long', (s.shortest.by === s.longest.by ? 'And once, only ' : s.shortest.by + ' needed ') + s.shortest.words.toLocaleString() + '.')]]);
+    }
+    if (quote) {
+      slides.push(['gold', () => [part('p', 'story-lead', 'One to remember')].concat((partsOf(quote) || [quote]).flatMap((p) => [
+        part('p', 'story-quote' + (quote.text.length > 90 ? ' long' : ''), '“' + p.text + '”'),
+        part('p', 'story-small', '— ' + (p.by || 'Unknown'))]))]);
+    }
+    slides.push(['blue', () => {
+      const img = part('img', 'share-picture');
+      img.alt = yearShown.text;
+      if (yearShown.url) img.src = yearShown.url;
+      const row = part('div', 'story-end'), status = part('p', 'story-small story-status');
+      status.setAttribute('role', 'status');
+      addPictureButtons(row, yearShown.file, yearShown.url, status);
+      const change = part('button', '', 'Change it');
+      change.type = 'button';
+      change.addEventListener('click', () => openWindow($('year-dialog')));
+      row.append(change);
+      return [img, row, status, part('p', 'story-again', 'To see this again, tap your initial at the top of Quill.')];
+    }]);
+    return slides;
+  }
+
+  /* fresh plays the screen's entrance; without it, the screen is only redrawn. */
+  function renderStory(fresh) {
+    const slides = storySlides();
+    /* The last screen stays the last one if another year has fewer. */
+    storyAt = Math.min(storyAt, slides.length - 1);
+    if (!fresh && storyAt < slides.length - 1 && !$('year-dialog').open) return;
+    if (!fresh && $('year-dialog').open) storyAt = slides.length - 1;
+    const [look, make] = slides[storyAt];
+    $('story').dataset.look = look;
+    $('story-bars').replaceChildren(...slides.map((slide, i) => part('i', i <= storyAt ? 'done' : '')));
+    const slide = $('story-slide');
+    slide.classList.remove('fresh');
+    slide.replaceChildren(...make().filter(Boolean));
+    [...slide.children].forEach((el, i) => el.style.setProperty('--at', i));
+    if (fresh) { void slide.offsetWidth; slide.classList.add('fresh'); }
+    $('story-back').hidden = storyAt === 0;
+    $('story-next').hidden = storyAt === slides.length - 1;
+    if (fresh && $('story-next').hidden && document.activeElement === document.body) $('story-close').focus();
+  }
+  function moveStory(by) {
+    const to = storyAt + by;
+    if (to < 0 || to >= storySlides().length) return;
+    storyAt = to;
+    renderStory(true);
+  }
+  $('story-next').addEventListener('click', () => moveStory(1));
+  $('story-back').addEventListener('click', () => moveStory(-1));
+  $('story-close').addEventListener('click', () => $('story').close());
+  $('story').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    moveStory(e.key === 'ArrowRight' ? 1 : -1);
+  });
 
   async function addQuotesToCollection(qs, c, statusEl) {
     if (qs.length === 0) return 0;
@@ -9426,7 +10407,6 @@
   /* ---- Intro notes ---- */
   const PRIVACY_NOTE_KEY = 'quill.note.privacy.v1';
   const INSTALL_NOTE_KEY = 'quill.note.install.v1';
-  const YEAR_NOTE_KEY = 'quill.note.year.';
 
   /* Private browsing can throw on localStorage, so every access is guarded —
      a note that can't remember being dismissed is better than a broken page. */
@@ -9460,17 +10440,12 @@
     const showInstall = !noteDismissed(INSTALL_NOTE_KEY) && !alreadyInstalled();
     $('privacy-note').hidden = !showPrivacy;
     $('install-note').hidden = !showInstall;
-    const year = yearToAnnounce();
-    $('year-note').hidden = !year;
-    if (year) $('year-note-title').textContent = 'Your ' + year + ' in quotes is ready.';
-    $('notes').hidden = !showPrivacy && !showInstall && !year;
+    $('notes').hidden = !showPrivacy && !showInstall;
     if (showInstall) $('install-note-how').textContent = installHowText();
   }
 
   $('privacy-note-x').addEventListener('click', () => dismissNote(PRIVACY_NOTE_KEY));
   $('install-note-x').addEventListener('click', () => dismissNote(INSTALL_NOTE_KEY));
-  $('year-note-x').addEventListener('click', () => dismissNote(YEAR_NOTE_KEY + yearToAnnounce()));
-  $('year-note-open').addEventListener('click', openYear);
   updateNotes();
 
   /* ---- Add / edit / delete ---- */
@@ -9634,6 +10609,7 @@
       list.scrollTop = 0;
       shown.forEach((name) => {
         const option = addOption(name, (e) => pick(name, e));
+        addLinkButton(option, name, () => { close(); openLinkWindow(name, open); });
         if (nameKey(name) === nameKey(input.value)) option.setAttribute('aria-selected', 'true');
       });
       if (!typed) {
@@ -9686,6 +10662,7 @@
 
     who.addEventListener('keydown', (e) => {
       if (e.isComposing) return;
+      if (e.target.closest('.who-link') && (e.key === 'Enter' || e.key === ' ')) return;
       if (menu.hidden) {
         /* Typing on the closed box starts a search. */
         const letter = e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey;
@@ -10426,10 +11403,635 @@
     if (quotesLoaded && loaded) noticeNew(allQuotes, all, 'add-section');
     allQuotes = all;
     quotes = allQuotes.filter((q) => !blocks[q.sharedByUid]);
+    const arrived = loaded && !quotesLoaded;
     quotesLoaded = loaded;
     renderList();
-    updateNotes();
+    if (arrived) offerYear();
+    shareLinkedQuotes();
   }
+
+  /* ---- Guess who said it ----
+     A game for everyone in a collection, each on their own phone. It lives at
+     collections/$cid/quiz, one at a time, and holds no quotes, only their ids:
+       deck     { uid, created, total, sensitive, questions: [{ quote, answer, choices }] }, never changed
+       turn     { at, step: 'lobby' | 'ask' | 'told' | 'over', since }
+       players  { uid: when they joined }
+       answers  { at: { uid: { choice, took } } }, took in milliseconds
+     Nobody is in charge once it starts. Every phone watches the clock, and the
+     first to notice that time is up, or that everyone has answered, moves the
+     turn on. So the game carries on if the person who started it leaves. */
+  const READ_TIME = 4000;    /* the quote on its own, before the names appear */
+  const ASK_TIME = 20000;
+  const TOLD_TIME = 5000;    /* the answer */
+  const BOARD_TIME = 5000;   /* then the scores so far, except after the last quote */
+  const TOP_POINTS = 1000;   /* for an instant right answer, falling to half */
+  const SHAPES = ['heart', 'star', 'moon', 'bolt'];
+  /* When nobody has moved a game on for this long, they've all gone. The
+     database rules have the same two limits. */
+  const LOBBY_LASTS = 30 * 60 * 1000;
+  const TURN_LASTS = 2 * 60 * 1000;
+  /* Names that don't say who it was. */
+  const NOBODY = new Set(['unknown', 'anonymous', 'anon', 'someone', 'no one', 'nobody', 'n/a', '?', '-']);
+  let gameTimer = null;
+  let gameDrawn = '';    /* the question on screen, so it isn't drawn again under a finger */
+  let gameShown = '';    /* the part of the page on screen */
+  let gameMoving = false;
+  let seenOver = 0;      /* the finished game I've pressed Play again on */
+  let screenLock = null;
+
+  function gameNow() { return Date.now() + clockOffset; }
+  function gameIsWhole(g) { return !!(g && g.deck && g.turn && g.deck.questions); }
+  function gameIsLive(g) {
+    if (!gameIsWhole(g) || g.turn.step === 'over') return false;
+    return gameNow() - g.turn.since < (g.turn.step === 'lobby' ? LOBBY_LASTS : TURN_LASTS);
+  }
+  function iAmPlaying(g) { return !!(g && g.players && g.players[me.uid]); }
+  function activeCollection() { return collections.find((x) => x.id === activeCollectionId); }
+  function gameRef(c, path) { return ref(db, 'collections/' + c.id + '/quiz' + (path ? '/' + path : '')); }
+  function answerOf(g, at, uid) {
+    const all = (g.answers || {})[at];
+    const a = all && all[uid];
+    return a && typeof a.choice === 'number' ? a : null;
+  }
+  function choiceOf(g, at, uid) {
+    const a = answerOf(g, at, uid);
+    return a ? a.choice : null;
+  }
+  /* When the quote came up isn't kept once the turn moves on, so each answer
+     carries how long it took. */
+  function pointsFor(g, at, uid) {
+    const a = answerOf(g, at, uid);
+    if (!a || a.choice !== g.deck.questions[at].answer) return 0;
+    const took = Math.min(ASK_TIME, Math.max(0, a.took || 0));
+    return Math.round(TOP_POINTS * (1 - took / ASK_TIME / 2));
+  }
+  function toldTime(g) { return TOLD_TIME + (g.turn.at + 1 < g.deck.total ? BOARD_TIME : 0); }
+  /* Which part of the turn it is, by the clock: read, ask, told or board. */
+  function gamePhase(g) {
+    const spent = gameNow() - g.turn.since;
+    if (g.turn.step === 'ask') return spent < READ_TIME ? 'read' : 'ask';
+    return spent < TOLD_TIME || g.turn.at + 1 >= g.deck.total ? 'told' : 'board';
+  }
+
+  /* value is undefined when games can't be read, and null when there's none. */
+  function gameChanged(cid, value) {
+    const c = collections.find((x) => x.id === cid);
+    if (!c) { upsertCollection(cid, { }); gameChanged(cid, value); return; }
+    const was = gameIsLive(c.game);
+    c.game = value;
+    if (gameIsLive(value) !== was) renderCollectionsList();
+    if (cid !== activeCollectionId) return;
+    renderPlayButton(c);
+    if (currentPage === 'game') renderGame();
+  }
+
+  function renderPlayButton(c) {
+    const live = gameIsLive(c.game);
+    $('cd-play').hidden = c.game === undefined || (!live && !isSharedCollection(c));
+    $('cd-play').classList.toggle('live', live);
+    $('cd-play').lastElementChild.textContent = !live ? 'Play' : iAmPlaying(c.game) ? 'Resume' : 'Join';
+    $('cd-play').setAttribute('aria-label', (live ? $('cd-play').lastElementChild.textContent : 'Play') + ' Guess who said it');
+  }
+
+  function shuffled(list) {
+    const all = list.slice();
+    for (let i = all.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [all[i], all[j]] = [all[j], all[i]];
+    }
+    return all;
+  }
+
+  /* The speakers of a quote who can be asked about: named, and not given away
+     by their own name being in the words. */
+  function guessable(q) {
+    const plain = (text) => nameKey(text).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    const words = ' ' + plain((partsOf(q) || [q]).map((p) => p.text).join(' ')) + ' ';
+    return [...new Map(speakersOf(q).map((by) => [nameKey(by), by])).values()]
+      .filter((by) => plain(by) && !NOBODY.has(nameKey(by)) && !words.includes(' ' + plain(by) + ' '));
+  }
+
+  /* What a game can be made from: each quote once, and every name to guess
+     from. */
+  function gamePool(c) {
+    const all = Object.entries(c.quotes || {}).map(([id, q]) => ({ ...q, id }))
+      .filter((q) => typeof q.text === 'string' && q.text && !blocks[q.addedByUid]);
+    const names = new Map();
+    const seen = new Set();
+    const list = [];
+    all.filter((q) => !flagOf(q) || (!hideFlagged && $('game-sensitive').checked)).forEach((q) => {
+      speakersOf(q).forEach((by) => { if (!NOBODY.has(nameKey(by)) && !names.has(nameKey(by))) names.set(nameKey(by), by); });
+      const key = quoteKey(q.text);
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (guessable(q).length) list.push(q);
+    });
+    /* Needs at least one wrong name that isn't also in the quote. */
+    const usable = list.filter((q) => [...names.keys()].some((key) => !speakersOf(q).map(nameKey).includes(key)));
+    return { quotes: usable, names, sensitive: all.some((q) => flagOf(q)) };
+  }
+
+  /* Someone with hundreds of quotes comes up more than someone with two, but
+     not hundreds of times more, or their name would always be the best guess. */
+  function dealQuestions(pool, total) {
+    const asked = pool.quotes.map((q) => ({ q, answer: shuffled(guessable(q))[0] }));
+    const counts = new Map();
+    asked.forEach((a) => counts.set(nameKey(a.answer), (counts.get(nameKey(a.answer)) || 0) + 1));
+    return asked
+      .map((a) => ({ ...a, order: -Math.log(1 - Math.random()) * Math.sqrt(counts.get(nameKey(a.answer))) }))
+      .sort((a, b) => a.order - b.order)
+      .slice(0, total)
+      .map(({ q, answer }) => {
+        const inQuote = new Set(speakersOf(q).map(nameKey));
+        const wrong = shuffled([...pool.names].filter(([key]) => !inQuote.has(key)).map(([, name]) => name)).slice(0, 3);
+        const choices = shuffled([answer, ...wrong]);
+        return { quote: q.id, answer: choices.indexOf(answer), choices: choices.map((name) => name.slice(0, 200)) };
+      });
+  }
+
+  /* Everyone playing, best first. Scores count the quotes up to and including
+     "last", or all that have been answered so far. */
+  function playersOf(c, last) {
+    const g = c.game;
+    if (last === undefined) last = g.turn.at - (g.turn.step === 'ask' || g.turn.step === 'lobby' ? 1 : 0);
+    const all = Object.keys(g.players || {}).map((uid) => {
+      let score = 0, right = 0, streak = 0;
+      for (let at = 0; at <= last; at++) {
+        const points = pointsFor(g, at, uid);
+        score += points;
+        streak = points ? streak + 1 : 0;
+        if (points) right++;
+      }
+      return { uid, joined: g.players[uid], name: ((c.members || {})[uid] || {}).name || 'Someone who left', score, right, streak };
+    }).sort((a, b) => b.score - a.score || a.joined - b.joined);
+    all.forEach((p) => { p.place = 1 + all.filter((x) => x.score > p.score).length; });
+    return all;
+  }
+
+  /* Whether anyone is still thinking. Someone who let the last two go by has
+     probably put their phone away, so the others don't wait for them. */
+  function stillWaiting(g) {
+    const at = g.turn.at;
+    return Object.keys(g.players || {}).some((uid) => {
+      if (answerOf(g, at, uid) !== null) return false;
+      const gone = at > 1 && g.players[uid] < g.turn.since - 2 * (READ_TIME + ASK_TIME + TOLD_TIME + BOARD_TIME) &&
+        answerOf(g, at - 1, uid) === null && answerOf(g, at - 2, uid) === null;
+      return !gone;
+    });
+  }
+
+  function gameFailed(e) {
+    $('game-status').textContent = isDenied(e) ? 'That didn’t work. The game may have changed, so try again.' : 'Couldn’t reach Quill. Check your connection.';
+  }
+
+  /* Moves the turn on, unless another phone got there first. */
+  async function moveTurn(c, step, at) {
+    if (gameMoving) return;
+    const from = c.game.turn;
+    gameMoving = true;
+    try {
+      await runTransaction(gameRef(c, 'turn'), (turn) => {
+        if (!turn) return turn;   /* not read yet; it runs again with the real one */
+        if (turn.at !== from.at || turn.step !== from.step || turn.since !== from.since) return undefined;
+        return { at, step, since: serverTimestamp() };
+      }, { applyLocally: false });
+    } catch (e) { /* another phone moved it, or there's no connection: the next tick looks again */ }
+    gameMoving = false;
+  }
+
+  function tickGame() {
+    const c = activeCollection();
+    if (currentPage !== 'game' || !c || !me) { stopGameTimer(); return; }
+    const g = c.game;
+    const live = gameIsLive(g);
+    if (!live || g.turn.step === 'lobby') {
+      if (gameShown !== gamePart(c)) renderGame();   /* it was left for too long */
+      return;
+    }
+    const spent = gameNow() - g.turn.since;
+    const phase = gamePhase(g);
+    const part = { read: spent / READ_TIME, ask: (spent - READ_TIME) / ASK_TIME, told: spent / toldTime(g), board: spent / toldTime(g) }[phase];
+    $('game-time').firstElementChild.style.transform = 'scaleX(' + Math.min(1, Math.max(0, phase === 'read' ? part : 1 - part)) + ')';
+    if (iAmPlaying(g) && !gameDrawn.endsWith('|' + phase)) renderGamePlay(c);
+    if (!iAmPlaying(g)) return;
+    const last = g.turn.at + 1 >= g.deck.total;
+    if (g.turn.step === 'ask' && (spent >= READ_TIME + ASK_TIME || (phase === 'ask' && !stillWaiting(g)))) moveTurn(c, 'told', g.turn.at);
+    else if (g.turn.step === 'told' && spent >= toldTime(g)) moveTurn(c, last ? 'over' : 'ask', last ? g.turn.at : g.turn.at + 1);
+  }
+  function stopGameTimer() {
+    clearInterval(gameTimer);
+    gameTimer = null;
+    gameShown = '';
+    $('game-confetti').textContent = '';
+    keepScreenOn(false);
+  }
+
+  /* A phone that locks itself misses questions. Not every browser can stop it. */
+  async function keepScreenOn(on) {
+    try {
+      if (on && !screenLock && navigator.wakeLock && !document.hidden) {
+        screenLock = 'asking';
+        const lock = await navigator.wakeLock.request('screen');
+        if (screenLock !== 'asking') { lock.release(); return; }
+        screenLock = lock;
+        lock.addEventListener('release', () => { if (screenLock === lock) screenLock = null; });
+      } else if (!on && screenLock) {
+        const lock = screenLock;
+        screenLock = null;
+        if (lock !== 'asking') await lock.release();
+      }
+    } catch (e) { screenLock = null; }
+  }
+
+  function openGame() {
+    gameShown = '';
+    gameDrawn = '';
+    $('game-status').textContent = '';
+    if (!gameTimer) gameTimer = setInterval(tickGame, 250);
+    renderGame();
+  }
+
+  function gamePart(c) {
+    const g = c.game;
+    if (gameIsLive(g)) return g.turn.step === 'lobby' || !iAmPlaying(g) ? 'lobby' : 'play';
+    /* The scores stay up for a while, for anyone who comes back to them. */
+    const played = gameIsWhole(g) && g.turn.step === 'over' && g.answers && g.players && gameNow() - g.turn.since < LOBBY_LASTS;
+    return played && seenOver !== g.deck.created ? 'over' : 'setup';
+  }
+
+  function renderGame() {
+    const c = activeCollection();
+    if (!c || !me) return;
+    const part = gamePart(c);
+    const moved = part !== gameShown;
+    gameShown = part;
+    $('game-back').lastElementChild.textContent = c.name;
+    ['setup', 'lobby', 'play', 'over'].forEach((name) => { $('game-' + name).hidden = name !== part; });
+    if (part === 'setup') renderGameSetup(c);
+    if (part === 'lobby') renderGameLobby(c);
+    if (part === 'play') renderGamePlay(c);
+    if (part === 'over') renderGameOver(c);
+    keepScreenOn(part === 'play' || (part === 'lobby' && iAmPlaying(c.game)));
+    if (!moved) return;
+    $('game-status').textContent = '';
+    window.scrollTo(0, 0);
+    if (part !== 'play') $('game-' + part + '-title').focus({ preventScroll: true });
+  }
+
+  function renderGameSetup(c) {
+    const pool = gamePool(c);
+    /* Someone who hides sensitive quotes everywhere isn't asked. */
+    $('game-sensitive-row').hidden = hideFlagged || !pool.sensitive;
+    const count = pool.quotes.length;
+    $('game-create').disabled = !count || c.game === undefined || !isSharedCollection(c);
+    let hint = '';
+    if (!isSharedCollection(c)) hint = 'You’re the only one in this collection. Go back and tap the three dots to invite someone first.';
+    else if (!count) hint = 'This needs quotes from at least two different people in this collection.';
+    else if (count < Number($('game-rounds').value)) hint = 'There are enough quotes here for ' + count + '.';
+    if ($('game-hint').textContent !== hint) $('game-hint').textContent = hint;
+  }
+
+  function gameSpan(className, text) {
+    const span = document.createElement('span');
+    span.className = className;
+    span.textContent = text;
+    return span;
+  }
+  function gameRow(p, gain) {
+    const li = document.createElement('li');
+    if (p.uid === me.uid) li.className = 'me';
+    li.append(gameSpan('game-place', p.place), gameSpan('game-name', p.name));
+    if (gain) li.appendChild(gameSpan('game-gain', '+' + gain.toLocaleString()));
+    li.appendChild(gameSpan('game-points', p.score.toLocaleString()));
+    return li;
+  }
+  function placeText(n) {
+    return n + (n % 100 > 10 && n % 100 < 14 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th');
+  }
+
+  function renderGameLobby(c) {
+    const g = c.game;
+    const playing = iAmPlaying(g);
+    const waiting = g.turn.step === 'lobby';
+    const players = playersOf(c).sort((a, b) => a.joined - b.joined);
+    const starter = ((c.members || {})[g.deck.uid] || {}).name || 'Someone';
+    $('game-lobby-title').textContent = playing ? 'Waiting for players' : waiting ? starter + ' started a game' : 'A game is on';
+    $('game-lobby-text').textContent = (playing
+      ? 'Ask everyone to open ' + c.name + ' on their phone and tap Join.'
+      : waiting ? 'Guess who said each quote. ' + g.deck.total + (g.deck.total === 1 ? ' quote' : ' quotes') + ', and faster right answers earn more points.'
+      : 'They’re on quote ' + (g.turn.at + 1) + ' of ' + g.deck.total + '. You can still join.') +
+      (g.deck.sensitive ? ' Includes sensitive quotes.' : '');
+    const list = $('game-players');
+    list.textContent = '';
+    players.forEach((p) => {
+      const li = document.createElement('li');
+      li.textContent = p.name;
+      list.appendChild(li);
+    });
+    $('game-join').hidden = playing;
+    $('game-begin').hidden = !playing;
+    $('game-begin').disabled = players.length < 2;
+    $('game-lobby-leave').hidden = !playing;
+  }
+
+  /* The quote, with the speaker being asked about left out until the answer. */
+  function gameCard(c, question, told) {
+    const li = document.createElement('li');
+    const q = (c.quotes || {})[question.quote];
+    if (!q || !q.text || blocks[q.addedByUid]) {
+      const gone = document.createElement('p');
+      gone.className = 'note';
+      gone.textContent = q && q.text ? 'This quote is from someone you blocked.' : 'This quote was removed from the collection.';
+      li.appendChild(gone);
+      return li;
+    }
+    const answer = question.choices[question.answer];
+    const block = quoteBlock(q);
+    const parts = partsOf(q);
+    if (parts && !told) {
+      block.querySelectorAll('.speaker').forEach((el, i) => {
+        if (nameKey(parts[i].by).slice(0, 200) !== nameKey(answer)) return;
+        el.textContent = 'Who said this?';
+        el.classList.add('asked');
+      });
+    }
+    li.appendChild(block);
+    if (!told) return li;
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    if (!parts) {
+      const by = document.createElement('span');
+      by.className = 'by';
+      nameWithInitial(by, q.by);
+      meta.appendChild(by);
+    }
+    const said = fmtSaid(q.said);
+    if (said) {
+      const date = document.createElement('span');
+      date.className = 'date';
+      date.textContent = said;
+      meta.appendChild(date);
+    }
+    if (meta.childNodes.length) li.appendChild(meta);
+    if (q.note) {
+      const note = document.createElement('p');
+      note.className = 'note';
+      note.textContent = q.note;
+      li.appendChild(note);
+    }
+    return li;
+  }
+
+  function renderGamePlay(c) {
+    const g = c.game;
+    const { at, step } = g.turn;
+    const phase = gamePhase(g);
+    const told = step === 'told';
+    const question = g.deck.questions[at];
+    const mine = choiceOf(g, at, me.uid);
+    const uids = Object.keys(g.players || {});
+    const count = $('game-count');
+    count.textContent = c.name + ' · Quote ' + (at + 1) + ' of ' + g.deck.total;
+    const answered = uids.filter((uid) => answerOf(g, at, uid)).length;
+    $('game-waiting').textContent = phase === 'read' ? 'Get ready…'
+      : phase === 'ask' ? answered + ' of ' + uids.length + (answered === 1 ? ' has' : ' have') + ' answered' : '';
+
+    const key = [g.deck.created, at, mine, !!(c.quotes || {})[question.quote], uids.length, phase].join('|');
+    if (key === gameDrawn) { tickGame(); return; }
+    const moved = gameDrawn.split('|')[1] !== String(at) || !gameDrawn.endsWith('|' + phase);
+    gameDrawn = key;
+
+    $('game-question').hidden = phase === 'told';
+    $('game-question').textContent = phase === 'board' ? 'Leaderboard' : 'Who said it?';
+    const big = $('game-big');
+    const small = $('game-quote');
+    big.textContent = '';
+    small.textContent = '';
+    big.hidden = phase !== 'read';
+    small.hidden = phase === 'read' || phase === 'board';
+    if (phase !== 'board') (phase === 'read' ? big : small).appendChild(gameCard(c, question, told));
+
+    const choices = $('game-choices');
+    choices.textContent = '';
+    choices.hidden = phase !== 'ask' && phase !== 'told';
+    if (!choices.hidden) {
+      question.choices.forEach((name, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.disabled = told || mine !== null;
+        const right = told && i === question.answer;
+        if (i === mine) b.classList.add('mine');
+        if (told ? !right : mine !== null && i !== mine) b.classList.add('other');
+        const shape = icon(told && right ? 'check' : told && i === mine ? 'close' : SHAPES[i]);
+        if (told && (right || i === mine)) shape.classList.add('mark');
+        b.append(shape, gameSpan('', name));
+        if (told) {
+          const picks = uids.filter((uid) => choiceOf(g, at, uid) === i).length;
+          const label = gameSpan('game-picks', picks);
+          label.setAttribute('aria-label', picks === 1 ? '1 person picked this' : picks + ' people picked this');
+          b.appendChild(label);
+        }
+        b.addEventListener('click', () => sendGuess(c, at, i));
+        choices.appendChild(b);
+      });
+    }
+
+    const result = $('game-result');
+    result.hidden = phase !== 'told';
+    result.textContent = '';
+    if (phase === 'told') {
+      const gained = pointsFor(g, at, me.uid);
+      const self = playersOf(c).find((p) => p.uid === me.uid);
+      const line = (className, text) => {
+        const p = document.createElement('p');
+        p.className = className;
+        p.textContent = text;
+        result.appendChild(p);
+      };
+      result.classList.toggle('right', gained > 0);
+      line('game-verdict', gained ? 'Right! +' + gained.toLocaleString() : mine === null ? 'Time’s up' : 'Not this time');
+      line('', (gained ? '' : 'It was ' + question.choices[question.answer] + '. ') +
+        (gained && self.streak > 1 ? self.streak + ' in a row. ' : '') +
+        (uids.length > 1 ? 'You’re in ' + placeText(self.place) + ' place.' : ''));
+      if (moved && gained) buzz();
+    }
+
+    const board = $('game-board');
+    const before = phase === 'board' && at > 0 ? playersOf(c, at - 1).map((p) => p.uid) : [];
+    board.hidden = phase !== 'board';
+    board.textContent = '';
+    if (phase === 'board') {
+      const ranked = playersOf(c);
+      const shown = ranked.slice(0, 5);
+      const self = ranked.find((p) => p.uid === me.uid);
+      if (!shown.includes(self)) shown.push(self);
+      shown.forEach((p) => board.appendChild(gameRow(p, pointsFor(g, at, p.uid))));
+      /* Everyone slides from where they were before this quote. */
+      if (moved && !calm.matches && board.animate) {
+        shown.forEach((p, i) => {
+          const was = before.indexOf(p.uid);
+          const row = board.children[i];
+          if (was < 0 || was === i) return;
+          row.animate([{ transform: 'translateY(' + (Math.min(was, shown.length) - i) * (row.offsetHeight + 8) + 'px)' }, { transform: 'none' }],
+            { duration: 700, delay: 250, fill: 'backwards', easing: 'cubic-bezier(0.3, 0.8, 0.2, 1)' });
+        });
+      }
+    }
+
+    if (moved) {
+      /* Once the names are up nothing above them moves, so a tap lands right. */
+      if (phase === 'read' || phase === 'board') {
+        window.scrollTo(0, 0);
+        $('game-question').focus({ preventScroll: true });
+      }
+      if (!calm.matches && big.animate) {
+        const pop = [{ opacity: 0, transform: 'scale(0.8)' }, { opacity: 1, transform: 'none' }];
+        const bounce = { duration: 380, easing: 'cubic-bezier(0.3, 1.4, 0.5, 1)', fill: 'backwards' };
+        if (phase === 'read') big.animate(pop, bounce);
+        if (phase === 'ask') [...choices.children].forEach((b, i) => b.animate(pop, { ...bounce, delay: i * 50 }));
+        if (phase === 'told') result.animate(pop, bounce);
+      }
+    }
+    tickGame();
+  }
+
+  /* The top three rise in turn, third place first, and the winner gets
+     confetti. Everyone else is listed below. */
+  function renderGameOver(c) {
+    const ranked = playersOf(c);
+    const key = [c.game.deck.created, 'over', ranked.length].join('|');
+    if (key === gameDrawn && $('game-podium').childElementCount) return;
+    const again = gameDrawn.startsWith(c.game.deck.created + '|over');
+    gameDrawn = key;
+    const winners = ranked.filter((p) => p.place === 1);
+    const any = ranked[0].score > 0;
+    $('game-over-title').textContent = !any ? 'Nobody got one right'
+      : winners.length > 1 && winners.length === ranked.length ? 'It’s a tie!'
+      : winners.length > 1 ? listNames(winners.map((p) => p.name)) + ' tie!'
+      : winners[0].uid === me.uid ? 'You win!' : winners[0].name + ' wins!';
+    const podium = $('game-podium');
+    podium.textContent = '';
+    const top = any ? ranked.slice(0, 3) : [];
+    podium.hidden = !top.length;
+    const motion = !calm.matches && !again && !!podium.animate;
+    /* In the order they finished for screen readers, and by column for eyes. */
+    top.forEach((p, i) => {
+      const li = document.createElement('li');
+      li.className = 'place-' + p.place;
+      li.style.gridColumn = [2, 1, 3][i];
+      li.style.gridRow = 1;
+      li.append(gameSpan('game-name', p.name), gameSpan('game-points', p.score.toLocaleString() + ' · ' + p.right + ' right'), gameSpan('game-step', p.place));
+      podium.appendChild(li);
+      if (!motion) return;
+      const delay = 300 + (top.length - 1 - i) * 700;
+      li.lastElementChild.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 600, delay, fill: 'backwards', easing: 'cubic-bezier(0.3, 1.2, 0.4, 1)' });
+      [...li.children].slice(0, 2).forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delay + 400, fill: 'backwards' }));
+    });
+    /* The title would give the winner away before the podium does. */
+    if (motion && top.length) {
+      $('game-over-title').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 300 + (top.length - 1) * 700 + 500, fill: 'backwards' });
+      throwConfetti(300 + (top.length - 1) * 700 + 400);
+    }
+    const list = $('game-scores');
+    list.textContent = '';
+    ranked.slice(top.length).forEach((p) => list.appendChild(gameRow(p)));
+  }
+
+  function throwConfetti(delay) {
+    const box = $('game-confetti');
+    box.textContent = '';
+    const colours = ['#F5B5D3', '#A9C3F5', '#F5DC93', '#B9DDA0', '#CDB8F0', '#F8C4A0'];
+    for (let i = 0; i < 60; i++) {
+      const bit = document.createElement('i');
+      bit.style.left = Math.random() * 100 + '%';
+      bit.style.background = colours[i % colours.length];
+      box.appendChild(bit);
+      bit.animate([
+        { transform: 'none', opacity: 1 },
+        { opacity: 1, offset: 0.8 },
+        { transform: 'translate(' + (Math.random() * 10 - 5) + 'rem, 105vh) rotate(' + (Math.random() * 1440 - 720) + 'deg)', opacity: 0 }
+      ], { duration: 2200 + Math.random() * 1600, delay: delay + Math.random() * 500, fill: 'both', easing: 'cubic-bezier(0.2, 0.4, 0.6, 1)' })
+        .onfinish = () => bit.remove();
+    }
+  }
+
+  async function sendGuess(c, at, choice) {
+    const g = c.game;
+    if (!gameIsLive(g) || g.turn.step !== 'ask' || g.turn.at !== at || answerOf(g, at, me.uid)) return;
+    buzz();
+    $('game-status').textContent = '';
+    const send = () => set(gameRef(c, 'answers/' + at + '/' + me.uid), {
+      choice, took: Math.round(Math.min(ASK_TIME, Math.max(0, gameNow() - g.turn.since - READ_TIME)))
+    });
+    try {
+      /* Refused if it took much longer to arrive than it says, as on a poor
+         connection. Then it counts from now instead. */
+      await send().catch((e) => { if (isDenied(e)) return send(); throw e; });
+    } catch (e) {
+      /* Too late is no surprise: the answer is on screen by then. */
+      if (!isDenied(e)) gameFailed(e);
+    }
+  }
+
+  async function leaveGame() {
+    const c = activeCollection();
+    if (!c || !iAmPlaying(c.game)) return;
+    /* The last one out ends it, so nobody is invited to an empty game. */
+    const alone = Object.keys(c.game.players).length === 1;
+    location.hash = '#/collection';
+    try {
+      if (alone) await set(gameRef(c, 'turn'), { at: c.game.turn.at, step: 'over', since: serverTimestamp() });
+      await remove(gameRef(c, 'players/' + me.uid));
+    } catch (e) { /* they'd be skipped after two questions anyway */ }
+  }
+
+  $('cd-play').addEventListener('click', () => { location.hash = '#/game'; });
+  $('game-back').addEventListener('click', () => { location.hash = '#/collection'; });
+  $('game-done').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game) seenOver = c.game.deck.created;
+    location.hash = '#/collection';
+  });
+  $('game-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const c = activeCollection();
+    if (!c) return;
+    const questions = dealQuestions(gamePool(c), Number($('game-rounds').value));
+    if (!questions.length) { renderGame(); return; }
+    $('game-create').disabled = true;
+    $('game-status').textContent = '';
+    try {
+      await set(gameRef(c), {
+        deck: {
+          uid: me.uid, created: serverTimestamp(), total: questions.length, questions,
+          sensitive: questions.some((x) => flagOf(c.quotes[x.quote]))
+        },
+        turn: { at: 0, step: 'lobby', since: serverTimestamp() },
+        players: { [me.uid]: serverTimestamp() }
+      });
+    } catch (err) {
+      gameFailed(err);
+    }
+    if (currentPage === 'game') renderGame();
+  });
+  ['game-rounds', 'game-sensitive'].forEach((id) => $(id).addEventListener('change', renderGame));
+  $('game-join').addEventListener('click', async () => {
+    const c = activeCollection();
+    if (!c) return;
+    try { await set(gameRef(c, 'players/' + me.uid), serverTimestamp()); } catch (e) { gameFailed(e); }
+  });
+  $('game-begin').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game && c.game.turn.step === 'lobby') moveTurn(c, 'ask', 0);
+  });
+  $('game-leave').addEventListener('click', leaveGame);
+  $('game-lobby-leave').addEventListener('click', leaveGame);
+  $('game-again').addEventListener('click', () => {
+    const c = activeCollection();
+    if (c && c.game) seenOver = c.game.deck.created;
+    renderGame();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && currentPage === 'game' && me) renderGame(); });
 
   /* ---- Language filter ----
      Covers only what other people will see: shared quotes, collections and
@@ -10510,6 +12112,7 @@
     collectionInvites.filter((i) => i.ownerUid === uid).forEach((i) => {
       paths.push('collections/' + i.cid + '/invites/' + me.uid, mine + 'collectionInvites/' + i.cid);
     });
+    await dropLinksWith(uid);
     await update(ref(db), Object.fromEntries(paths.map((p) => [p, null])));
   }
 
@@ -10953,6 +12556,11 @@
       if (meta.ownerUid === uid) {
         await update(ref(db, 'collections/' + cid + '/meta'), { ownerUid: others[0], ownerName: members[others[0]].name || 'Someone' });
       }
+      await gone('collections/' + cid + '/quiz/players/' + uid);
+      const game = await read('quiz');
+      for (const at of Object.keys(game.answers || {})) {
+        if (uid in (game.answers[at] || {})) await gone('collections/' + cid + '/quiz/answers/' + at + '/' + uid);
+      }
       await gone('collections/' + cid + '/members/' + uid);
     }
 
@@ -10969,6 +12577,21 @@
         await remove(ref(db, 'users/' + uid + '/' + node + '/' + k));
       }
     }
+    try {
+      const links = await mine('nameLinks');
+      for (const k of Object.keys(links)) {
+        if (links[k].code) await gone('inviteLinks/' + links[k].code);
+        if (links[k].uid) await gone('users/' + links[k].uid + '/linkedBy/' + uid + '/' + k);
+        await gone('users/' + uid + '/nameLinks/' + k);
+      }
+      const by = await mine('linkedBy');
+      for (const from of Object.keys(by)) {
+        for (const k of Object.keys(by[from])) {
+          await gone('users/' + from + '/nameLinks/' + k);
+          await gone('users/' + uid + '/linkedBy/' + from + '/' + k);
+        }
+      }
+    } catch (e) { if (!isDenied(e)) throw e; }
     for (const node of ['quotes', 'collections']) {
       for (const k of Object.keys(await mine(node))) await remove(ref(db, 'users/' + uid + '/' + node + '/' + k));
     }
